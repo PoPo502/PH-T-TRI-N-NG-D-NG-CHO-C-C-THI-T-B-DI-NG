@@ -15,8 +15,10 @@ class RecipeAdapter(
     class RecipeViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val ivRecipe: ImageView = view.findViewById(R.id.iv_recipe)
         val tvTitle: TextView = view.findViewById(R.id.tv_recipe_title)
-        val tvCalories: TextView = view.findViewById(R.id.tv_recipe_calories_val)
+        val tvCalories: TextView = view.findViewById(R.id.tv_calories)
         val tvTime: TextView = view.findViewById(R.id.tv_recipe_time)
+        val tvLikes: TextView = view.findViewById(R.id.tv_likes)
+        val tvComments: TextView = view.findViewById(R.id.tv_comments)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecipeViewHolder {
@@ -30,8 +32,10 @@ class RecipeAdapter(
         holder.tvTitle.text = recipe.title
         holder.tvCalories.text = recipe.calories
         holder.tvTime.text = recipe.time
+        holder.tvLikes.text = recipe.likes
+        holder.tvComments.text = recipe.comments
         holder.ivRecipe.setImageResource(recipe.imageResId)
-        
+
         holder.itemView.setOnClickListener {
             onItemClick?.invoke(recipe)
         }

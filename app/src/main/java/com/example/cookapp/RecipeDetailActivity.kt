@@ -14,5 +14,10 @@ class RecipeDetailActivity : AppCompatActivity() {
         findViewById<ImageView>(R.id.iv_back).setOnClickListener {
             finish()
         }
+
+        val bottomNav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottom_nav)
+        if (bottomNav != null) {
+            bottomNav.selectedItemId = R.id.nav_recipe
+        }
     }
 }

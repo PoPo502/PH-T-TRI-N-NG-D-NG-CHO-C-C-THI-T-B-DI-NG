@@ -24,17 +24,52 @@ class RecipeListActivity : AppCompatActivity() {
             finish()
         }
 
+        val bottomNav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottom_nav)
+        if (bottomNav != null) {
+            bottomNav.selectedItemId = R.id.nav_recipe
+        }
+
         val recyclerView: RecyclerView = findViewById(R.id.rv_recipes)
         recyclerView.layoutManager = LinearLayoutManager(this)
-        
+
+        // Figma-matching recipe data for "Món ăn gia đình" category
         val recipes = listOf(
-            Recipe("Thịt kho tàu", "216", "30 phút", android.R.drawable.ic_menu_gallery),
-            Recipe("Phở Bò", "400", "2 giờ", android.R.drawable.ic_menu_gallery),
-            Recipe("Bún Chả", "350", "45 phút", android.R.drawable.ic_menu_gallery),
-            Recipe("Gỏi Cuốn", "150", "20 phút", android.R.drawable.ic_menu_gallery),
-            Recipe("Bánh Mì", "300", "15 phút", android.R.drawable.ic_menu_gallery)
+            Recipe(
+                title = "Thịt kho tàu",
+                calories = "450.9 Calories",
+                time = "30 phút",
+                imageResId = R.drawable.img_category3,
+                likes = "200",
+                comments = "20"
+            ),
+            Recipe(
+                title = "Nem rán",
+                calories = "450.9 Calories",
+                time = "25 phút",
+                imageResId = R.drawable.img_category3,
+                likes = "200",
+                comments = "20"
+            ),
+            Recipe(
+                title = "Phở Bò",
+                calories = "380 Calories",
+                time = "2 giờ",
+                imageResId = R.drawable.img_category3,
+                likes = "150",
+                comments = "15"
+            ),
+            Recipe(
+                title = "Bún Chả",
+                calories = "350 Calories",
+                time = "45 phút",
+                imageResId = R.drawable.img_category3,
+                likes = "180",
+                comments = "18"
+            )
         )
-        
-        recyclerView.adapter = RecipeAdapter(recipes)
+
+        recyclerView.adapter = RecipeAdapter(recipes) { recipe ->
+            // TODO: navigate to detail screen
+        }
     }
 }
