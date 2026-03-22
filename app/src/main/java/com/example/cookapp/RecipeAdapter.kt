@@ -8,7 +8,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
 class RecipeAdapter(
-    private val recipes: List<Recipe>,
+    private var recipes: List<Recipe>,
     private val onItemClick: ((Recipe) -> Unit)? = null
 ) : RecyclerView.Adapter<RecipeAdapter.RecipeViewHolder>() {
 
@@ -19,6 +19,11 @@ class RecipeAdapter(
         val tvTime: TextView = view.findViewById(R.id.tv_recipe_time)
         val tvLikes: TextView = view.findViewById(R.id.tv_likes)
         val tvComments: TextView = view.findViewById(R.id.tv_comments)
+    }
+
+    fun updateRecipes(newRecipes: List<Recipe>) {
+        this.recipes = newRecipes
+        notifyDataSetChanged()
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecipeViewHolder {

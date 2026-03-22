@@ -3,7 +3,7 @@
     <item
         android:id="@+id/nav_recipe"
         android:icon="@drawable/ic_nav_recipe"
-        android:title="Trang chủ" />
+        android:title="Công thức" />
     <item
         android:id="@+id/nav_shop"
         android:icon="@drawable/ic_nav_shop"

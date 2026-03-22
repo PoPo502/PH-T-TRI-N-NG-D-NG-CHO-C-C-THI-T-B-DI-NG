@@ -27,6 +27,24 @@ class RecipeListActivity : AppCompatActivity() {
         val bottomNav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottom_nav)
         if (bottomNav != null) {
             bottomNav.selectedItemId = R.id.nav_recipe
+            bottomNav.setOnItemSelectedListener { item ->
+                when (item.itemId) {
+                    R.id.nav_shop -> {
+                        startActivity(android.content.Intent(this, ShopActivity::class.java))
+                        true
+                    }
+                    R.id.nav_fav -> {
+                        startActivity(android.content.Intent(this, FavoritesActivity::class.java))
+                        true
+                    }
+                    R.id.nav_settings -> {
+                        startActivity(android.content.Intent(this, SettingsActivity::class.java))
+                        true
+                    }
+                    R.id.nav_recipe -> true
+                    else -> false
+                }
+            }
         }
 
         val recyclerView: RecyclerView = findViewById(R.id.rv_recipes)
@@ -68,8 +86,58 @@ class RecipeListActivity : AppCompatActivity() {
             )
         )
 
-        recyclerView.adapter = RecipeAdapter(recipes) { recipe ->
-            // TODO: navigate to detail screen
+        val adapter = RecipeAdapter(recipes) { recipe ->
+            val intent = android.content.Intent(this, RecipeDetailActivity::class.java)
+            // intent.putExtra("RECIPE_ID", recipe.id)
+            startActivity(intent)
+        }
+        recyclerView.adapter = adapter
+
+        // Make search interactive
+        val etSearch = findViewById<android.widget.EditText>(R.id.et_search)
+        etSearch.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s.toString().lowercase()
+                val filtered = if (query.isEmpty()) {
+                    recipes
+                } else {
+                    recipes.filter { it.title.lowercase().contains(query) }
+                }
+                adapter.updateRecipes(filtered)
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+
+        // Filter button
+        findViewById<android.view.View>(R.id.btn_filter).setOnClickListener {
+            val dialogView = layoutInflater.inflate(R.layout.layout_dialog_filter, null)
+            val dialog = androidx.appcompat.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
+                .setView(dialogView)
+                .create()
+                
+            dialogView.findViewById<android.view.View>(R.id.btn_close).setOnClickListener {
+                dialog.dismiss()
+            }
+            dialogView.findViewById<android.view.View>(R.id.btn_apply_filter).setOnClickListener {
+                // Implement advanced filter logic here
+                dialog.dismiss()
+            }
+            
+            dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            dialog.show()
+        }
+
+        // Difficulty dropdown
+        val spinnerDifficulty = findViewById<android.widget.TextView>(R.id.spinner_difficulty)
+        spinnerDifficulty.setOnClickListener {
+            val difficulties = arrayOf("Tất cả", "Dễ", "Trung bình", "Khó")
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Chọn Độ khó")
+                .setItems(difficulties) { _, which ->
+                    spinnerDifficulty.text = "${difficulties[which]} ▼"
+                }
+                .show()
         }
     }
 }

@@ -26,8 +26,38 @@ class ShopActivity : AppCompatActivity() {
         }
 
         val bottomNav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottom_nav)
-        if (bottomNav != null) {
-            bottomNav.selectedItemId = R.id.nav_shop
+        bottomNav.selectedItemId = R.id.nav_shop
+        bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_recipe -> {
+                    startActivity(android.content.Intent(this, MainActivity::class.java))
+                    overridePendingTransition(0, 0)
+                    finish()
+                    true
+                }
+                R.id.nav_fav -> {
+                    startActivity(android.content.Intent(this, FavoritesActivity::class.java))
+                    overridePendingTransition(0, 0)
+                    finish()
+                    true
+                }
+                R.id.nav_settings -> {
+                    startActivity(android.content.Intent(this, SettingsActivity::class.java))
+                    overridePendingTransition(0, 0)
+                    finish()
+                    true
+                }
+                R.id.nav_shop -> true
+                else -> false
+            }
+        }
+
+        findViewById<android.widget.FrameLayout>(R.id.btn_cart)?.setOnClickListener {
+            startActivity(android.content.Intent(this, CartActivity::class.java))
+        }
+
+        findViewById<android.widget.LinearLayout>(R.id.btn_nearby_stores)?.setOnClickListener {
+            startActivity(android.content.Intent(this, NearbyStoresActivity::class.java))
         }
 
         val recyclerView: RecyclerView = findViewById(R.id.rv_products)
