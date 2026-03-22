@@ -1,0 +1,66 @@
+package com.example.cookapp;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+import java.util.List;
+
+public class ReviewAdapter extends RecyclerView.Adapter<ReviewAdapter.ViewHolder> {
+
+    private List<Review> reviews;
+
+    public ReviewAdapter(List<Review> reviews) {
+        this.reviews = reviews;
+    }
+
+    public static class ViewHolder extends RecyclerView.ViewHolder {
+        TextView tvName, tvStars, tvDate, tvContent;
+        LinearLayout llActions;
+
+        public ViewHolder(View view) {
+            super(view);
+            tvName = view.findViewById(R.id.tv_name);
+            tvStars = view.findViewById(R.id.tv_stars);
+            tvDate = view.findViewById(R.id.tv_date);
+            tvContent = view.findViewById(R.id.tv_content);
+            llActions = view.findViewById(R.id.ll_actions);
+        }
+    }
+
+    @NonNull
+    @Override
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_review, parent, false);
+        return new ViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        Review review = reviews.get(position);
+        holder.tvName.setText(review.getAuthorName());
+        
+        StringBuilder stars = new StringBuilder();
+        for (int i = 0; i < review.getRating(); i++) {
+            stars.append("⭐");
+        }
+        holder.tvStars.setText(stars.toString());
+        
+        holder.tvDate.setText(review.getDate());
+        holder.tvContent.setText(review.getContent());
+
+        if (review.isCurrentUser()) {
+            holder.llActions.setVisibility(View.VISIBLE);
+        } else {
+            holder.llActions.setVisibility(View.GONE);
+        }
+    }
+
+    @Override
+    public int getItemCount() {
+        return reviews.size();
+    }
+}
