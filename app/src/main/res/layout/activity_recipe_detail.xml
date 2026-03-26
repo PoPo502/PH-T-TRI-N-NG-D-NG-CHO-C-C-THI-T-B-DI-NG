@@ -145,6 +145,7 @@
 
                 <!-- Share Icon -->
                 <ImageView
+                    android:id="@+id/iv_share"
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:layout_marginStart="16dp"
@@ -201,6 +202,7 @@
             </LinearLayout>
             <!-- Media Banner (Image/Video) -->
             <FrameLayout
+                android:id="@+id/video_block"
                 android:layout_width="match_parent"
                 android:layout_height="220dp"
                 android:layout_marginTop="16dp">
@@ -214,6 +216,7 @@
 
                 <!-- Play Overlay Icon -->
                 <ImageView
+                    android:id="@+id/btn_play_video"
                     android:layout_width="64dp"
                     android:layout_height="64dp"
                     android:layout_gravity="center"
@@ -249,6 +252,7 @@
 
                 <!-- Minus Button -->
                 <TextView
+                    android:id="@+id/btn_serve_minus"
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:layout_marginStart="12dp"
@@ -272,6 +276,7 @@
 
                 <!-- Plus Button -->
                 <TextView
+                    android:id="@+id/btn_serve_plus"
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:background="@drawable/bg_circle_orange"
@@ -584,18 +589,12 @@
                     android:textStyle="bold"
                     android:layout_marginBottom="12dp" />
 
-                <CheckBox
+                <!-- Danh sách nguyên liệu sẽ được điền bởi Java -->
+                <LinearLayout
+                    android:id="@+id/ll_shopping_items"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Thịt ba chỉ (500g)"
-                    android:textColor="#000000"
-                    android:checked="true" />
-                <CheckBox
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Trứng cút (10 quả)"
-                    android:textColor="#000000"
-                    android:checked="true" />
+                    android:orientation="vertical" />
 
                 <Button
                     android:id="@+id/btn_confirm_shopping"
@@ -625,6 +624,7 @@
 
             <!-- Steps List -->
             <LinearLayout
+                android:id="@+id/ll_steps"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="24dp"

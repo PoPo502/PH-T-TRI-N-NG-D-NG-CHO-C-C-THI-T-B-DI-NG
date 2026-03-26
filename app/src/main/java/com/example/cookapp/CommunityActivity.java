@@ -9,8 +9,12 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import java.util.Arrays;
+import com.example.cookapp.data.local.AppDatabase;
+import com.example.cookapp.data.local.entity.PostEntity;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class CommunityActivity extends AppCompatActivity {
     @Override
@@ -39,23 +43,50 @@ public class CommunityActivity extends AppCompatActivity {
         if (recyclerView != null) {
             recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
-            List<Post> initialPosts = Arrays.asList(
-                new Post("1", "Lê Tiến Dương", "1 ngày trước", "Em xin bí quyết nướng thịt ạ!", R.drawable.img_category3, 200, 20, false),
-                new Post("2", "Nguyễn Khắc Trí", "2 ngày trước", "Chia sẻ bí quyết làm gỏi.", R.drawable.img_category3, 200, 20, false),
-                new Post("3", "Phạm Đức Quân", "2 ngày trước", "OK", R.drawable.img_category3, 200, 20, false)
-            );
-
-            recyclerView.setAdapter(new PostAdapter(initialPosts, new PostAdapter.OnPostClickListener() {
-                @Override
-                public void onItemClick(Post post) {
-                    startActivity(new Intent(CommunityActivity.this, PostDetailActivity.class));
+            // Đọc bài viết từ Room Database
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            executor.execute(() -> {
+                AppDatabase db = AppDatabase.getDatabase(this);
+                // Lấy danh sách bài viết từ DB (dữ liệu mẫu đã được seed)
+                List<com.example.cookapp.data.local.entity.PostEntity> entities = db.communityDao().getAllPosts();
+                
+                // Chuyển sang model Post cho Adapter
+                List<Post> posts = new ArrayList<>();
+                for (com.example.cookapp.data.local.entity.PostEntity e : entities) {
+                    posts.add(new Post(
+                        String.valueOf(e.id),
+                        e.author != null ? e.author : "Tac gia",
+                        "vai giay truoc",
+                        (e.title != null ? e.title + "\n" : "") + (e.content != null ? e.content : ""),
+                        R.drawable.img_category4,
+                        e.likes,
+                        0,
+                        false
+                    ));
                 }
 
-                @Override
-                public void onLikeClick(Post post) {
-                    // Logic is handled in adapter
-                }
-            }));
+                runOnUiThread(() -> {
+                    PostAdapter adapter = new PostAdapter(posts, new PostAdapter.OnPostClickListener() {
+                        @Override
+                        public void onItemClick(Post post) {
+                            Intent intent = new Intent(CommunityActivity.this, PostDetailActivity.class);
+                            // Truyền post_id thực tế từ DB để PostDetailActivity query
+                            try {
+                                intent.putExtra("post_id", Integer.parseInt(post.getId()));
+                            } catch (NumberFormatException ex) {
+                                intent.putExtra("post_id", -1);
+                            }
+                            startActivity(intent);
+                        }
+
+                        @Override
+                        public void onLikeClick(Post post) {
+                            // Cập nhật lượt like vào DB nếu cần
+                        }
+                    });
+                    recyclerView.setAdapter(adapter);
+                });
+            });
         }
     }
 }

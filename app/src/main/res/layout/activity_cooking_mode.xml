@@ -20,65 +20,45 @@
         android:gravity="center_vertical"
         app:layout_constraintTop_toTopOf="parent">
 
+        <!-- Back / Prev icon -->
         <ImageView
-            android:id="@+id/iv_back"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:id="@+id/btn_prev"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:padding="6dp"
             android:src="@drawable/ic_back_arrow"
-            app:tint="#1A1A1A" />
+            android:background="@drawable/bg_circle_orange"
+            app:tint="#FFFFFF"
+            android:visibility="invisible" />
 
         <Space
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/tv_step_indicator"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:text="Bước 1/5"
+            android:textColor="#000000"
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/btn_prev"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill_bf6a02"
-                android:paddingStart="16dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="6dp"
-                android:text="Trước"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
-            <TextView
-                android:id="@+id/tv_step_indicator"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_marginEnd="12dp"
-                android:text="Bước 1/5"
-                android:textColor="#000000"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btn_next"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill_bf6a02"
-                android:paddingStart="16dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="6dp"
-                android:text="Sau"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        <!-- Next icon -->
+        <ImageView
+            android:id="@+id/btn_next"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:padding="6dp"
+            android:src="@drawable/ic_chevron_right"
+            android:background="@drawable/bg_circle_orange"
+            app:tint="#FFFFFF" />
     </LinearLayout>
 
     <ScrollView
@@ -260,19 +240,19 @@
                 android:layout_marginTop="24dp"
                 android:layout_marginEnd="16dp"
                 android:layout_marginBottom="24dp"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
                 <TextView
                     android:id="@+id/btn_bottom_prev"
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:background="@drawable/bg_rounded_16dp_d9d9d9"
                     android:padding="12dp"
                     android:gravity="center"
-                    android:text="← Bước trước"
+                    android:text="←"
                     android:textColor="#000000"
-                    android:textSize="16sp"
+                    android:textSize="22sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
 
@@ -289,16 +269,30 @@
                     android:layout_weight="1"
                     android:background="@drawable/bg_rounded_16dp_ccb6b6"
                     android:backgroundTint="#BF6A02"
-                    android:padding="12dp"
+                    android:padding="14dp"
                     android:gravity="center"
-                    android:text="Bước tiếp →"
+                    android:text="Bước tiếp  →"
                     android:textColor="#FFFFFF"
                     android:textSize="16sp"
                     android:textStyle="bold" />
+
             </LinearLayout>
+
+            <!-- Container dinh động: CookingModeActivity.java sẽ điền step cards vào đây -->
+            <LinearLayout
+                android:id="@+id/ll_steps_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="32dp" />
 
         </LinearLayout>
     </ScrollView>
+
+    <!-- ll_steps_container: Filled dynamically by CookingModeActivity.java -->
+    <!-- The ScrollView above contains static UI; actual steps are in ll_steps_container below -->
 
     <!-- Timer Expired Overlay (Hidden by default) -->
     <FrameLayout

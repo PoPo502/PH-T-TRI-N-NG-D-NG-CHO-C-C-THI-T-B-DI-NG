@@ -12,9 +12,14 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.example.cookapp.data.local.AppDatabase;
+import com.example.cookapp.data.local.entity.FavoriteEntity;
+import com.example.cookapp.data.local.entity.RecipeEntity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class FavoritesActivity extends AppCompatActivity {
 
@@ -45,11 +50,6 @@ public class FavoritesActivity extends AppCompatActivity {
         tvEmpty = findViewById(R.id.tv_empty);
 
         favoriteRecipes = new ArrayList<>();
-        favoriteRecipes.add(new FavoriteRecipe("1", "Món ăn 1", R.drawable.img_category4));
-        favoriteRecipes.add(new FavoriteRecipe("2", "Món ăn 2", R.drawable.img_category4));
-        favoriteRecipes.add(new FavoriteRecipe("3", "Món ăn 3", R.drawable.img_category2));
-        favoriteRecipes.add(new FavoriteRecipe("4", "Món ăn 4", R.drawable.img_category3));
-
         adapter = new FavoriteAdapter(favoriteRecipes, new FavoriteAdapter.OnFavoriteClickListener() {
             @Override
             public void onDeleteClick(FavoriteRecipe recipe) {
@@ -63,6 +63,30 @@ public class FavoritesActivity extends AppCompatActivity {
         });
         rvFavorites.setAdapter(adapter);
         updateEmptyState();
+
+        // Đọc danh sách yêu thích từ Room Database
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        executor.execute(() -> {
+            AppDatabase db = AppDatabase.getDatabase(this);
+            List<FavoriteEntity> favs = db.favoriteReviewDao().getAllFavorites();
+            List<FavoriteRecipe> loaded = new ArrayList<>();
+            for (FavoriteEntity fav : favs) {
+                RecipeEntity recipe = db.recipeDao().getRecipeById(fav.recipe_id);
+                if (recipe != null) {
+                    loaded.add(new FavoriteRecipe(
+                        String.valueOf(recipe.id),
+                        recipe.title,
+                        R.drawable.img_category3
+                    ));
+                }
+            }
+            runOnUiThread(() -> {
+                favoriteRecipes.clear();
+                favoriteRecipes.addAll(loaded);
+                adapter.notifyDataSetChanged();
+                updateEmptyState();
+            });
+        });
 
         BottomNavigationView bottomNav = findViewById(R.id.bottom_nav);
         if (bottomNav != null) {

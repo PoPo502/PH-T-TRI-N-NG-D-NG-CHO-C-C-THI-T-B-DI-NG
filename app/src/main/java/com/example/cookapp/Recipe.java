@@ -1,6 +1,7 @@
 package com.example.cookapp;
 
 public class Recipe {
+    private int id;
     private String title;
     private String calories;
     private String time;
@@ -8,16 +9,8 @@ public class Recipe {
     private String likes;
     private String comments;
 
-    public Recipe(String title, String calories, String time, int imageResId) {
-        this.title = title;
-        this.calories = calories;
-        this.time = time;
-        this.imageResId = imageResId;
-        this.likes = "200";
-        this.comments = "20";
-    }
-
-    public Recipe(String title, String calories, String time, int imageResId, String likes, String comments) {
+    public Recipe(int id, String title, String calories, String time, int imageResId, String likes, String comments) {
+        this.id = id;
         this.title = title;
         this.calories = calories;
         this.time = time;
@@ -26,6 +19,8 @@ public class Recipe {
         this.comments = comments;
     }
 
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public String getCalories() { return calories; }
@@ -39,3 +34,4 @@ public class Recipe {
     public String getComments() { return comments; }
     public void setComments(String comments) { this.comments = comments; }
 }
+

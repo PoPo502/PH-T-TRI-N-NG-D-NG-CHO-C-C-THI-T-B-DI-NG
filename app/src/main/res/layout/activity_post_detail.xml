@@ -85,6 +85,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="vertical">
                             <TextView
+                                android:id="@+id/tv_post_author"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Lê Tiến Dương"
@@ -92,6 +93,7 @@
                                 android:textSize="12sp"
                                 android:textStyle="bold"/>
                             <TextView
+                                android:id="@+id/tv_post_time"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="1 ngày trước"
@@ -102,12 +104,25 @@
                     </LinearLayout>
 
                     <TextView
+                        android:id="@+id/tv_post_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Tiêu đề bài viết"
+                        android:textColor="#000000"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="4dp"/>
+
+                    <TextView
+                        android:id="@+id/tv_post_content"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Em xin bí quyết nướng thịt ạ!"
                         android:textColor="#000000"
                         android:textSize="12sp"
-                        android:textStyle="bold"
+                        android:textStyle="normal"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
                         android:paddingBottom="8dp"/>
