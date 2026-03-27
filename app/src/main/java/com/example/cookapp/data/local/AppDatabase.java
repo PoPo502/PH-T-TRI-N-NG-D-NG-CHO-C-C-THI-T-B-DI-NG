@@ -39,7 +39,7 @@ import com.example.cookapp.data.local.entity.ShoppingListItemEntity;
         ReviewEntity.class,
         ShoppingListEntity.class,
         ShoppingListItemEntity.class
-}, version = 4, exportSchema = false)
+}, version = 5, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;

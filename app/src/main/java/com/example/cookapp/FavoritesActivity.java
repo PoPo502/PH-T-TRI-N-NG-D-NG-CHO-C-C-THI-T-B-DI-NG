@@ -36,7 +36,7 @@ public class FavoritesActivity extends AppCompatActivity {
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             androidx.core.graphics.Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(v.getPaddingLeft(), systemBars.top, v.getPaddingRight(), systemBars.bottom);
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
             return insets;
         });
 
@@ -58,7 +58,13 @@ public class FavoritesActivity extends AppCompatActivity {
 
             @Override
             public void onItemClick(FavoriteRecipe recipe) {
-                startActivity(new Intent(FavoritesActivity.this, RecipeDetailActivity.class));
+                Intent intent = new Intent(FavoritesActivity.this, RecipeDetailActivity.class);
+                try {
+                    intent.putExtra("recipe_id", Integer.parseInt(recipe.getId()));
+                } catch (NumberFormatException e) {
+                    intent.putExtra("recipe_id", 1);
+                }
+                startActivity(intent);
             }
         });
         rvFavorites.setAdapter(adapter);
@@ -126,6 +132,13 @@ public class FavoritesActivity extends AppCompatActivity {
                     adapter.notifyItemRemoved(index);
                     updateEmptyState();
                 }
+                // Xóa khỏi Room DB
+                try {
+                    int recipeId = Integer.parseInt(recipe.getId());
+                    ExecutorService ex = Executors.newSingleThreadExecutor();
+                    ex.execute(() -> AppDatabase.getDatabase(this)
+                        .favoriteReviewDao().removeFavorite(recipeId));
+                } catch (NumberFormatException ignored) {}
             })
             .setNegativeButton("Thoát", null)
             .show();

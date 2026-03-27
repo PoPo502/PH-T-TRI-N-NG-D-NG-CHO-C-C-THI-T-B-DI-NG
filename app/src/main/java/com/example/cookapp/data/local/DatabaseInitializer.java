@@ -411,12 +411,14 @@ public class DatabaseInitializer {
     // ================================================================
     // Helper methods
     // ================================================================
-    private static void insertCat(AppDatabase db, int id, String name) {
-        // Bảng category chỉ được dùng qua FK trong Recipe
-        // Nếu có CategoryDao riêng thì thêm vào đây
+    private static void insertCat(AppDatabase db, int id, String name) { /* unused directly */ }
+    private static void insertDiet(AppDatabase db, int id, String name) { /* unused directly */ }
+    private static void insertIng(AppDatabase db, int id, String name) {
+        IngredientEntity e = new IngredientEntity();
+        e.id = id;
+        e.name = name;
+        db.recipeDao().insertIngredient(e);
     }
-    private static void insertDiet(AppDatabase db, int id, String name) { /* Tương tự */ }
-    private static void insertIng(AppDatabase db, int id, String name)  { /* Tương tự */ }
 
     private static RecipeEntity makeR(int id, String title, String desc, String img,
                                      int time, String diff, int serv, int cal, int catId, int dietId,

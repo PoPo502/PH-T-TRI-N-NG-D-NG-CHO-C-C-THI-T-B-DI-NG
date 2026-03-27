@@ -151,19 +151,57 @@ public class RecipeListActivity extends AppCompatActivity {
             View btnClose = dialogView.findViewById(R.id.btn_close);
             if (btnClose != null) btnClose.setOnClickListener(x -> dialog.dismiss());
 
+            // Populate diet spinner
+            android.widget.Spinner spinnerDiet = dialogView.findViewById(R.id.spinner_diet);
+            String[] dietLabels = {"Tất cả", "Ăn chay (chay)", "Không gluten", "Thuần chay (vegan)", "Không hạn chế"};
+            android.widget.ArrayAdapter<String> dietAdapter = new android.widget.ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, dietLabels);
+            if (spinnerDiet != null) spinnerDiet.setAdapter(dietAdapter);
+
             View btnApply = dialogView.findViewById(R.id.btn_apply_filter);
             if (btnApply != null) {
                 btnApply.setOnClickListener(x -> {
-                    // TODO: Đọc et_include, et_exclude, spinner_diet ở đây.
-                    // Tạm thời chỉ dismiss dialog
-                    dialog.dismiss();
+                    android.widget.EditText etInclude = dialogView.findViewById(R.id.et_include);
+                    String includeText = (etInclude != null) ? etInclude.getText().toString().trim() : "";
+
+                    int dietPos = (spinnerDiet != null) ? spinnerDiet.getSelectedItemPosition() : 0;
+                    // dietPos 0 = all, 1-4 = diet_type_id 1-4
+                    int dietTypeId = dietPos; // 0 means all
+
+                    ExecutorService ex = Executors.newSingleThreadExecutor();
+                    ex.execute(() -> {
+                        java.util.LinkedHashMap<Integer, RecipeEntity> resultMap = new java.util.LinkedHashMap<>();
+
+                        // Filter by ingredient/title text
+                        if (!includeText.isEmpty()) {
+                            String likeQuery = "%" + includeText + "%";
+                            List<RecipeEntity> byText = db.recipeDao().searchRecipes(likeQuery);
+                            for (RecipeEntity r : byText) resultMap.put(r.id, r);
+                        } else {
+                            List<RecipeEntity> all = db.recipeDao().getAllRecipes();
+                            for (RecipeEntity r : all) resultMap.put(r.id, r);
+                        }
+
+                        // Apply diet filter (keep only those matching diet)
+                        if (dietTypeId > 0) {
+                            resultMap.entrySet().removeIf(e -> e.getValue().diet_type_id != dietTypeId);
+                        }
+
+                        List<RecipeEntity> filtered = new ArrayList<>(resultMap.values());
+                        List<Recipe> result = entitiesToRecipes(filtered);
+                        runOnUiThread(() -> {
+                            updateDisplay(result);
+                            Toast.makeText(this, "Tìm thấy " + result.size() + " công thức", Toast.LENGTH_SHORT).show();
+                            dialog.dismiss();
+                        });
+                    });
                 });
             }
 
             dialog.show();
         });
 
-        // Spinner độ khó
+        // Spinner độ khó (outside dialog — on RecipeList screen)
         TextView spinnerDifficulty = findViewById(R.id.spinner_difficulty);
         if (spinnerDifficulty != null) {
             spinnerDifficulty.setOnClickListener(v -> {
@@ -201,14 +239,21 @@ public class RecipeListActivity extends AppCompatActivity {
     private List<Recipe> entitiesToRecipes(List<RecipeEntity> entities) {
         List<Recipe> list = new ArrayList<>();
         if (entities == null) return list;
+        com.example.cookapp.data.local.AppDatabase db = com.example.cookapp.data.local.AppDatabase.getDatabase(this);
         for (RecipeEntity e : entities) {
+            float avg = db.favoriteReviewDao().getAverageRating(e.id);
+            int count = db.favoriteReviewDao().getReviewCount(e.id);
+            
+            String ratingStr = (avg > 0) ? String.format(java.util.Locale.US, "%.1f", avg) : "0.0";
+            String revCount = String.valueOf(count);
+
             list.add(new Recipe(
                 e.id, e.title,
                 e.calories + " Calories",
                 e.cook_time + " phút",
                 R.drawable.img_category3,
-                String.valueOf(e.calories),
-                String.valueOf(e.servings)
+                ratingStr,
+                revCount
             ));
         }
         return list;

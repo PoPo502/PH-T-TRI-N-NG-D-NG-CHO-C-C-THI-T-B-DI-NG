@@ -106,7 +106,8 @@
                 android:id="@+id/iv_like_icon"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:src="@drawable/ic_add" /> <!-- Will map to heart icon later if possible -->
+                android:src="@drawable/ic_heart_outline"
+                app:tint="#1C1B1F" />
 
             <TextView
                 android:id="@+id/tv_like_count"
@@ -129,7 +130,8 @@
             <ImageView
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:src="@android:drawable/ic_menu_send" /> <!-- Message bubble placeholder -->
+                android:src="@drawable/ic_chat_outline"
+                app:tint="#1C1B1F" />
 
             <TextView
                 android:id="@+id/tv_comment_count"

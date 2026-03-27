@@ -4,6 +4,8 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.RatingBar;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -13,6 +15,7 @@ import com.example.cookapp.data.local.entity.ReviewEntity;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -20,6 +23,8 @@ public class ReviewActivity extends AppCompatActivity {
     private int currentRecipeId = -1;
     private ReviewAdapter adapter;
     private List<Review> reviewList = new ArrayList<>();
+    private RatingBar ratingBar;
+    private TextView tvAvgRating;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,9 +34,10 @@ public class ReviewActivity extends AppCompatActivity {
         currentRecipeId = getIntent().getIntExtra("recipe_id", -1);
 
         ImageView ivBack = findViewById(R.id.iv_back);
-        if (ivBack != null) {
-            ivBack.setOnClickListener(v -> finish());
-        }
+        if (ivBack != null) ivBack.setOnClickListener(v -> finish());
+
+        ratingBar    = findViewById(R.id.rating_bar);
+        tvAvgRating  = findViewById(R.id.tv_avg_rating);
 
         RecyclerView recyclerReview = findViewById(R.id.rv_reviews);
         if (recyclerReview != null) {
@@ -46,15 +52,18 @@ public class ReviewActivity extends AppCompatActivity {
         if (btnSubmit != null && etReview != null) {
             btnSubmit.setOnClickListener(v -> {
                 if (currentRecipeId == -1) {
-                    Toast.makeText(this, "Loi: Khong tim thay mon an!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Lỗi: Không tìm thấy món ăn!", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 String comment = etReview.getText().toString().trim();
                 if (comment.isEmpty()) {
-                    Toast.makeText(this, "Vui long nhap nhan xet", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Vui lòng nhập nhận xét", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                saveReviewToDb(currentRecipeId, 5, comment);
+                // Read actual star rating from RatingBar
+                int chosenRating = (ratingBar != null) ? (int) ratingBar.getRating() : 5;
+                saveReviewToDb(currentRecipeId, chosenRating, comment);
+                etReview.setText("");
             });
         }
 
@@ -68,16 +77,17 @@ public class ReviewActivity extends AppCompatActivity {
         ex.execute(() -> {
             AppDatabase db = AppDatabase.getDatabase(this);
             List<ReviewEntity> entities = db.favoriteReviewDao().getReviewsByRecipe(currentRecipeId);
+            float avg = db.favoriteReviewDao().getAverageRating(currentRecipeId);
+
             List<Review> loaded = new ArrayList<>();
             for (int i = entities.size() - 1; i >= 0; i--) {
                 ReviewEntity e = entities.get(i);
-                // ReviewEntity fields: id, recipe_id, rating, comment
                 loaded.add(new Review(
                     String.valueOf(e.id),
-                    "Nguoi dung",
+                    "Người dùng",
                     e.rating,
-                    "",             // no date field in entity
-                    e.comment       // use 'comment' field (not 'content')
+                    "",
+                    e.comment
                 ));
             }
 
@@ -85,6 +95,15 @@ public class ReviewActivity extends AppCompatActivity {
                 reviewList.clear();
                 reviewList.addAll(loaded);
                 if (adapter != null) adapter.notifyDataSetChanged();
+
+                // Show average rating
+                if (tvAvgRating != null) {
+                    if (entities.isEmpty()) {
+                        tvAvgRating.setText("–");
+                    } else {
+                        tvAvgRating.setText(String.format(Locale.getDefault(), "%.1f ⭐ (%d đánh giá)", avg, entities.size()));
+                    }
+                }
             });
         });
     }
@@ -95,15 +114,12 @@ public class ReviewActivity extends AppCompatActivity {
             AppDatabase db = AppDatabase.getDatabase(this);
             ReviewEntity newReview = new ReviewEntity();
             newReview.recipe_id = recipeId;
-            newReview.rating = rating;
-            newReview.comment = comment;   // use 'comment' field
-
+            newReview.rating    = rating;
+            newReview.comment   = comment;
             db.favoriteReviewDao().insertReview(newReview);
 
             runOnUiThread(() -> {
-                EditText etReview = findViewById(R.id.et_review);
-                if (etReview != null) etReview.setText("");
-                Toast.makeText(this, "Cam on ban da danh gia!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Cảm ơn bạn đã đánh giá! (" + rating + "⭐)", Toast.LENGTH_SHORT).show();
                 loadReviewsFromDb();
             });
         });

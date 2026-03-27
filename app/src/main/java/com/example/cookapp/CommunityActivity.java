@@ -42,51 +42,68 @@ public class CommunityActivity extends AppCompatActivity {
         RecyclerView recyclerView = findViewById(R.id.rv_posts);
         if (recyclerView != null) {
             recyclerView.setLayoutManager(new LinearLayoutManager(this));
-
-            // Đọc bài viết từ Room Database
-            ExecutorService executor = Executors.newSingleThreadExecutor();
-            executor.execute(() -> {
-                AppDatabase db = AppDatabase.getDatabase(this);
-                // Lấy danh sách bài viết từ DB (dữ liệu mẫu đã được seed)
-                List<com.example.cookapp.data.local.entity.PostEntity> entities = db.communityDao().getAllPosts();
-                
-                // Chuyển sang model Post cho Adapter
-                List<Post> posts = new ArrayList<>();
-                for (com.example.cookapp.data.local.entity.PostEntity e : entities) {
-                    posts.add(new Post(
-                        String.valueOf(e.id),
-                        e.author != null ? e.author : "Tac gia",
-                        "vai giay truoc",
-                        (e.title != null ? e.title + "\n" : "") + (e.content != null ? e.content : ""),
-                        R.drawable.img_category4,
-                        e.likes,
-                        0,
-                        false
-                    ));
-                }
-
-                runOnUiThread(() -> {
-                    PostAdapter adapter = new PostAdapter(posts, new PostAdapter.OnPostClickListener() {
-                        @Override
-                        public void onItemClick(Post post) {
-                            Intent intent = new Intent(CommunityActivity.this, PostDetailActivity.class);
-                            // Truyền post_id thực tế từ DB để PostDetailActivity query
-                            try {
-                                intent.putExtra("post_id", Integer.parseInt(post.getId()));
-                            } catch (NumberFormatException ex) {
-                                intent.putExtra("post_id", -1);
-                            }
-                            startActivity(intent);
-                        }
-
-                        @Override
-                        public void onLikeClick(Post post) {
-                            // Cập nhật lượt like vào DB nếu cần
-                        }
-                    });
-                    recyclerView.setAdapter(adapter);
-                });
-            });
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadPosts();
+    }
+
+    private void loadPosts() {
+        RecyclerView recyclerView = findViewById(R.id.rv_posts);
+        if (recyclerView == null) return;
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        executor.execute(() -> {
+            AppDatabase db = AppDatabase.getDatabase(this);
+            List<PostEntity> entities = db.communityDao().getAllPosts();
+            
+            List<Post> posts = new ArrayList<>();
+            for (PostEntity e : entities) {
+                // Đếm số lượng comment thực tế
+                int commentCount = db.communityDao().getCommentsByPost(e.id).size();
+                
+                posts.add(new Post(
+                    String.valueOf(e.id),
+                    e.author != null ? e.author : "Tác giả",
+                    "vài giây trước",
+                    (e.title != null ? e.title + "\n" : "") + (e.content != null ? e.content : ""),
+                    R.drawable.img_category4,
+                    e.likes,
+                    commentCount,
+                    false
+                ));
+            }
+
+            runOnUiThread(() -> {
+                PostAdapter adapter = new PostAdapter(posts, new PostAdapter.OnPostClickListener() {
+                    @Override
+                    public void onItemClick(Post post) {
+                        Intent intent = new Intent(CommunityActivity.this, PostDetailActivity.class);
+                        try {
+                            intent.putExtra("post_id", Integer.parseInt(post.getId()));
+                        } catch (NumberFormatException ex) {
+                            intent.putExtra("post_id", -1);
+                        }
+                        startActivity(intent);
+                    }
+
+                    @Override
+                    public void onLikeClick(Post post) {
+                        try {
+                            int pid = Integer.parseInt(post.getId());
+                            ExecutorService exLike = Executors.newSingleThreadExecutor();
+                            exLike.execute(() -> {
+                                db.communityDao().incrementLikes(pid);
+                                runOnUiThread(() -> loadPosts());
+                            });
+                        } catch (NumberFormatException ignored) {}
+                    }
+                });
+                recyclerView.setAdapter(adapter);
+            });
+        });
     }
 }

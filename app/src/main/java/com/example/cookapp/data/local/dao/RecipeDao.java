@@ -62,10 +62,21 @@ public interface RecipeDao {
     void insertSteps(List<RecipeStepEntity> steps);
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insertIngredient(IngredientEntity ingredient);
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insertIngredients(List<IngredientEntity> ingredients);
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertRecipeIngredient(RecipeIngredientEntity item);
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertRecipeIngredients(List<RecipeIngredientEntity> items);
+
+    @Query("DELETE FROM ingredients")
+    void deleteAllIngredients();
+
+
 
     @Query("DELETE FROM recipes")
     void deleteAllRecipes();

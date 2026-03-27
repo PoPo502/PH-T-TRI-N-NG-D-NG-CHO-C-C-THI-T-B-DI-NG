@@ -6,7 +6,6 @@ import android.os.CountDownTimer;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
@@ -22,24 +21,22 @@ import java.util.concurrent.Executors;
 
 public class CookingModeActivity extends AppCompatActivity {
 
-    // ── Views ─────────────────────────────────────────────────────────────
+    // ── Views ────────────────────────────────────────────────────────────
     private TextView  tvStepIndicator;
-    private ImageView btnPrev, btnNext;          // header circle icon buttons
-    private TextView  btnBottomPrev, btnBottomNext;
+    private TextView  btnPrev, btnNext;          // orange pill TextViews
     private TextView  tvTimer, tvTimerAction;
+    private TextView  btnTimerReset;             // ↺ circle TextView
     private LinearLayout btnTimerToggle;
-    private ImageView btnTimerReset;
     private TextView  tvStepHeader, tvStepInstructions;
-    private ProgressBar progressBar;
 
-    // ── Data ──────────────────────────────────────────────────────────────
+    // ── Data ─────────────────────────────────────────────────────────────
     private final List<RecipeStepEntity> steps = new ArrayList<>();
     private int currentIndex = 0;
 
-    // ── Timer ─────────────────────────────────────────────────────────────
+    // ── Timer ────────────────────────────────────────────────────────────
     private CountDownTimer activeTimer;
-    private int timerSeconds    = 0;
-    private int remainingSeconds = 0;
+    private int  timerSeconds    = 0;
+    private int  remainingSeconds = 0;
     private boolean timerRunning = false;
 
     @Override
@@ -49,34 +46,28 @@ public class CookingModeActivity extends AppCompatActivity {
 
         // Bind views
         tvStepIndicator    = findViewById(R.id.tv_step_indicator);
-        btnPrev            = findViewById(R.id.btn_prev);          // ImageView
-        btnNext            = findViewById(R.id.btn_next);          // ImageView
-        btnBottomPrev      = findViewById(R.id.btn_bottom_prev);
-        btnBottomNext      = findViewById(R.id.btn_bottom_next);
+        btnPrev            = findViewById(R.id.btn_prev);
+        btnNext            = findViewById(R.id.btn_next);
         tvTimer            = findViewById(R.id.tv_timer);
         tvTimerAction      = findViewById(R.id.tv_timer_action);
         btnTimerToggle     = findViewById(R.id.btn_timer_toggle);
         btnTimerReset      = findViewById(R.id.btn_timer_reset);
         tvStepHeader       = findViewById(R.id.tv_step_header);
         tvStepInstructions = findViewById(R.id.tv_step_instructions);
-        progressBar        = findViewById(R.id.progress_bar);
 
-        // Header icon buttons — also serve as back on first step
-        if (btnPrev != null) btnPrev.setOnClickListener(v -> {
-            if (currentIndex == 0) { cancelTimer(); finish(); }
-            else navigate(-1);
-        });
+        // Back → exit
+        ImageView ivBack = findViewById(R.id.iv_back);
+        if (ivBack != null) ivBack.setOnClickListener(v -> { cancelTimer(); finish(); });
+
+        // Header nav pills
+        if (btnPrev != null) btnPrev.setOnClickListener(v -> navigate(-1));
         if (btnNext != null) btnNext.setOnClickListener(v -> navigate(+1));
 
-        // Bottom navigation
-        if (btnBottomPrev != null) btnBottomPrev.setOnClickListener(v -> navigate(-1));
-        if (btnBottomNext != null) btnBottomNext.setOnClickListener(v -> navigate(+1));
-
-        // Timer controls
+        // Timer
         if (btnTimerToggle != null) btnTimerToggle.setOnClickListener(v -> toggleTimer());
         if (btnTimerReset  != null) btnTimerReset.setOnClickListener(v -> resetTimer());
 
-        // Load steps
+        // Load steps from DB
         int recipeId = getIntent().getIntExtra("recipe_id", -1);
         if (recipeId == -1) {
             Toast.makeText(this, "Không tìm thấy công thức", Toast.LENGTH_SHORT).show();
@@ -100,7 +91,6 @@ public class CookingModeActivity extends AppCompatActivity {
                 }
                 steps.clear();
                 steps.addAll(loaded);
-                currentIndex = 0;
                 displayStep(0);
             });
         });
@@ -126,56 +116,31 @@ public class CookingModeActivity extends AppCompatActivity {
             tvStepHeader.setText("Hướng dẫn bước " + (index + 1));
         if (tvStepInstructions != null)
             tvStepInstructions.setText(step.instruction);
-        if (progressBar != null)
-            progressBar.setProgress((index + 1) * 100 / total);
 
         // Timer
         timerSeconds     = step.timer_seconds;
         remainingSeconds = timerSeconds;
         resetTimerDisplay();
 
-        updateNavButtons(index, total);
-    }
-
-    private void updateNavButtons(int index, int total) {
+        // Nav buttons visibility
         boolean isFirst = (index == 0);
         boolean isLast  = (index == total - 1);
-
-        // Header icon arrows
-        // On first step: show back arrow (goes to exit); always visible
-        if (btnPrev != null) {
-            btnPrev.setVisibility(View.VISIBLE);
-            // Show as a regular back icon on step 1, or a left-arrow for prev otherwise
-            btnPrev.setAlpha(isFirst ? 0.5f : 1.0f);
-        }
-        if (btnNext != null)
-            btnNext.setVisibility(isLast ? View.INVISIBLE : View.VISIBLE);
-
-        // Bottom bar — prev arrow icon (compact)
-        if (btnBottomPrev != null) {
-            btnBottomPrev.setVisibility(isFirst ? View.GONE : View.VISIBLE);
-        }
-        View spacer = findViewById(R.id.btn_bottom_spacer);
-        if (spacer != null) spacer.setVisibility(!isFirst ? View.VISIBLE : View.GONE);
-
-        // Bottom next / finish button
-        if (btnBottomNext != null) {
+        if (btnPrev != null) btnPrev.setVisibility(isFirst ? View.GONE : View.VISIBLE);
+        if (btnNext != null) {
             if (isLast) {
-                btnBottomNext.setText("✓  Hoàn thành");
-                btnBottomNext.setOnClickListener(v -> {
+                btnNext.setText("✓ Xong");
+                btnNext.setOnClickListener(v -> {
                     cancelTimer();
                     Toast.makeText(this, "Chúc mừng! Món ăn đã hoàn thành 🎉", Toast.LENGTH_LONG).show();
                     finish();
                 });
             } else {
-                btnBottomNext.setText("Bước tiếp  →");
-                btnBottomNext.setOnClickListener(v -> navigate(+1));
+                btnNext.setText("Sau");
+                btnNext.setOnClickListener(v -> navigate(+1));
             }
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────
-    //  Timer
     // ─────────────────────────────────────────────────────────────────────
     private void toggleTimer() {
         if (timerSeconds <= 0) {
@@ -188,7 +153,7 @@ public class CookingModeActivity extends AppCompatActivity {
     private void startTimer() {
         timerRunning = true;
         if (tvTimerAction != null) tvTimerAction.setText("Dừng");
-        if (btnTimerToggle != null) btnTimerToggle.setBackgroundColor(Color.parseColor("#757575"));
+        if (btnTimerToggle != null) btnTimerToggle.setBackgroundColor(Color.parseColor("#888888"));
 
         activeTimer = new CountDownTimer(remainingSeconds * 1000L, 1000) {
             @Override public void onTick(long ms) {
@@ -215,7 +180,7 @@ public class CookingModeActivity extends AppCompatActivity {
         cancelTimer();
         if (tvTimerAction != null) tvTimerAction.setText("Tiếp tục");
         if (btnTimerToggle != null)
-            btnTimerToggle.setBackgroundColor(Color.parseColor("#BF6A02"));
+            btnTimerToggle.setBackgroundColor(Color.parseColor("#CC0000"));
     }
 
     private void resetTimer() {
@@ -233,7 +198,7 @@ public class CookingModeActivity extends AppCompatActivity {
         updateTimerDisplay(timerSeconds);
         if (tvTimerAction != null) tvTimerAction.setText("Bắt đầu");
         if (btnTimerToggle != null)
-            btnTimerToggle.setBackgroundColor(Color.parseColor("#BF0502"));
+            btnTimerToggle.setBackgroundColor(Color.parseColor("#CC0000"));
         if (tvTimer != null) tvTimer.setTextColor(Color.BLACK);
     }
 

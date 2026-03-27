@@ -7,60 +7,91 @@
     android:background="#FFFFFF"
     tools:context=".CookingModeActivity">
 
-    <!-- Header -->
+    <!-- ══════════════════════ HEADER ══════════════════════ -->
     <LinearLayout
         android:id="@+id/header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="16dp"
+        android:paddingStart="12dp"
         android:paddingTop="36dp"
-        android:paddingEnd="16dp"
+        android:paddingEnd="12dp"
         android:paddingBottom="12dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
+        android:orientation="vertical"
         app:layout_constraintTop_toTopOf="parent">
 
-        <!-- Back / Prev icon -->
+        <!-- Back arrow (always visible, exits activity) -->
         <ImageView
-            android:id="@+id/btn_prev"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:padding="6dp"
+            android:id="@+id/iv_back"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:padding="4dp"
             android:src="@drawable/ic_back_arrow"
-            android:background="@drawable/bg_circle_orange"
-            app:tint="#FFFFFF"
-            android:visibility="invisible" />
+            app:tint="#1A1A1A" />
 
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <TextView
-            android:id="@+id/tv_step_indicator"
-            android:layout_width="wrap_content"
+        <!-- Navigation Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Bước 1/5"
-            android:textColor="#000000"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
+            <!-- Trước pill -->
+            <TextView
+                android:id="@+id/btn_prev"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_pill_bf6a02"
+                android:paddingStart="18dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="6dp"
+                android:text="Trước"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
-        <!-- Next icon -->
-        <ImageView
-            android:id="@+id/btn_next"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:padding="6dp"
-            android:src="@drawable/ic_chevron_right"
-            android:background="@drawable/bg_circle_orange"
-            app:tint="#FFFFFF" />
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <!-- Step indicator -->
+            <TextView
+                android:id="@+id/tv_step_indicator"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Bước 1/5"
+                android:textColor="#000000"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <!-- Sau pill -->
+            <TextView
+                android:id="@+id/btn_next"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_pill_bf6a02"
+                android:paddingStart="18dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="6dp"
+                android:text="Sau"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
+    <!-- ══════════════════════ SCROLL CONTENT ══════════════════════ -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -73,46 +104,57 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Step Image -->
-            <ImageView
-                android:id="@+id/iv_step_image"
+            <!-- ── Step Image (full-width) ── -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="229dp"
-                android:scaleType="centerCrop"
-                android:src="@drawable/img_category3" />
-
-            <!-- Progress bar row -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="#FFFFFF">
+                android:layout_height="220dp">
 
                 <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:src="@drawable/ic_chevron_right"
-                    app:tint="#1D1B20" />
+                    android:id="@+id/iv_step_image"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/img_category3" />
 
-                <ProgressBar
-                    android:id="@+id/progress_bar"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="0dp"
-                    android:layout_height="6dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:max="100"
-                    android:progress="20"
-                    android:progressTint="#000000"
-                    android:progressBackgroundTint="#8E8E93" />
-            </LinearLayout>
+                <!-- Progress dots (bottom-left) -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|start"
+                    android:layout_margin="10dp"
+                    android:orientation="horizontal">
 
-            <!-- Timer section -->
+                    <View
+                        android:id="@+id/dot_active"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:layout_marginEnd="4dp"
+                        android:background="@drawable/bg_circle_orange" />
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_marginEnd="4dp"
+                        android:background="@drawable/bg_circle_translucent" />
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:background="@drawable/bg_circle_translucent" />
+                </LinearLayout>
+
+                <!-- Expand icon (bottom-right) -->
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_margin="10dp"
+                    android:src="@android:drawable/ic_menu_zoom"
+                    app:tint="#FFFFFF" />
+
+            </FrameLayout>
+
+            <!-- ── Timer section ── -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -123,10 +165,12 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
+                <!-- Time display row -->
                 <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                    
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp">
+
                     <TextView
                         android:id="@+id/tv_timer"
                         android:layout_width="wrap_content"
@@ -134,7 +178,7 @@
                         android:layout_centerInParent="true"
                         android:text="00:00"
                         android:textColor="#000000"
-                        android:textSize="24sp"
+                        android:textSize="28sp"
                         android:textStyle="bold" />
 
                     <ImageView
@@ -143,28 +187,27 @@
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:src="@android:drawable/ic_menu_recent_history"
-                        app:tint="#000000" />
+                        app:tint="#555555" />
                 </RelativeLayout>
 
+                <!-- Bắt đầu button + Reset icon row -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="12dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <!-- Start/Pause Button -->
                     <LinearLayout
                         android:id="@+id/btn_timer_toggle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_pill_bf6a02"
-                        android:backgroundTint="#BF0502"
-                        android:paddingStart="24dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="24dp"
-                        android:paddingBottom="8dp"
+                        android:backgroundTint="#CC0000"
+                        android:paddingStart="28dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="20dp"
+                        android:paddingBottom="10dp"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
 
@@ -178,164 +221,58 @@
                             android:textStyle="bold" />
 
                         <ImageView
-                            android:id="@+id/iv_timer_icon"
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
                             android:layout_marginStart="8dp"
                             android:src="@drawable/ic_chevron_right"
                             app:tint="#FFFFFF" />
                     </LinearLayout>
 
-                    <!-- Reset Button -->
-                    <ImageView
+                    <!-- Reset circular arrow -->
+                    <TextView
                         android:id="@+id/btn_timer_reset"
-                        android:layout_width="28dp"
-                        android:layout_height="24dp"
-                        android:layout_marginStart="24dp"
-                        android:src="@drawable/ic_back_arrow"
-                        app:tint="#1E1E1E" />
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="16dp"
+                        android:background="@drawable/bg_circle_outline"
+                        android:gravity="center"
+                        android:text="↺"
+                        android:textColor="#333333"
+                        android:textSize="22sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Instructions -->
+            <!-- ── Instruction block ── -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="16dp"
-                android:background="@drawable/bg_rounded_16dp_d9d9d9"
+                android:layout_marginBottom="32dp"
                 android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/tv_step_header"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="8dp"
                     android:text="Hướng dẫn bước 1"
                     android:textColor="#000000"
                     android:textSize="20sp"
-                    android:gravity="center"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp" />
 
                 <TextView
                     android:id="@+id/tv_step_instructions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="20dp"
-                    android:text="Rửa sạch thịt..."
-                    android:textColor="#000000"
+                    android:text="Nội dung hướng dẫn..."
+                    android:textColor="#333333"
                     android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:lineSpacingExtra="4dp" />
             </LinearLayout>
-
-            <!-- Navigation Buttons Bottom -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="24dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="24dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:id="@+id/btn_bottom_prev"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_rounded_16dp_d9d9d9"
-                    android:padding="12dp"
-                    android:gravity="center"
-                    android:text="←"
-                    android:textColor="#000000"
-                    android:textSize="22sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-
-                <View
-                    android:id="@+id/btn_bottom_spacer"
-                    android:layout_width="12dp"
-                    android:layout_height="match_parent"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/btn_bottom_next"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_rounded_16dp_ccb6b6"
-                    android:backgroundTint="#BF6A02"
-                    android:padding="14dp"
-                    android:gravity="center"
-                    android:text="Bước tiếp  →"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-            </LinearLayout>
-
-            <!-- Container dinh động: CookingModeActivity.java sẽ điền step cards vào đây -->
-            <LinearLayout
-                android:id="@+id/ll_steps_container"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="32dp" />
 
         </LinearLayout>
     </ScrollView>
-
-    <!-- ll_steps_container: Filled dynamically by CookingModeActivity.java -->
-    <!-- The ScrollView above contains static UI; actual steps are in ll_steps_container below -->
-
-    <!-- Timer Expired Overlay (Hidden by default) -->
-    <FrameLayout
-        android:id="@+id/overlay_timer_expired"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#66000000"
-        android:visibility="gone"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top"
-            android:layout_marginTop="64dp"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:background="@drawable/bg_pill_d9d9d9"
-            android:backgroundTint="#C5EBF0"
-            android:orientation="vertical"
-            android:padding="24dp">
-
-            <ImageView
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:layout_gravity="center"
-                android:layout_marginBottom="16dp"
-                android:src="@android:drawable/ic_popup_reminder"
-                app:tint="#BF0502" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="Hết giờ"
-                android:textColor="#FFFFFF"
-                android:textSize="32sp"
-                android:textStyle="bold" />
-
-            <!-- Replace standard layouts later with more custom ones if needed -->
-            <!-- But this is mostly fine to achieve UI parity -->
-        </LinearLayout>
-    </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

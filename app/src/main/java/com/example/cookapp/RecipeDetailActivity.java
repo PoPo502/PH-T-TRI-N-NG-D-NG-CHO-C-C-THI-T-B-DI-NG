@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -15,10 +16,12 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.cookapp.data.local.AppDatabase;
+import com.example.cookapp.data.local.entity.FavoriteEntity;
 import com.example.cookapp.data.local.entity.NutritionFactEntity;
 import com.example.cookapp.data.local.entity.RecipeEntity;
 import com.example.cookapp.data.local.entity.RecipeIngredientEntity;
 import com.example.cookapp.data.local.entity.RecipeStepEntity;
+import com.example.cookapp.data.local.entity.ShoppingListItemEntity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.ArrayList;
@@ -36,7 +39,9 @@ public class RecipeDetailActivity extends AppCompatActivity {
     private int baseServings = 4;
     private int currentServings = 4;
     private LinearLayout llIngredients;
+    private LinearLayout llShoppingItems;   // kept for shopping-confirm
     private RecipeEntity loadedRecipe;
+    private boolean isFavorite = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +54,43 @@ public class RecipeDetailActivity extends AppCompatActivity {
         ImageView ivBack = findViewById(R.id.iv_back);
         if (ivBack != null) ivBack.setOnClickListener(v -> finish());
 
+        // ── Favorite toggle ─────────────────────────────────────────────
+        ImageView ivFavorite = findViewById(R.id.iv_favorite);
+        if (ivFavorite != null) {
+            // Load initial state
+            ExecutorService exFav = Executors.newSingleThreadExecutor();
+            exFav.execute(() -> {
+                isFavorite = AppDatabase.getDatabase(this)
+                    .favoriteReviewDao().isFavorite(recipeId) > 0;
+                runOnUiThread(() -> ivFavorite.setImageResource(
+                    isFavorite
+                        ? android.R.drawable.btn_star_big_on
+                        : R.drawable.ic_star_outline));
+            });
+            ivFavorite.setOnClickListener(v -> {
+                ExecutorService ex = Executors.newSingleThreadExecutor();
+                ex.execute(() -> {
+                    AppDatabase db = AppDatabase.getDatabase(this);
+                    if (isFavorite) {
+                        db.favoriteReviewDao().removeFavorite(recipeId);
+                        isFavorite = false;
+                    } else {
+                        FavoriteEntity fav = new FavoriteEntity();
+                        fav.recipe_id = recipeId;
+                        db.favoriteReviewDao().addFavorite(fav);
+                        isFavorite = true;
+                    }
+                    runOnUiThread(() -> {
+                        ivFavorite.setImageResource(isFavorite
+                            ? android.R.drawable.btn_star_big_on
+                            : R.drawable.ic_star_outline);
+                        Toast.makeText(this,
+                            isFavorite ? "Đã thêm vào yêu thích ⭐" : "Đã xóa khỏi yêu thích",
+                            Toast.LENGTH_SHORT).show();
+                    });
+                });
+            });
+        }
         // Let's Cook → CookingModeActivity với recipe_id
         LinearLayout btnLetsCook = findViewById(R.id.btn_lets_cook);
         if (btnLetsCook != null) {
@@ -117,10 +159,41 @@ public class RecipeDetailActivity extends AppCompatActivity {
         }
 
         Button btnConfirmShopping = findViewById(R.id.btn_confirm_shopping);
-        if (btnConfirmShopping != null && llInlineShoppingList != null) {
+        llShoppingItems = findViewById(R.id.ll_shopping_items);
+        if (btnConfirmShopping != null && llShoppingItems != null) {
             btnConfirmShopping.setOnClickListener(v -> {
-                llInlineShoppingList.setVisibility(View.GONE);
-                Toast.makeText(this, "Đã lưu vào danh sách mua sắm", Toast.LENGTH_SHORT).show();
+                // Collect checked CheckBoxes and insert to DB
+                List<ShoppingListItemEntity> toInsert = new ArrayList<>();
+                for (int i = 0; i < llShoppingItems.getChildCount(); i++) {
+                    View child = llShoppingItems.getChildAt(i);
+                    if (child instanceof CheckBox) {
+                        CheckBox cb = (CheckBox) child;
+                        if (cb.isChecked()) {
+                            ShoppingListItemEntity item = new ShoppingListItemEntity();
+                            item.ingredient_name = cb.getText().toString();
+                            item.quantity = 1;
+                            item.unit = "";
+                            item.checked = false;
+                            toInsert.add(item);
+                        }
+                    }
+                }
+                if (toInsert.isEmpty()) {
+                    Toast.makeText(this, "Chọn ít nhất một nguyên liệu", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                ExecutorService ex = Executors.newSingleThreadExecutor();
+                ex.execute(() -> {
+                    AppDatabase db = AppDatabase.getDatabase(this);
+                    db.shoppingDao().insertShoppingItems(toInsert);
+                    runOnUiThread(() -> {
+                        if (llInlineShoppingList != null)
+                            llInlineShoppingList.setVisibility(View.GONE);
+                        Toast.makeText(this,
+                            toInsert.size() + " nguyên liệu đã lưu vào danh sách mua sắm ✓",
+                            Toast.LENGTH_SHORT).show();
+                    });
+                });
             });
         }
 
@@ -134,7 +207,37 @@ public class RecipeDetailActivity extends AppCompatActivity {
         }
 
         BottomNavigationView bottomNav = findViewById(R.id.bottom_nav);
-        if (bottomNav != null) bottomNav.setSelectedItemId(R.id.nav_recipe);
+        if (bottomNav != null) {
+            bottomNav.setSelectedItemId(R.id.nav_recipe);
+            bottomNav.setOnItemSelectedListener(item -> {
+                int id = item.getItemId();
+                if (id == R.id.nav_recipe) {
+                    Intent intent = new Intent(this, MainActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    startActivity(intent);
+                    return true;
+                }
+                if (id == R.id.nav_shop) {
+                    Intent intent = new Intent(this, ShopActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    startActivity(intent);
+                    return true;
+                }
+                if (id == R.id.nav_fav) {
+                    Intent intent = new Intent(this, FavoritesActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    startActivity(intent);
+                    return true;
+                }
+                if (id == R.id.nav_settings) {
+                    Intent intent = new Intent(this, SettingsActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    startActivity(intent);
+                    return true;
+                }
+                return false;
+            });
+        }
 
         // ============================================================
         // Load dữ liệu từ Room Database theo recipe_id
@@ -147,6 +250,8 @@ public class RecipeDetailActivity extends AppCompatActivity {
             List<RecipeStepEntity> steps = db.recipeDao().getStepsByRecipeId(recipeId);
             List<RecipeIngredientEntity> ings = db.recipeDao().getIngredientsByRecipeId(recipeId);
             NutritionFactEntity nutrition = db.nutritionDao().getNutritionByRecipe(recipeId);
+            
+            final double finalAvg = db.favoriteReviewDao().getAverageRating(recipeId);
 
             // Lấy tên nguyên liệu từ bảng ingredients trong Room
             Map<Integer, String> ingNames = new HashMap<>();
@@ -170,6 +275,18 @@ public class RecipeDetailActivity extends AppCompatActivity {
 
                     TextView tvServe = findViewById(R.id.tv_serve_count);
                     if (tvServe != null) tvServe.setText(String.valueOf(currentServings));
+
+                    TextView tvTime = findViewById(R.id.tv_time);
+                    if (tvTime != null) tvTime.setText(recipe.cook_time + " phút");
+
+                    TextView tvDifficulty = findViewById(R.id.tv_difficulty);
+                    if (tvDifficulty != null) tvDifficulty.setText(recipe.difficulty != null && !recipe.difficulty.isEmpty() ? recipe.difficulty : "Trung bình");
+
+                    TextView tvRatingVal = findViewById(R.id.tv_rating_val);
+                    if (tvRatingVal != null) {
+                        String ratingStr = (finalAvg > 0) ? String.format(java.util.Locale.US, "%.1f", finalAvg) : "0.0";
+                        tvRatingVal.setText("Đánh giá: " + ratingStr + "/5 ⭐");
+                    }
 
                     // Video: nếu có video_url thì mở YouTube
                     View videoBlock = findViewById(R.id.video_block);

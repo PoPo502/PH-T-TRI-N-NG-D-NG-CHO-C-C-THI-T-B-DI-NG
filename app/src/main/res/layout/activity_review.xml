@@ -8,7 +8,9 @@
     <!-- Top Bar -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="wrap_content"
+        android:paddingTop="36dp"
+        android:paddingBottom="16dp"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
         android:orientation="horizontal">
@@ -18,7 +20,7 @@
             android:layout_width="28dp"
             android:layout_height="28dp"
             android:padding="2dp"
-            android:src="@android:drawable/ic_media_previous"
+            android:src="@drawable/ic_back_arrow"
             android:contentDescription="Back"
             android:tint="#000000" />
 
@@ -148,6 +150,31 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
+                <!-- Average rating row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Đánh giá trung bình: "
+                        android:textColor="#555555"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tv_avg_rating"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="–"
+                        android:textColor="#BF6A02"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -178,22 +205,19 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Điểm:"
+                        android:text="Điểm: "
                         android:textColor="#000000"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
-                    <!-- Spinner or Pill for 5 drop down -->
-                    <TextView
+                    <!-- Real 5-star RatingBar -->
+                    <RatingBar
+                        android:id="@+id/rating_bar"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_grey_pill"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="6dp"
-                        android:text="5 ⌄"
-                        android:textColor="#000000"
-                        android:textSize="14sp" />
+                        android:numStars="5"
+                        android:rating="5"
+                        android:stepSize="1" />
 
                     <Space
                         android:layout_width="0dp"
@@ -204,11 +228,12 @@
                         android:id="@+id/btn_submit"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:backgroundTint="#0033FF"
+                        android:backgroundTint="#BF6A02"
                         android:text="Gửi"
                         android:textColor="#FFFFFF" />
                 </LinearLayout>
             </LinearLayout>
+
             
         </LinearLayout>
     </ScrollView>
