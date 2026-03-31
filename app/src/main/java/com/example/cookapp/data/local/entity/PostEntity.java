@@ -11,6 +11,8 @@ public class PostEntity {
     public String title;
     public String content;
     public String author;
+    public int user_id;
     public long created_at; // Timestamp
     public int likes;
+    public String image_uri; // Local URI for dynamically uploaded posts
 }

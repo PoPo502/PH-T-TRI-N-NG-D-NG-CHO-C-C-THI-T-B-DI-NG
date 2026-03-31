@@ -1,12 +1,27 @@
 package com.example.cookapp;
 
+import com.google.gson.annotations.SerializedName;
+
 public class Review {
+    @SerializedName("id")
     private String id;
+
+    @SerializedName("user_id")
+    private int userId;
+
+    @SerializedName("author")
     private String authorName;
+
     private int rating;
     private String date;
+
+    @SerializedName("comment")
     private String content;
+
     private boolean isCurrentUser;
+
+    // No-arg constructor for Gson
+    public Review() {}
 
     public Review(String id, String authorName, int rating, String date, String content) {
         this.id = id;
@@ -28,6 +43,8 @@ public class Review {
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
+    public int getUserId() { return userId; }
+    public void setUserId(int userId) { this.userId = userId; }
     public String getAuthorName() { return authorName; }
     public void setAuthorName(String authorName) { this.authorName = authorName; }
     public int getRating() { return rating; }

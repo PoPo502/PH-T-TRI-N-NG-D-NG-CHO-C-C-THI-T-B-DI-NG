@@ -1,28 +1,39 @@
 package com.example.cookapp;
 
 public class Product {
-    private int id;
+    private int    id;
     private String name;
     private String unit;
     private String priceText;
-    private int imageResId;
+    private String imageUrl;   // Glide-loaded URL (replaces static resId)
 
-    public Product(int id, String name, String unit, String priceText, int imageResId) {
-        this.id = id;
-        this.name = name;
-        this.unit = unit;
+    public Product(int id, String name, String unit, String priceText, String imageUrl) {
+        this.id        = id;
+        this.name      = name;
+        this.unit      = unit;
         this.priceText = priceText;
-        this.imageResId = imageResId;
+        this.imageUrl  = imageUrl;
     }
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
-    public String getUnit() { return unit; }
-    public void setUnit(String unit) { this.unit = unit; }
+    // Legacy constructor for backward compat (unused, will be removed gradually)
+    public Product(int id, String name, String unit, String priceText, int imageResId) {
+        this(id, name, unit, priceText, (String) null);
+    }
+
+    public int    getId()        { return id; }
+    public String getName()      { return name; }
+    public String getUnit()      { return unit; }
     public String getPriceText() { return priceText; }
-    public void setPriceText(String priceText) { this.priceText = priceText; }
-    public int getImageResId() { return imageResId; }
-    public void setImageResId(int imageResId) { this.imageResId = imageResId; }
+    public String getImageUrl()  { return imageUrl; }
+
+    // Store info (từ API store-products)
+    private String storeName;
+    private float  rating;
+    public String getStoreName()            { return storeName != null ? storeName : ""; }
+    public void   setStoreName(String s)    { this.storeName = s; }
+    public float  getRating()               { return rating; }
+    public void   setRating(float r)        { this.rating = r; }
+
+    // kept for compilation compat
+    public int getImageResId() { return 0; }
 }

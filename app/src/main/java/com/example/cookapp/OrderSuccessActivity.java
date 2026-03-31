@@ -21,6 +21,14 @@ public class OrderSuccessActivity extends AppCompatActivity {
             return insets;
         });
 
+        // Display real order id passed from CheckoutActivity
+        int orderId = getIntent().getIntExtra("order_id", 0);
+        long orderTotal = getIntent().getLongExtra("order_total", 0);
+        android.widget.TextView tvOrderCode = findViewById(R.id.tv_order_code);
+        if (tvOrderCode != null) {
+            tvOrderCode.setText("Mã đơn hàng: #" + orderId);
+        }
+
         LinearLayout btnHome = findViewById(R.id.btn_home);
         if (btnHome != null) {
             btnHome.setOnClickListener(v -> {
@@ -29,6 +37,12 @@ public class OrderSuccessActivity extends AppCompatActivity {
                 startActivity(intent);
                 finish();
             });
+        }
+
+        LinearLayout btnTrackOrder = findViewById(R.id.btn_track_order);
+        if (btnTrackOrder != null) {
+            btnTrackOrder.setOnClickListener(v ->
+                startActivity(new Intent(OrderSuccessActivity.this, MyOrdersActivity.class)));
         }
 
         LinearLayout btnContinueShopping = findViewById(R.id.btn_continue_shopping);

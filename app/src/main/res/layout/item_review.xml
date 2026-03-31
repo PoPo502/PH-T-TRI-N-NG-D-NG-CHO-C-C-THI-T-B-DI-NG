@@ -74,6 +74,7 @@
             android:visibility="gone">
 
             <TextView
+                android:id="@+id/tv_edit"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Chỉnh sửa"
@@ -82,6 +83,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tv_delete"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"

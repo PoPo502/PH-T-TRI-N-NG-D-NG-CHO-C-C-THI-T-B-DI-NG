@@ -42,6 +42,7 @@ public class CookingModeActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); // Add Keep Screen On
         setContentView(R.layout.activity_cooking_mode);
 
         // Bind views
@@ -84,17 +85,62 @@ public class CookingModeActivity extends AppCompatActivity {
             List<RecipeStepEntity> loaded =
                 AppDatabase.getDatabase(this).recipeDao().getStepsByRecipeId(recipeId);
             runOnUiThread(() -> {
-                if (loaded == null || loaded.isEmpty()) {
-                    Toast.makeText(this, "Công thức chưa có bước nấu", Toast.LENGTH_SHORT).show();
-                    finish();
-                    return;
+                if (loaded != null && !loaded.isEmpty()) {
+                    // Room cache có dữ liệu — dùng ngay
+                    steps.clear();
+                    steps.addAll(loaded);
+                    displayStep(0);
+                } else {
+                    // Room không có → fallback về API
+                    loadStepsFromApi(recipeId);
                 }
-                steps.clear();
-                steps.addAll(loaded);
-                displayStep(0);
             });
         });
     }
+
+    private void loadStepsFromApi(int recipeId) {
+        com.example.cookapp.api.ApiService apiService =
+            com.example.cookapp.api.RetrofitClient.getClient(this)
+                .create(com.example.cookapp.api.ApiService.class);
+
+        apiService.getRecipeSteps(recipeId).enqueue(new retrofit2.Callback<List<com.example.cookapp.api.dto.RecipeStepDto>>() {
+            @Override
+            public void onResponse(retrofit2.Call<List<com.example.cookapp.api.dto.RecipeStepDto>> call,
+                                   retrofit2.Response<List<com.example.cookapp.api.dto.RecipeStepDto>> response) {
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    List<RecipeStepEntity> apiSteps = new java.util.ArrayList<>();
+                    for (com.example.cookapp.api.dto.RecipeStepDto dto : response.body()) {
+                        RecipeStepEntity e = new RecipeStepEntity();
+                        e.recipe_id    = recipeId;
+                        e.step_number  = dto.step_number;
+                        e.instruction  = dto.instruction;
+                        e.timer_seconds = dto.timer_seconds;
+                        apiSteps.add(e);
+                    }
+                    runOnUiThread(() -> {
+                        steps.clear();
+                        steps.addAll(apiSteps);
+                        displayStep(0);
+                    });
+                } else {
+                    runOnUiThread(() -> {
+                        Toast.makeText(CookingModeActivity.this,
+                            "Công thức chưa có bước nấu", Toast.LENGTH_SHORT).show();
+                        finish();
+                    });
+                }
+            }
+            @Override
+            public void onFailure(retrofit2.Call<List<com.example.cookapp.api.dto.RecipeStepDto>> call, Throwable t) {
+                runOnUiThread(() -> {
+                    Toast.makeText(CookingModeActivity.this,
+                        "Không tải được bước nấu: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                    finish();
+                });
+            }
+        });
+    }
+
 
     // ─────────────────────────────────────────────────────────────────────
     private void navigate(int delta) {

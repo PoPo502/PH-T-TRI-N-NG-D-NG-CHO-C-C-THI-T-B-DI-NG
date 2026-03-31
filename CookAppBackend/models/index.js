@@ -6,15 +6,27 @@ const Ingredient = require('./Ingredient');
 const Recipe = require('./Recipe');
 const RecipeStep = require('./RecipeStep');
 const RecipeIngredient = require('./RecipeIngredient');
+const RecipeCategory = require('./RecipeCategory');
 const NutritionFact = require('./NutritionFact');
 const Review = require('./Review');
 const Post = require('./Post');
 const PostComment = require('./PostComment');
+const User = require('./User');
+const Favorite = require('./Favorite');
+const ShoppingList = require('./ShoppingList');
+const ShoppingListItem = require('./ShoppingListItem');
+const Notification = require('./Notification');
+const PostLike = require('./PostLike');
+const StoreProduct = require('./StoreProduct');
 
 // Define Relationships
 
-// Recipe <-> Category
-Category.hasMany(Recipe, { foreignKey: 'category_id' });
+// Recipe <-> Category (M-N qua RecipeCategory — 1 món có thể có nhiều danh mục)
+Recipe.belongsToMany(Category, { through: RecipeCategory, foreignKey: 'recipe_id', as: 'categories' });
+Category.belongsToMany(Recipe, { through: RecipeCategory, foreignKey: 'category_id' });
+
+// Giữ lại quan hệ 1-N cũ (category_id column) cho backwards-compat
+Category.hasMany(Recipe, { foreignKey: 'category_id', as: 'primaryRecipes' });
 Recipe.belongsTo(Category, { foreignKey: 'category_id' });
 
 // Recipe <-> DietType
@@ -41,16 +53,54 @@ Ingredient.belongsToMany(Recipe, { through: RecipeIngredient, foreignKey: 'ingre
 Post.hasMany(PostComment, { foreignKey: 'post_id', as: 'comments' });
 PostComment.belongsTo(Post, { foreignKey: 'post_id' });
 
+// ----------------------------------------------------
+// New User Associations (Phase 3)
+// ----------------------------------------------------
+
+// User <-> Favorite (1-N)
+User.hasMany(Favorite, { foreignKey: 'user_id' });
+Favorite.belongsTo(User, { foreignKey: 'user_id' });
+
+// Recipe <-> Favorite (1-N)
+Recipe.hasMany(Favorite, { foreignKey: 'recipe_id' });
+Favorite.belongsTo(Recipe, { foreignKey: 'recipe_id' });
+
+// User <-> Notification (1-N)
+User.hasMany(Notification, { foreignKey: 'user_id' });
+Notification.belongsTo(User, { foreignKey: 'user_id' });
+
+// User <-> ShoppingList (1-1)
+User.hasOne(ShoppingList, { foreignKey: 'user_id' });
+ShoppingList.belongsTo(User, { foreignKey: 'user_id' });
+
+// ShoppingList <-> ShoppingListItem (1-N)
+ShoppingList.hasMany(ShoppingListItem, { foreignKey: 'shopping_list_id', as: 'items' });
+ShoppingListItem.belongsTo(ShoppingList, { foreignKey: 'shopping_list_id' });
+
+// User <-> Review (1-N)
+// Need to alter Review slightly if it only had Author string before, but we'll map user_id
+User.hasMany(Review, { foreignKey: 'user_id' });
+Review.belongsTo(User, { foreignKey: 'user_id' });
+
+// User <-> Post (1-N)
+User.hasMany(Post, { foreignKey: 'user_id' });
+Post.belongsTo(User, { foreignKey: 'user_id' });
+
+// User <-> PostComment (1-N)
+User.hasMany(PostComment, { foreignKey: 'user_id' });
+PostComment.belongsTo(User, { foreignKey: 'user_id' });
+
+// User <-> PostLike (1-N)
+User.hasMany(PostLike, { foreignKey: 'user_id' });
+PostLike.belongsTo(User, { foreignKey: 'user_id' });
+
+// Post <-> PostLike (1-N)
+Post.hasMany(PostLike, { foreignKey: 'post_id' });
+PostLike.belongsTo(Post, { foreignKey: 'post_id' });
+
 module.exports = {
     sequelize,
-    Category,
-    DietType,
-    Ingredient,
-    Recipe,
-    RecipeStep,
-    RecipeIngredient,
-    NutritionFact,
-    Review,
-    Post,
-    PostComment
+    Category, DietType, Ingredient, Recipe, RecipeStep, RecipeIngredient,
+    RecipeCategory, NutritionFact, Review, Post, PostComment, User,
+    Favorite, ShoppingList, ShoppingListItem, Notification, PostLike, StoreProduct
 };

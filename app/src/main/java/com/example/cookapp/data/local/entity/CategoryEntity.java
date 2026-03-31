@@ -5,8 +5,9 @@ import androidx.room.PrimaryKey;
 
 @Entity(tableName = "categories")
 public class CategoryEntity {
-    @PrimaryKey(autoGenerate = true)
+    @PrimaryKey
     public int id;
     
     public String name;
+    public String imageUrl;
 }

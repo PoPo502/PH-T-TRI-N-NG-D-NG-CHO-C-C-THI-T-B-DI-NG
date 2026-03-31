@@ -11,12 +11,24 @@ const Review = sequelize.define('Review', {
         type: DataTypes.INTEGER,
         allowNull: false
     },
+    user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: true
+    },
+    author: {
+        type: DataTypes.STRING,
+        allowNull: true
+    },
     rating: {
         type: DataTypes.INTEGER,
         allowNull: false
     },
     comment: {
         type: DataTypes.TEXT
+    },
+    created_at: {
+        type: DataTypes.DATE,
+        defaultValue: DataTypes.NOW
     }
 }, {
     timestamps: false,

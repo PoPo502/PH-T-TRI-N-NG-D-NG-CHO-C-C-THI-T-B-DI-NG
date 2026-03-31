@@ -5,8 +5,15 @@ import androidx.room.PrimaryKey;
 
 @Entity(tableName = "ingredients")
 public class IngredientEntity {
-    @PrimaryKey(autoGenerate = true)
+    @PrimaryKey
     public int id;
-    
+
     public String name;
+    public String imageUrl;
+    public String unit;      // e.g. "100g", "1 quả"
+    public int    priceDong; // price in VND
+
+    public String imageSource;
+    public boolean imageVerified;
+    public String normalizedName;
 }

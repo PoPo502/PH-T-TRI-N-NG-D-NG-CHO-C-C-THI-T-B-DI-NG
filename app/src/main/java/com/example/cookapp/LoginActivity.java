@@ -2,14 +2,23 @@ package com.example.cookapp;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
+import android.view.View;
+import android.widget.ProgressBar;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import com.example.cookapp.api.Resource;
+import com.example.cookapp.api.dto.AuthResponse;
+import com.example.cookapp.repository.AuthRepository;
 
 public class LoginActivity extends AppCompatActivity {
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -22,17 +31,58 @@ public class LoginActivity extends AppCompatActivity {
             return insets;
         });
 
-        Button btnLogin = findViewById(R.id.btn_login);
+        // Auto-login if session valid
+        SessionManager session = new SessionManager(this);
+        if (session.isLoggedIn() && session.getUserId() != -1 && !session.getAuthToken().isEmpty()) {
+            navigateToMain();
+            return;
+        }
+
+        AuthRepository authRepository = new AuthRepository(this);
+
+        EditText etEmail    = findViewById(R.id.et_email);
+        EditText etPassword = findViewById(R.id.et_password);
+        Button   btnLogin   = findViewById(R.id.btn_login);
+
         if (btnLogin != null) {
             btnLogin.setOnClickListener(v -> {
-                startActivity(new Intent(LoginActivity.this, MainActivity.class));
-                finish();
+                String email    = etEmail    != null ? etEmail.getText().toString().trim()    : "";
+                String password = etPassword != null ? etPassword.getText().toString().trim() : "";
+
+                if (TextUtils.isEmpty(email)) {
+                    Toast.makeText(this, "Vui lòng nhập email!", Toast.LENGTH_SHORT).show(); return;
+                }
+                if (TextUtils.isEmpty(password)) {
+                    Toast.makeText(this, "Vui lòng nhập mật khẩu!", Toast.LENGTH_SHORT).show(); return;
+                }
+
+                btnLogin.setEnabled(false);
+                authRepository.login(email, password, result -> {
+                    if (result.status == Resource.Status.LOADING) {
+                        btnLogin.setText("Đang đăng nhập...");
+                    } else if (result.status == Resource.Status.SUCCESS) {
+                        AuthResponse res = result.data;
+                        if (res != null && res.user != null) {
+                            session.saveUserProfile(res.user.id, res.user.fullName, res.user.email, res.token);
+                            navigateToMain();
+                        }
+                    } else if (result.status == Resource.Status.ERROR) {
+                        btnLogin.setEnabled(true);
+                        btnLogin.setText("Đăng nhập");
+                        Toast.makeText(LoginActivity.this, result.message, Toast.LENGTH_LONG).show();
+                    }
+                });
             });
         }
 
         TextView tvRegister = findViewById(R.id.tv_register);
-        if (tvRegister != null) {
-            tvRegister.setOnClickListener(v -> startActivity(new Intent(LoginActivity.this, RegisterActivity.class)));
-        }
+        if (tvRegister != null)
+            tvRegister.setOnClickListener(v ->
+                startActivity(new Intent(LoginActivity.this, RegisterActivity.class)));
+    }
+
+    private void navigateToMain() {
+        startActivity(new Intent(LoginActivity.this, MainActivity.class));
+        finish();
     }
 }

@@ -75,6 +75,7 @@
                     android:clipToOutline="true" />
                 
                 <TextView
+                    android:id="@+id/tv_user_name"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Nguyễn Khắc Trí"
@@ -97,7 +98,17 @@
                         android:orientation="vertical"
                         android:gravity="center"
                         android:layout_marginEnd="32dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="16sp" android:textColor="#000000" android:textStyle="bold" />
+                        <TextView android:id="@+id/tv_count_posts" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="16sp" android:textColor="#000000" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bài viết" android:textSize="16sp" android:textColor="#000000" android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center"
+                        android:layout_marginEnd="32dp">
+                        <TextView android:id="@+id/tv_count_saved" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="16sp" android:textColor="#000000" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Đã lưu" android:textSize="16sp" android:textColor="#000000" android:textStyle="bold" />
                     </LinearLayout>
 
@@ -107,7 +118,7 @@
                         android:orientation="vertical"
                         android:gravity="center"
                         android:layout_marginEnd="32dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="16sp" android:textColor="#000000" android:textStyle="bold" />
+                        <TextView android:id="@+id/tv_count_reviews" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="16sp" android:textColor="#000000" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Đánh giá" android:textSize="16sp" android:textColor="#000000" android:textStyle="bold" />
                     </LinearLayout>
 
@@ -116,7 +127,7 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:gravity="center">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="16sp" android:textColor="#000000" android:textStyle="bold" />
+                        <TextView android:id="@+id/tv_count_comments" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="16sp" android:textColor="#000000" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bình luận" android:textSize="16sp" android:textColor="#000000" android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
@@ -149,6 +160,42 @@
                     android:textStyle="bold" />
             </FrameLayout>
 
+            <!-- My Orders -->
+            <FrameLayout
+                android:id="@+id/btn_my_orders"
+                android:layout_width="match_parent"
+                android:layout_height="80dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="#F0FFF8"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="📦  Đơn hàng của tôi"
+                        android:textColor="#1A1A1A"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="#8E8E93"
+                        android:textSize="24sp" />
+                </LinearLayout>
+            </FrameLayout>
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="25dp"
@@ -178,6 +225,28 @@
                     android:textSize="20sp"
                     android:textStyle="bold" />
             </FrameLayout>
+
+            <!-- Logout button -->
+            <LinearLayout
+                android:id="@+id/btn_logout"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="24dp"
+                android:background="@drawable/bg_box_8e8e93_stroke"
+                android:backgroundTint="#FFF3F3"
+                android:gravity="center"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🚪  Đăng xuất"
+                    android:textColor="#FF383C"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
         </LinearLayout>
     </ScrollView>

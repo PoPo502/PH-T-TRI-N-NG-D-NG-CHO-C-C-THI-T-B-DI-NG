@@ -7,6 +7,7 @@ import androidx.room.PrimaryKey;
 public class ShoppingListEntity {
     @PrimaryKey(autoGenerate = true)
     public int id;
-    
-    public long created_at; // Timestamp
+
+    public int user_id;       // Owner of this list
+    public long created_at;   // Timestamp
 }

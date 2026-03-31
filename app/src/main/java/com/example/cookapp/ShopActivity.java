@@ -1,30 +1,41 @@
 package com.example.cookapp;
 
 import android.content.Intent;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
-import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import android.widget.EditText;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
-import com.example.cookapp.data.local.AppDatabase;
-import com.example.cookapp.data.local.entity.ShoppingListItemEntity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import com.example.cookapp.api.ApiService;
+import com.example.cookapp.api.RetrofitClient;
+import com.example.cookapp.api.dto.StoreProductDto;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.Locale;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class ShopActivity extends AppCompatActivity {
+
+    private final List<Product> allProducts   = new ArrayList<>();
+    private final List<Product> displayList   = new ArrayList<>();
+    private ShopAdapter   adapter;
+
+    // Filter state
+    private String activeStore = null;   // null = tất cả
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,19 +43,11 @@ public class ShopActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_shop);
 
-        // Dùng rv_products làm container chính (đổi sang ScrollView nếu cần)
-        View rvProducts = findViewById(R.id.rv_products);
-        if (rvProducts != null) {
-            ViewCompat.setOnApplyWindowInsetsListener(rvProducts, (v, insets) -> {
-                androidx.core.graphics.Insets sb = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), sb.bottom);
-                return insets;
-            });
-        }
-
+        // Back button
         ImageView ivBack = findViewById(R.id.iv_back);
         if (ivBack != null) ivBack.setOnClickListener(v -> finish());
 
+        // Bottom navigation
         BottomNavigationView bottomNav = findViewById(R.id.bottom_nav);
         if (bottomNav != null) {
             bottomNav.setSelectedItemId(R.id.nav_shop);
@@ -64,148 +67,180 @@ public class ShopActivity extends AppCompatActivity {
             });
         }
 
+        // Cart button
         FrameLayout btnCart = findViewById(R.id.btn_cart);
         if (btnCart != null) btnCart.setOnClickListener(v ->
-            startActivity(new Intent(this, CartActivity.class)));
+                startActivity(new Intent(this, CartActivity.class)));
 
+        // Nearby stores
         LinearLayout btnNearbyStores = findViewById(R.id.btn_nearby_stores);
         if (btnNearbyStores != null) btnNearbyStores.setOnClickListener(v ->
-            startActivity(new Intent(this, NearbyStoresActivity.class)));
+                startActivity(new Intent(this, NearbyStoresActivity.class)));
 
-        loadShoppingList();
+        // RecyclerView
+        RecyclerView rv = findViewById(R.id.rv_products);
+        if (rv != null) {
+            rv.setLayoutManager(new LinearLayoutManager(this));
+            adapter = new ShopAdapter(displayList, product -> {
+                int priceInt = 0;
+                try {
+                    priceInt = Integer.parseInt(product.getPriceText().replaceAll("[^0-9]", ""));
+                } catch (NumberFormatException ignored) {}
+                CartManager.getInstance().addOrUpdateItem(
+                        "store_" + product.getId(),
+                        product.getName(),
+                        product.getUnit(),
+                        priceInt,
+                        1);
+                android.widget.Toast.makeText(this,
+                        "✓ Đã thêm vào giỏ hàng", android.widget.Toast.LENGTH_SHORT).show();
+            });
+            rv.setAdapter(adapter);
+        }
+
+        // Store filter chips (WinMart / Bách Hóa Xanh / Co.op Mart / Tất cả)
+        setupStoreFilters();
+
+        // Live search
+        EditText etSearch = findViewById(R.id.et_search);
+        if (etSearch != null) {
+            etSearch.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    filterProducts(s.toString().trim());
+                }
+                @Override public void afterTextChanged(Editable s) {}
+            });
+        }
+
+        // Load từ API store-products
+        loadStoreProducts(null);
     }
 
-    private void loadShoppingList() {
-        ExecutorService executor = Executors.newSingleThreadExecutor();
-        executor.execute(() -> {
-            AppDatabase db = AppDatabase.getDatabase(this);
-            List<ShoppingListItemEntity> all = db.shoppingDao().getActiveShoppingItems();
+    /** Thiết lập filter chips theo từng siêu thị */
+    private void setupStoreFilters() {
+        LinearLayout chipContainer = findViewById(R.id.ll_store_chips);
+        if (chipContainer == null) return;
 
-            // Tách 2 danh sách
-            List<ShoppingListItemEntity> needToBuy = new ArrayList<>();
-            List<ShoppingListItemEntity> alreadyBought = new ArrayList<>();
-            if (all != null) {
-                for (ShoppingListItemEntity item : all) {
-                    if (item.checked) alreadyBought.add(item);
-                    else needToBuy.add(item);
+        String[] stores = { "Tất cả", "WinMart", "Bách Hóa Xanh", "Co.op Mart" };
+        int[] chipIds   = { R.id.chip_all, R.id.chip_winmart, R.id.chip_bhx, R.id.chip_coop };
+
+        for (int i = 0; i < chipIds.length; i++) {
+            TextView chip = chipContainer.findViewById(chipIds[i]);
+            if (chip == null) continue;
+            final String storeName = i == 0 ? null : stores[i];
+            chip.setOnClickListener(v -> {
+                activeStore = storeName;
+                highlightChip(chipContainer, chipIds, chip);
+                loadStoreProducts(storeName);
+            });
+        }
+    }
+
+    private void highlightChip(LinearLayout container, int[] chipIds, TextView selected) {
+        for (int id : chipIds) {
+            TextView c = container.findViewById(id);
+            if (c == null) continue;
+            if (c == selected) {
+                c.setBackgroundResource(R.drawable.bg_pill_ff7043);
+                c.setTextColor(android.graphics.Color.WHITE);
+            } else {
+                c.setBackgroundResource(R.drawable.bg_chip_unselected);
+                c.setTextColor(android.graphics.Color.parseColor("#555555"));
+            }
+        }
+    }
+
+    /** Load sản phẩm từ API /store-products?store=xxx */
+    private void loadStoreProducts(String storeName) {
+        // Show loading state
+        TextView tvLoading = findViewById(R.id.tv_shop_loading);
+        if (tvLoading != null) {
+            tvLoading.setVisibility(View.VISIBLE);
+            tvLoading.setText("🔍 Đang tải sản phẩm...");
+        }
+
+        String q = storeName; // null = tất cả (server sẽ không filter)
+        RetrofitClient.getClient(this)
+            .create(ApiService.class)
+            .searchStoreProducts(q)
+            .enqueue(new Callback<List<StoreProductDto>>() {
+                @Override
+                public void onResponse(Call<List<StoreProductDto>> call, Response<List<StoreProductDto>> response) {
+                    if (tvLoading != null) tvLoading.setVisibility(View.GONE);
+                    if (!response.isSuccessful() || response.body() == null) return;
+
+                    List<Product> products = new ArrayList<>();
+                    DecimalFormat fmt = new DecimalFormat("#,###");
+                    for (StoreProductDto dto : response.body()) {
+                        String priceText = dto.priceDong > 0
+                            ? fmt.format(dto.priceDong).replace(",", ".") + " đ"
+                            : "Liên hệ";
+                        String unit = dto.unit != null ? dto.unit : "";
+                        // Dùng tên store làm badge trong tên hiển thị
+                        Product p = new Product(
+                            dto.id,
+                            dto.productName,
+                            unit,
+                            priceText,
+                            dto.imageUrl != null ? dto.imageUrl : ""
+                        );
+                        p.setStoreName(dto.storeName);
+                        p.setRating(dto.rating);
+                        products.add(p);
+                    }
+
+                    runOnUiThread(() -> {
+                        allProducts.clear();
+                        allProducts.addAll(products);
+                        filterProducts(getSearchQuery());
+                    });
+                }
+
+                @Override
+                public void onFailure(Call<List<StoreProductDto>> call, Throwable t) {
+                    if (tvLoading != null) {
+                        tvLoading.setVisibility(View.VISIBLE);
+                        tvLoading.setText("⚠ Không thể kết nối máy chủ. Kiểm tra mạng.");
+                    }
+                }
+            });
+    }
+
+    private String getSearchQuery() {
+        EditText et = findViewById(R.id.et_search);
+        return et != null ? et.getText().toString().trim() : "";
+    }
+
+    private void filterProducts(String query) {
+        displayList.clear();
+        if (query.isEmpty()) {
+            displayList.addAll(allProducts);
+        } else {
+            String q = removeAccents(query.toLowerCase(new Locale("vi")));
+            for (Product p : allProducts) {
+                if (removeAccents(p.getName().toLowerCase(new Locale("vi"))).contains(q)) {
+                    displayList.add(p);
                 }
             }
-
-            runOnUiThread(() -> renderShoppingList(needToBuy, alreadyBought));
-        });
-    }
-
-    private void renderShoppingList(List<ShoppingListItemEntity> needToBuy,
-                                    List<ShoppingListItemEntity> alreadyBought) {
-        // Dùng RecyclerView như LinearLayout container bằng cách thay bằng ScrollView+LinearLayout
-        // Thay nội dung rv_products bằng layout động
-        androidx.recyclerview.widget.RecyclerView rv = findViewById(R.id.rv_products);
-        if (rv == null) return;
-
-        // Tạo LinearLayout để render 2 section
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(32, 16, 32, 32);
-
-        // ── Section 1: CẦN MUA ──
-        addSectionHeader(container, "🛒 Cần mua (" + needToBuy.size() + " mặt hàng)", "#BF6A02");
-        if (needToBuy.isEmpty()) {
-            addEmptyNote(container, "Không có mặt hàng nào cần mua.");
-        } else {
-            for (ShoppingListItemEntity item : needToBuy) {
-                addShoppingRow(container, item, false);
-            }
         }
-
-        // Khoảng cách giữa 2 section
-        View spacer = new View(this);
-        spacer.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 32));
-        container.addView(spacer);
-
-        // ── Section 2: ĐÃ MUA ──
-        addSectionHeader(container, "✅ Đã mua (" + alreadyBought.size() + " mặt hàng)", "#388E3C");
-        if (alreadyBought.isEmpty()) {
-            addEmptyNote(container, "Chưa hoàn thành mặt hàng nào.");
-        } else {
-            for (ShoppingListItemEntity item : alreadyBought) {
-                addShoppingRow(container, item, true);
-            }
-        }
-
-        // Đặt container vào ScrollView và thay thế rv
-        ScrollView sv = new ScrollView(this);
-        sv.setLayoutParams(rv.getLayoutParams());
-        sv.addView(container);
-
-        // Thay thế rv trong parent
-        if (rv.getParent() instanceof android.view.ViewGroup parent) {
-            int index = parent.indexOfChild(rv);
-            parent.removeView(rv);
-            parent.addView(sv, index);
-        }
+        if (adapter != null) adapter.notifyDataSetChanged();
     }
 
-    private void addSectionHeader(LinearLayout parent, String title, String colorHex) {
-        TextView tv = new TextView(this);
-        tv.setText(title);
-        tv.setTextSize(16f);
-        tv.setTypeface(null, Typeface.BOLD);
-        tv.setTextColor(Color.parseColor(colorHex));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 16, 0, 12);
-        tv.setLayoutParams(lp);
-        parent.addView(tv);
-
-        // Đường kẻ dưới tiêu đề
-        View line = new View(this);
-        line.setBackgroundColor(Color.parseColor(colorHex));
-        line.setAlpha(0.3f);
-        line.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2));
-        parent.addView(line);
-    }
-
-    private void addShoppingRow(LinearLayout parent, ShoppingListItemEntity item, boolean isDone) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(16, 14, 16, 14);
-        row.setBackgroundColor(isDone ? Color.parseColor("#F5F5F5") : Color.WHITE);
-
-        // Tên nguyên liệu
-        TextView tvName = new TextView(this);
-        String qty = (item.quantity == (int) item.quantity)
-            ? (int) item.quantity + " " + item.unit
-            : item.quantity + " " + item.unit;
-        tvName.setText(item.ingredient_name);
-        tvName.setTextSize(15f);
-        tvName.setTextColor(isDone ? Color.parseColor("#9E9E9E") : Color.BLACK);
-        if (isDone) tvName.setPaintFlags(tvName.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
-        tvName.setTypeface(null, isDone ? Typeface.NORMAL : Typeface.BOLD);
-        tvName.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-        // Số lượng
-        TextView tvQty = new TextView(this);
-        tvQty.setText(qty);
-        tvQty.setTextSize(14f);
-        tvQty.setTextColor(Color.parseColor(isDone ? "#BDBDBD" : "#BF6A02"));
-
-        row.addView(tvName);
-        row.addView(tvQty);
-        parent.addView(row);
-
-        // Divider
-        View div = new View(this);
-        div.setBackgroundColor(Color.parseColor("#F0F0F0"));
-        div.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1));
-        parent.addView(div);
-    }
-
-    private void addEmptyNote(LinearLayout parent, String msg) {
-        TextView tv = new TextView(this);
-        tv.setText(msg);
-        tv.setTextSize(14f);
-        tv.setTextColor(Color.parseColor("#9E9E9E"));
-        tv.setPadding(8, 8, 8, 8);
-        parent.addView(tv);
+    /** Loại bỏ dấu tiếng Việt cho tìm kiếm không dấu */
+    private static String removeAccents(String s) {
+        return s.replace("à","a").replace("á","a").replace("ả","a").replace("ã","a").replace("ạ","a")
+                .replace("ă","a").replace("ắ","a").replace("ặ","a").replace("ằ","a").replace("ẵ","a").replace("ẳ","a")
+                .replace("â","a").replace("ấ","a").replace("ầ","a").replace("ẩ","a").replace("ẫ","a").replace("ậ","a")
+                .replace("đ","d")
+                .replace("è","e").replace("é","e").replace("ẹ","e").replace("ẻ","e").replace("ẽ","e")
+                .replace("ê","e").replace("ế","e").replace("ề","e").replace("ệ","e").replace("ể","e").replace("ễ","e")
+                .replace("ì","i").replace("í","i").replace("ị","i").replace("ỉ","i").replace("ĩ","i")
+                .replace("ò","o").replace("ó","o").replace("ọ","o").replace("ỏ","o").replace("õ","o")
+                .replace("ô","o").replace("ố","o").replace("ồ","o").replace("ộ","o").replace("ổ","o").replace("ỗ","o")
+                .replace("ơ","o").replace("ớ","o").replace("ờ","o").replace("ợ","o").replace("ở","o").replace("ỡ","o")
+                .replace("ù","u").replace("ú","u").replace("ụ","u").replace("ủ","u").replace("ũ","u")
+                .replace("ư","u").replace("ứ","u").replace("ừ","u").replace("ự","u").replace("ử","u").replace("ữ","u")
+                .replace("ỳ","y").replace("ý","y").replace("ỵ","y").replace("ỷ","y").replace("ỹ","y");
     }
 }

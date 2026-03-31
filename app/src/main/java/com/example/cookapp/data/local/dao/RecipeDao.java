@@ -18,8 +18,14 @@ public interface RecipeDao {
     @Query("SELECT * FROM recipes")
     List<RecipeEntity> getAllRecipes();
 
+    @Query("SELECT * FROM categories ORDER BY id ASC")
+    List<com.example.cookapp.data.local.entity.CategoryEntity> getAllCategories();
+
     @Query("SELECT * FROM ingredients")
     List<IngredientEntity> getAllIngredients();
+
+    @Query("SELECT * FROM ingredients WHERE id = :ingredientId LIMIT 1")
+    IngredientEntity getIngredientById(int ingredientId);
 
     @Query("SELECT DISTINCT r.* FROM recipes r " +
            "LEFT JOIN recipe_ingredients ri ON r.id = ri.recipe_id " +
@@ -60,6 +66,9 @@ public interface RecipeDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertSteps(List<RecipeStepEntity> steps);
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insertCategory(com.example.cookapp.data.local.entity.CategoryEntity category);
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertIngredient(IngredientEntity ingredient);

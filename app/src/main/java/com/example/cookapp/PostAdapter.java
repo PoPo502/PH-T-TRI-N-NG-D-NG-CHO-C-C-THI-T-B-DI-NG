@@ -9,6 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+import com.bumptech.glide.Glide;
 import java.util.List;
 
 public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder> {
@@ -57,7 +58,16 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         holder.tvAuthor.setText(post.getAuthor());
         holder.tvTimeAgo.setText(post.getTimeAgo());
         holder.tvContent.setText(post.getContent());
-        holder.ivPostImage.setImageResource(post.getImgResId());
+
+        if (post.getImageUri() != null && !post.getImageUri().isEmpty()) {
+            Glide.with(holder.itemView.getContext())
+                 .load(post.getImageUri())
+                 .placeholder(R.drawable.img_category4)
+                 .error(R.drawable.img_category4)
+                 .into(holder.ivPostImage);
+        } else {
+            holder.ivPostImage.setImageResource(post.getImgResId());
+        }
         holder.tvLikeCount.setText(String.valueOf(post.getLikes()));
         holder.tvCommentCount.setText(String.valueOf(post.getComments()));
 

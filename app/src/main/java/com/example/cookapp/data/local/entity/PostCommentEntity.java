@@ -8,6 +8,7 @@ public class PostCommentEntity {
     @PrimaryKey(autoGenerate = true)
     public int id;
     
+    public int user_id;
     public int post_id;
     public String author;
     public String content;

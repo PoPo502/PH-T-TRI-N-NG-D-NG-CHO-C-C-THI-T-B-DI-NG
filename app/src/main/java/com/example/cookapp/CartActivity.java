@@ -8,25 +8,24 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 
 public class CartActivity extends AppCompatActivity {
 
-    private RecyclerView rvCart;
-    private CartAdapter adapter;
-    private TextView tvTotalPrice;
-    private TextView tvCheckoutPrice;
-    private LinearLayout totalContainer;
-    private LinearLayout checkoutBar;
+    private RecyclerView   rvCart;
+    private CartAdapter    adapter;
+    private TextView       tvTotalPrice;
+    private TextView       tvCheckoutPrice;
+    private LinearLayout   totalContainer;
+    private LinearLayout   checkoutBar;
 
-    private DecimalFormat formatter = new DecimalFormat("#,###");
+    private final DecimalFormat formatter = new DecimalFormat("#,###");
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,47 +33,39 @@ public class CartActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_cart);
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.header_container), (v, insets) -> {
-            androidx.core.graphics.Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(v.getPaddingLeft(), systemBars.top, v.getPaddingRight(), v.getPaddingBottom());
-            return insets;
-        });
-
+        // Back button
         ImageView ivBack = findViewById(R.id.iv_back);
-        if (ivBack != null) {
-            ivBack.setOnClickListener(v -> finish());
-        }
+        if (ivBack != null) ivBack.setOnClickListener(v -> finish());
 
+        // Bottom nav
         BottomNavigationView bottomNav = findViewById(R.id.bottom_nav);
-        if (bottomNav != null) {
-            bottomNav.setSelectedItemId(R.id.nav_shop);
-        }
+        if (bottomNav != null) bottomNav.setSelectedItemId(R.id.nav_shop);
 
-        rvCart = findViewById(R.id.rv_cart);
-        rvCart.setLayoutManager(new LinearLayoutManager(this));
-
-        tvTotalPrice = findViewById(R.id.tv_total_price);
+        // Views
+        rvCart         = findViewById(R.id.rv_cart);
+        tvTotalPrice   = findViewById(R.id.tv_total_price);
         tvCheckoutPrice = findViewById(R.id.tv_checkout_price);
         totalContainer = findViewById(R.id.total_container);
-        checkoutBar = findViewById(R.id.checkout_bar);
+        checkoutBar    = findViewById(R.id.checkout_bar);
 
-        List<CartItem> initialCart = new ArrayList<>();
-        initialCart.add(new CartItem("1", "Nguyên liệu 1", 35000, 2));
-        initialCart.add(new CartItem("2", "Nguyên liệu 3", 36000, 2));
-        initialCart.add(new CartItem("3", "Nguyên liệu E", 35000, 2));
-        initialCart.add(new CartItem("4", "Nguyên liệu N", 250000, 2));
-        initialCart.add(new CartItem("5", "Nguyên liệu A", 20000, 2));
+        rvCart.setLayoutManager(new LinearLayoutManager(this));
 
-        adapter = new CartAdapter(initialCart, this::updateTotals);
+        // Sao chép danh sách để tránh ConcurrentModificationException khi xóa
+        List<CartItem> cartCopy = new ArrayList<>(CartManager.getInstance().getCartItems());
+
+        adapter = new CartAdapter(cartCopy, this::updateTotals);
         rvCart.setAdapter(adapter);
 
+        // Checkout bar → CheckoutActivity
         if (checkoutBar != null) {
-            checkoutBar.setOnClickListener(v -> startActivity(new Intent(CartActivity.this, CheckoutActivity.class)));
+            checkoutBar.setOnClickListener(v ->
+                    startActivity(new Intent(CartActivity.this, CheckoutActivity.class)));
         }
 
         updateTotals();
     }
 
+    /** Cập nhật tổng tiền và ẩn/hiện checkout bar */
     private void updateTotals() {
         if (adapter == null) return;
         List<CartItem> items = adapter.getItems();
@@ -83,16 +74,22 @@ public class CartActivity extends AppCompatActivity {
             total += (long) item.getPrice() * item.getQty();
         }
 
-        if (items.isEmpty()) {
-            if (totalContainer != null) totalContainer.setVisibility(View.GONE);
-            if (checkoutBar != null) checkoutBar.setVisibility(View.GONE);
-        } else {
-            if (totalContainer != null) totalContainer.setVisibility(View.VISIBLE);
-            if (checkoutBar != null) checkoutBar.setVisibility(View.VISIBLE);
+        boolean hasItems = !items.isEmpty();
 
-            String formatted = formatter.format(total).replace(",", ".");
-            if (tvTotalPrice != null) tvTotalPrice.setText(formatted);
+        if (totalContainer != null)
+            totalContainer.setVisibility(hasItems ? View.VISIBLE : View.GONE);
+        if (checkoutBar != null)
+            checkoutBar.setVisibility(hasItems ? View.VISIBLE : View.GONE);
+
+        if (hasItems) {
+            String formatted = formatVnd((int) total);
+            if (tvTotalPrice   != null) tvTotalPrice.setText(formatted + " đ");
             if (tvCheckoutPrice != null) tvCheckoutPrice.setText(formatted + " đ");
         }
+    }
+
+    private String formatVnd(int dong) {
+        if (dong <= 0) return "0";
+        return formatter.format(dong).replace(",", ".");
     }
 }

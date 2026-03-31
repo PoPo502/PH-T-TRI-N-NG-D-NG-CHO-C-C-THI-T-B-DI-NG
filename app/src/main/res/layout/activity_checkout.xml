@@ -51,7 +51,7 @@
             android:orientation="vertical"
             android:paddingBottom="24dp">
 
-            <!-- Address section -->
+            <!-- Address section (form input) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -73,23 +73,46 @@
                     android:textColor="#FF383C"
                     android:textSize="13sp"
                     android:textStyle="bold"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="12dp"/>
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <EditText
+                    android:id="@+id/et_name"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Phạm Minh Tâm  ·  (+84) 039*****48"
-                    android:textColor="#000000"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:hint="Họ và tên người nhận *"
+                    android:inputType="textPersonName|textCapWords"
+                    android:background="@drawable/bg_rounded_16dp_d9d9d9"
+                    android:backgroundTint="#ECECEC"
+                    android:padding="12dp"
+                    android:layout_marginBottom="10dp"
+                    android:textColor="#1A1A1A"
+                    android:textSize="14sp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <EditText
+                    android:id="@+id/et_phone"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="02 Phan Châu Trinh, Đông Hưng, Hưng Yên"
-                    android:textColor="#8E8E93"
-                    android:textSize="13sp" />
+                    android:hint="Số điện thoại *"
+                    android:inputType="phone"
+                    android:background="@drawable/bg_rounded_16dp_d9d9d9"
+                    android:backgroundTint="#ECECEC"
+                    android:padding="12dp"
+                    android:layout_marginBottom="10dp"
+                    android:textColor="#1A1A1A"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/et_address"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Địa chỉ giao hàng đầy đủ *"
+                    android:inputType="textMultiLine|textPostalAddress"
+                    android:background="@drawable/bg_rounded_16dp_d9d9d9"
+                    android:backgroundTint="#ECECEC"
+                    android:padding="12dp"
+                    android:minLines="2"
+                    android:textColor="#1A1A1A"
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <!-- Order items -->
@@ -149,7 +172,7 @@
 
                 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp">
                     <TextView android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:text="Tạm tính" android:textColor="#8E8E93" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="110.000 đ" android:textColor="#000000" android:textStyle="bold" />
+                    <TextView android:id="@+id/tv_subtotal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 đ" android:textColor="#000000" android:textStyle="bold" />
                 </LinearLayout>
                 
                 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
@@ -161,7 +184,7 @@
 
                 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
                     <TextView android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:text="Tổng cộng" android:textColor="#000000" android:textStyle="bold" android:textSize="16sp" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="125.000 đ" android:textColor="#FF383C" android:textStyle="bold" android:textSize="18sp" />
+                    <TextView android:id="@+id/tv_total" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 đ" android:textColor="#FF383C" android:textStyle="bold" android:textSize="18sp" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
@@ -197,9 +220,10 @@
                 android:textStyle="bold" />
             
             <TextView
+                android:id="@+id/tv_btn_total"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text=" · 125.000 đ"
+                android:text=" · 0 đ"
                 android:textColor="#CCFFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold" />

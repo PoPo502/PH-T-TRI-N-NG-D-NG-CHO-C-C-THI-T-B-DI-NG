@@ -1,17 +1,31 @@
 package com.example.cookapp;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ImageView;
+import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.cookapp.api.Resource;
+import com.example.cookapp.api.dto.NotificationDto;
+import com.example.cookapp.repository.NotificationRepository;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class NotificationActivity extends AppCompatActivity {
+
+    private NotificationAdapter adapter;
+    private final List<NotificationModel> notifications = new ArrayList<>();
+    private NotificationRepository notifRepo;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -24,29 +38,73 @@ public class NotificationActivity extends AppCompatActivity {
             return insets;
         });
 
-        ImageView ivBack = findViewById(R.id.iv_back);
-        if (ivBack != null) {
-            ivBack.setOnClickListener(v -> finish());
+        SessionManager session = new SessionManager(this);
+        if (!session.isLoggedIn()) {
+            Toast.makeText(this, "Vui lòng đăng nhập để xem thông báo.", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
         }
 
-        List<NotificationModel> notifications = new ArrayList<>();
-        notifications.add(new NotificationModel("1", "1 ngày trước", "Lê Tiến Dương đã thích bài viết của bạn", false, "like"));
-        notifications.add(new NotificationModel("2", "1 giờ trước", "Lê Tiến Dương đã bình luận bài viết của bạn", false, "comment"));
-        notifications.add(new NotificationModel("3", "2 giờ trước", "Phạm Đức Quân đã thích bài viết của bạn", true, "like"));
-        notifications.add(new NotificationModel("4", "1 ngày trước", "Nguyễn Khắc Trí đã bình luận bài viết của bạn", true, "comment"));
-        notifications.add(new NotificationModel("5", "2 ngày trước", "Lê Tiến Dương đã thích công thức Gỏi cuốn của bạn", true, "like"));
-        notifications.add(new NotificationModel("6", "3 ngày trước", "Hệ thống: Chào mừng bạn đến với CookApp!", true, "system"));
+        notifRepo = new NotificationRepository(this);
+
+        ImageView ivBack = findViewById(R.id.iv_back);
+        if (ivBack != null) ivBack.setOnClickListener(v -> finish());
 
         RecyclerView rv = findViewById(R.id.rv_notifications);
         if (rv != null) {
             rv.setLayoutManager(new LinearLayoutManager(this));
-            NotificationAdapter adapter = new NotificationAdapter(notifications, notif -> {
+            adapter = new NotificationAdapter(notifications, notif -> {
                 notif.setRead(true);
-                if (rv.getAdapter() != null) {
-                    rv.getAdapter().notifyDataSetChanged();
-                }
+                // Phase 3: Mark as read via API
+                try {
+                    int nId = Integer.parseInt(notif.getId());
+                    notifRepo.markAsRead(nId, result -> {});
+                } catch (NumberFormatException ignored) {}
+                if (rv.getAdapter() != null) rv.getAdapter().notifyDataSetChanged();
             });
             rv.setAdapter(adapter);
         }
+
+        loadNotifications();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadNotifications();
+    }
+
+    private void loadNotifications() {
+        notifRepo.getNotifications(result -> {
+            if (result.status == Resource.Status.LOADING) {
+                // Can show loading if desired
+            } else if (result.status == Resource.Status.SUCCESS && result.data != null) {
+                List<NotificationModel> loaded = new ArrayList<>();
+                for (NotificationDto dto : result.data) {
+                    loaded.add(new NotificationModel(
+                        String.valueOf(dto.id),
+                        dto.created_at != null ? dto.created_at : "Vừa xong",
+                        dto.message,
+                        dto.isRead,
+                        dto.type != null ? dto.type : "system"
+                    ));
+                }
+                runOnUiThread(() -> {
+                    notifications.clear();
+                    notifications.addAll(loaded);
+                    if (adapter != null) adapter.notifyDataSetChanged();
+
+                    // Show empty state
+                    View emptyView = findViewById(R.id.tv_empty_notifications);
+                    if (emptyView != null) {
+                        emptyView.setVisibility(notifications.isEmpty() ? View.VISIBLE : View.GONE);
+                    }
+                });
+            } else if (result.status == Resource.Status.ERROR) {
+                runOnUiThread(() ->
+                    Toast.makeText(this, "Lỗi tải thông báo: " + result.message, Toast.LENGTH_SHORT).show()
+                );
+            }
+        });
     }
 }

@@ -2,15 +2,26 @@
  * seed.js — Nạp dữ liệu mẫu đầy đủ cho CookApp Backend
  * Chạy: node seed.js
  */
+const bcrypt = require('bcryptjs');
 const {
     sequelize, Category, DietType, Ingredient, Recipe,
-    RecipeStep, RecipeIngredient, NutritionFact, Review, Post, PostComment
+    RecipeStep, RecipeIngredient, NutritionFact, Review, Post, PostComment, User, StoreProduct
 } = require('./models');
 
 async function seedDatabase() {
     try {
         await sequelize.sync({ force: true });
         console.log('✅ Database synced (all tables recreated).');
+
+        // ────────────────────────────────────────────
+        // 0. DEMO USERS
+        // ────────────────────────────────────────────
+        const hashedPw = await bcrypt.hash('123456', 10);
+        const [demoUser1, demoUser2] = await User.bulkCreate([
+            { email: 'demo@cookapp.vn', password: hashedPw, fullName: 'Nguyễn Văn Demo' },
+            { email: 'user2@cookapp.vn', password: hashedPw, fullName: 'Trần Thị User' },
+        ]);
+        console.log('✅ Demo users inserted.');
 
         // ────────────────────────────────────────────
         // 1. CATEGORIES (8 danh mục)
@@ -88,54 +99,110 @@ async function seedDatabase() {
         // ────────────────────────────────────────────
         const [r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12] = await Recipe.bulkCreate([
             { title:'Gà xào sả ớt', description:'Món ăn đưa cơm thơm ngon đậm vị sả và ớt, phù hợp cả nhà.',
-              image_url:'https://cdn.tgdd.vn/Files/2018/08/14/1104703/huong-dan-cach-lam-ga-xao-sa-ot-thom-ngon-nhat-dam-vi-o-nha-202109091104452193.jpg',
+              image_url:'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?q=80&w=800&auto=format&fit=crop',
               cook_time:30, difficulty:'Dễ', servings:4, calories:350, category_id:catGiaDinh.id, diet_type_id:dietThuong.id },
 
             { title:'Đậu phụ sốt cà chua', description:'Món chay thanh đạm, giàu protein, phù hợp chế độ ăn chay.',
-              image_url:'https://cdn.tgdd.vn/Files/2021/07/23/1368302/cach-lam-dau-phu-sot-ca-chua-ngon-gion-dung-chuan-202107231018194258.jpg',
+              image_url:'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=800&auto=format&fit=crop',
               cook_time:20, difficulty:'Rất dễ', servings:2, calories:180, category_id:catChay.id, diet_type_id:dietChay.id },
 
             { title:'Bún bò Huế', description:'Đặc sản xứ Huế với nước dùng đậm đà, thịt bò mềm tan và vị cay đặc trưng.',
-              image_url:'https://cdn.tgdd.vn/Files/2021/06/29/1362226/cach-nau-bun-bo-hue-ngon-chuan-vi-202106291552033594.jpg',
+              image_url:'https://images.unsplash.com/photo-1555126634-323283e090fa?q=80&w=800&auto=format&fit=crop',
               cook_time:90, difficulty:'Trung bình', servings:4, calories:480, category_id:catDacSan.id, diet_type_id:dietThuong.id },
 
             { title:'Phở Bò truyền thống', description:'Phở bò Hà Nội với nước dùng trong, ngọt tự nhiên từ xương bò hầm kỹ.',
-              image_url:'https://cdn.tgdd.vn/Files/2020/10/22/1302307/cach-nau-pho-bo-ngon-tai-nha-don-gian-ma-dung-vi-202010221529056617.jpg',
+              image_url:'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?q=80&w=800&auto=format&fit=crop',
               cook_time:120, difficulty:'Khó', servings:4, calories:420, category_id:catDacSan.id, diet_type_id:dietThuong.id },
 
             { title:'Bánh mì trứng ốp la', description:'Bữa sáng nhanh gọn 10 phút, đủ năng lượng cho cả ngày làm việc.',
-              image_url:'https://cdn.tgdd.vn/Files/2021/06/08/1358127/banh-mi-trung-op-la-202106081039071659.jpg',
+              image_url:'https://images.unsplash.com/photo-1509722747041-616f39b57569?q=80&w=800&auto=format&fit=crop',
               cook_time:10, difficulty:'Rất dễ', servings:1, calories:320, category_id:catNhanh.id, diet_type_id:dietThuong.id },
 
             { title:'Canh rau cải nấu thịt heo', description:'Canh thanh mát giải nhiệt, bổ dưỡng và dễ nấu cho bữa cơm gia đình.',
-              image_url:'https://cdn.tgdd.vn/Files/2021/03/04/1326012/cach-nau-canh-rau-cai-thit-heo-ngon-don-gian-tai-nha-202103041524568965.jpg',
+              image_url:'https://images.unsplash.com/photo-1548943487-a2e4142f5bf2?q=80&w=800&auto=format&fit=crop',
               cook_time:20, difficulty:'Dễ', servings:3, calories:150, category_id:catGiaDinh.id, diet_type_id:dietThuong.id },
 
             { title:'Cơm rang dưa bò', description:'Cơm rang thơm ngon từ thịt bò và dưa cải muối, nhanh gọn cho bữa trưa.',
-              image_url:'https://cdn.tgdd.vn/Files/2021/09/16/1382073/cach-lam-com-rang-dua-bo-ngon-thom-202109161030117283.jpg',
+              image_url:'https://images.unsplash.com/photo-1512058564366-18510be0b201?q=80&w=800&auto=format&fit=crop',
               cook_time:15, difficulty:'Dễ', servings:2, calories:400, category_id:catNhanh.id, diet_type_id:dietThuong.id },
 
             { title:'Tôm xào bông cải', description:'Tôm tươi xào với bông cải xanh giòn ngọt, ít dầu mỡ và giàu dinh dưỡng.',
-              image_url:'https://cdn.tgdd.vn/Files/2022/02/21/1416459/cach-lam-tom-xao-bong-cai-xanh-don-gian-tai-nha-202202211026047736.jpg',
+              image_url:'https://images.unsplash.com/photo-1625943555419-56a2cb596640?q=80&w=800&auto=format&fit=crop',
               cook_time:20, difficulty:'Dễ', servings:3, calories:220, category_id:catLanhManh.id, diet_type_id:dietThuong.id },
 
             { title:'Súp bí đỏ kem', description:'Súp bí đỏ mịn mượt, béo nhẹ từ kem tươi, thích hợp mùa đông.',
-              image_url:'https://cdn.tgdd.vn/Files/2021/11/09/1394090/cach-lam-sup-bi-do-kem-tuoi-beo-ngay-thom-ngon-tai-nha-202111090931556313.jpg',
+              image_url:'https://images.unsplash.com/photo-1574484284002-952d92456975?q=80&w=800&auto=format&fit=crop',
               cook_time:30, difficulty:'Dễ', servings:4, calories:160, category_id:catLanhManh.id, diet_type_id:dietThuong.id },
 
             { title:'Gỏi cuốn tôm thịt', description:'Gỏi cuốn Việt Nam truyền thống với tôm, thịt, rau sống và tương hoisin.',
-              image_url:'https://cdn.tgdd.vn/Files/2021/06/17/1360035/cach-lam-goi-cuon-tom-thit-chuan-vi-dep-mat-tai-nha-202106171011116641.jpg',
+              image_url:'https://images.unsplash.com/photo-1623184663110-891d4d3cc8cd?q=80&w=800&auto=format&fit=crop',
               cook_time:40, difficulty:'Trung bình', servings:4, calories:180, category_id:catDacSan.id, diet_type_id:dietThuong.id },
 
             { title:'Chả giò (Nem rán)', description:'Chả giò giòn rụm với nhân thịt và rau củ đậm đà, kèm nước chấm chua ngọt.',
-              image_url:'https://cdn.tgdd.vn/Files/2021/05/24/1355498/bi-quyet-lam-cha-gio-chien-gion-ra-ngon-tai-nha-202105241047133093.jpg',
+              image_url:'https://images.unsplash.com/photo-1596797038530-2c107229654b?q=80&w=800&auto=format&fit=crop',
               cook_time:60, difficulty:'Trung bình', servings:6, calories:280, category_id:catDacSan.id, diet_type_id:dietThuong.id },
 
             { title:'Bánh flan caramel', description:'Bánh flan mềm mịn như lụa, thơm béo với lớp caramel đắng nhẹ đẹp mắt.',
-              image_url:'https://cdn.tgdd.vn/Files/2021/03/11/1327584/cach-lam-banh-flan-mem-min-thom-ngon-tai-nha-don-gian-202103111515596254.jpg',
+              image_url:'https://images.unsplash.com/photo-1495147466023-ac5c588e2e94?q=80&w=800&auto=format&fit=crop',
               cook_time:50, difficulty:'Trung bình', servings:6, calories:190, category_id:catTrangMieng.id, diet_type_id:dietThuong.id },
         ]);
         console.log('✅ Recipes inserted (12).');
+
+        // ────────────────────────────────────────────
+        // 4b. RECIPE-CATEGORY MAPPING (M-N: 1 món có thể thuộc nhiều danh mục)
+        // ────────────────────────────────────────────
+        const { RecipeCategory } = require('./models');
+        await RecipeCategory.bulkCreate([
+            // R1 – Gà xào sả ớt → Gia đình + Nhanh & dễ
+            { recipe_id: r1.id, category_id: catGiaDinh.id },
+            { recipe_id: r1.id, category_id: catNhanh.id },
+
+            // R2 – Đậu phụ sốt cà chua → Chay + Lành mạnh + Gia đình
+            { recipe_id: r2.id, category_id: catChay.id },
+            { recipe_id: r2.id, category_id: catLanhManh.id },
+            { recipe_id: r2.id, category_id: catGiaDinh.id },
+
+            // R3 – Bún bò Huế → Đặc sản + Gia đình
+            { recipe_id: r3.id, category_id: catDacSan.id },
+            { recipe_id: r3.id, category_id: catGiaDinh.id },
+
+            // R4 – Phở Bò → Đặc sản + Gia đình
+            { recipe_id: r4.id, category_id: catDacSan.id },
+            { recipe_id: r4.id, category_id: catGiaDinh.id },
+
+            // R5 – Bánh mì trứng ốp la → Nhanh & dễ + Gia đình
+            { recipe_id: r5.id, category_id: catNhanh.id },
+            { recipe_id: r5.id, category_id: catGiaDinh.id },
+
+            // R6 – Canh rau cải nấu thịt heo → Gia đình + Lành mạnh
+            { recipe_id: r6.id, category_id: catGiaDinh.id },
+            { recipe_id: r6.id, category_id: catLanhManh.id },
+
+            // R7 – Cơm rang dưa bò → Nhanh & dễ + Gia đình
+            { recipe_id: r7.id, category_id: catNhanh.id },
+            { recipe_id: r7.id, category_id: catGiaDinh.id },
+
+            // R8 – Tôm xào bông cải → Lành mạnh + Nhanh & dễ
+            { recipe_id: r8.id, category_id: catLanhManh.id },
+            { recipe_id: r8.id, category_id: catNhanh.id },
+
+            // R9 – Súp bí đỏ kem → Lành mạnh + Chay (không thịt)
+            { recipe_id: r9.id, category_id: catLanhManh.id },
+            { recipe_id: r9.id, category_id: catChay.id },
+
+            // R10 – Gỏi cuốn → Đặc sản + Lành mạnh
+            { recipe_id: r10.id, category_id: catDacSan.id },
+            { recipe_id: r10.id, category_id: catLanhManh.id },
+
+            // R11 – Chả giò → Đặc sản + Món nướng (chiên giòn)
+            { recipe_id: r11.id, category_id: catDacSan.id },
+            { recipe_id: r11.id, category_id: catNuong.id },
+
+            // R12 – Bánh flan caramel → Tráng miệng + Bánh
+            { recipe_id: r12.id, category_id: catTrangMieng.id },
+            { recipe_id: r12.id, category_id: catBanh.id },
+        ]);
+        console.log('✅ Recipe-category mappings inserted.');
 
         // ────────────────────────────────────────────
         // 5. RECIPE STEPS (65+ bước)
@@ -323,26 +390,26 @@ async function seedDatabase() {
         // 8. REVIEWS (20 đánh giá)
         // ────────────────────────────────────────────
         await Review.bulkCreate([
-            { recipe_id:r1.id, rating:5, comment:'Ngon tuyệt! Cả nhà mình đều thích.', author:'Lan Anh' },
-            { recipe_id:r1.id, rating:4, comment:'Thơm ngon nhưng tôi giảm ớt cho trẻ con.', author:'Tuấn Hùng' },
-            { recipe_id:r1.id, rating:5, comment:'Đã thử nhiều công thức, cái này ngon nhất!', author:'Mai Linh' },
-            { recipe_id:r2.id, rating:5, comment:'Đơn giản mà ngon, ăn với cơm rất hợp.', author:'Hoa Trang' },
-            { recipe_id:r2.id, rating:4, comment:'Món chay ngon, con mình cũng thích.', author:'Nam Phong' },
-            { recipe_id:r3.id, rating:5, comment:'Chuẩn vị Huế, nước dùng rất đậm đà.', author:'Thanh Hương' },
-            { recipe_id:r3.id, rating:5, comment:'Tuyệt vời! Từng học ở Huế và đây chính xác là vị đó.', author:'Minh Khoa' },
-            { recipe_id:r4.id, rating:4, comment:'Phở ngon, nhưng hầm xương mất nhiều thời gian.', author:'Hải Đăng' },
-            { recipe_id:r4.id, rating:5, comment:'Nước dùng trong vắt và ngọt thanh, rất chuẩn!', author:'Thu Hà' },
-            { recipe_id:r5.id, rating:5, comment:'10 phút có ngay bữa sáng ngon!', author:'Bình Minh' },
-            { recipe_id:r6.id, rating:4, comment:'Canh thanh mát, giải nhiệt mùa hè rất tốt.', author:'Diễm Hương' },
-            { recipe_id:r7.id, rating:4, comment:'Cơm rang đậm đà, thơm mùi dưa.', author:'Quang Minh' },
-            { recipe_id:r8.id, rating:5, comment:'Tôm tươi xào bông cải giòn, bổ dưỡng!', author:'Thanh Thảo' },
-            { recipe_id:r9.id, rating:5, comment:'Súp mịn như nhung, con bé nhà mình mê lắm.', author:'Vũ Hoa' },
-            { recipe_id:r10.id, rating:5, comment:'Gỏi cuốn nhà làm ngon hơn ngoài hàng.', author:'Linh Chi' },
-            { recipe_id:r10.id, rating:4, comment:'Cuốn đẹp và ngon, nước chấm chuẩn vị.', author:'Trung Hiếu' },
-            { recipe_id:r11.id, rating:5, comment:'Chả giò giòn rụm, nhân đầy đặn.', author:'Phương Linh' },
-            { recipe_id:r11.id, rating:5, comment:'Hai lần chiên là bí quyết để giòn lâu!', author:'Hoàng Nam' },
-            { recipe_id:r12.id, rating:5, comment:'Flan mịn mượt, caramel đắng vừa phải.', author:'Ngọc Ánh' },
-            { recipe_id:r12.id, rating:4, comment:'Cần hấp đúng lửa nhỏ để bánh không bị rỗ.', author:'Thành Long' },
+            { recipe_id:r1.id,  user_id:demoUser1.id, rating:5, comment:'Ngon tuyệt! Cả nhà mình đều thích.', author:'Nguyễn Văn Demo' },
+            { recipe_id:r1.id,  user_id:demoUser2.id, rating:4, comment:'Thơm ngon nhưng tôi giảm ớt cho trẻ con.', author:'Trần Thị User' },
+            { recipe_id:r1.id,  user_id:null,         rating:5, comment:'Đã thử nhiều công thức, cái này ngon nhất!', author:'Mai Linh' },
+            { recipe_id:r2.id,  user_id:null,         rating:5, comment:'Đơn giản mà ngon, ăn với cơm rất hợp.', author:'Hoa Trang' },
+            { recipe_id:r2.id,  user_id:null,         rating:4, comment:'Món chay ngon, con mình cũng thích.', author:'Nam Phong' },
+            { recipe_id:r3.id,  user_id:null,         rating:5, comment:'Chuẩn vị Huế, nước dùng rất đậm đà.', author:'Thanh Hương' },
+            { recipe_id:r3.id,  user_id:null,         rating:5, comment:'Tuyệt vời! Từng học ở Huế và đây chính xác là vị đó.', author:'Minh Khoa' },
+            { recipe_id:r4.id,  user_id:demoUser1.id, rating:4, comment:'Phở ngon, nhưng hầm xương mất nhiều thời gian.', author:'Nguyễn Văn Demo' },
+            { recipe_id:r4.id,  user_id:null,         rating:5, comment:'Nước dùng trong vắt và ngọt thanh, rất chuẩn!', author:'Thu Hà' },
+            { recipe_id:r5.id,  user_id:null,         rating:5, comment:'10 phút có ngay bữa sáng ngon!', author:'Bình Minh' },
+            { recipe_id:r6.id,  user_id:null,         rating:4, comment:'Canh thanh mát, giải nhiệt mùa hè rất tốt.', author:'Diễm Hương' },
+            { recipe_id:r7.id,  user_id:null,         rating:4, comment:'Cơm rang đậm đà, thơm mùi dưa.', author:'Quang Minh' },
+            { recipe_id:r8.id,  user_id:null,         rating:5, comment:'Tôm tươi xào bông cải giòn, bổ dưỡng!', author:'Thanh Thảo' },
+            { recipe_id:r9.id,  user_id:null,         rating:5, comment:'Súp mịn như nhung, con bé nhà mình mê lắm.', author:'Vũ Hoa' },
+            { recipe_id:r10.id, user_id:demoUser2.id, rating:5, comment:'Gỏi cuốn nhà làm ngon hơn ngoài hàng.', author:'Trần Thị User' },
+            { recipe_id:r10.id, user_id:null,         rating:4, comment:'Cuốn đẹp và ngon, nước chấm chuẩn vị.', author:'Trung Hiếu' },
+            { recipe_id:r11.id, user_id:null,         rating:5, comment:'Chả giò giòn rụm, nhân đầy đặn.', author:'Phương Linh' },
+            { recipe_id:r11.id, user_id:null,         rating:5, comment:'Hai lần chiên là bí quyết để giòn lâu!', author:'Hoàng Nam' },
+            { recipe_id:r12.id, user_id:null,         rating:5, comment:'Flan mịn mượt, caramel đắng vừa phải.', author:'Ngọc Ánh' },
+            { recipe_id:r12.id, user_id:null,         rating:4, comment:'Cần hấp đúng lửa nhỏ để bánh không bị rỗ.', author:'Thành Long' },
         ]);
         console.log('✅ Reviews inserted (20).');
 
@@ -374,6 +441,121 @@ async function seedDatabase() {
             { post_id:p7.id, author:'Healthy Fan', content:'Đã tiết kiệm được 1.5 triệu tháng trước nhờ nấu nhà!', created_at:new Date('2025-03-23') },
         ]);
         console.log('✅ Comments inserted (10+).');
+
+        // ────────────────────────────────────────────
+        // STORE PRODUCTS (giả lập sản phẩm từ siêu thị VN)
+        // Tạo mạng lưới bán hàng: WinMart, Bách Hóa Xanh, Co.op Mart
+        // ────────────────────────────────────────────
+        const stores = [
+            { name: 'WinMart',        logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png' },
+            { name: 'Bách Hóa Xanh', logo: 'https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png' },
+            { name: 'Co.op Mart',     logo: 'https://upload.wikimedia.org/wikipedia/vi/7/7c/CoopMart_logo.png' },
+            { name: 'Shopee Food',    logo: 'https://cf.shopee.vn/file/shopee_th-11134207-7racy-lvcbymm1bplq24' },
+        ];
+
+        const storeProducts = [
+            // Thịt gà
+            { ingredient_name:'Thịt gà', product_name:'Gà ta nguyên con (khoảng 1.2kg)', unit:'1 con', price_dong:89000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=300', in_stock:true, rating:4.6 },
+            { ingredient_name:'Thịt gà', product_name:'Thịt gà ợc phi lê 500g', unit:'500g', price_dong:65000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1604503468506-a8da13d11d36?w=300', in_stock:true, rating:4.4 },
+            { ingredient_name:'Thịt gà', product_name:'Cánh gà giữ nhiệt 500g (công ty Cầu Tre)', unit:'500g', price_dong:58000, store_name:'Co.op Mart', store_logo_url:stores[2].logo, image_url:'https://images.unsplash.com/photo-1559058789-672da06263d8?w=300', in_stock:true, rating:4.3 },
+
+            // Sả
+            { ingredient_name:'Sả', product_name:'Sả cây tươi (bó 200g)', unit:'200g', price_dong:9000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=300', in_stock:true, rating:4.7 },
+            { ingredient_name:'Sả', product_name:'Sả tươi rang cắ (hộp 100g)', unit:'100g', price_dong:12000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=300', in_stock:true, rating:4.5 },
+
+            // Ờ
+            { ingredient_name:'Ờ', product_name:'Ờ sừng tươi (100g)', unit:'100g', price_dong:8000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1588252303782-cb80119abd6d?w=300', in_stock:true, rating:4.5 },
+            { ingredient_name:'Ờ', product_name:'Ờ hiểm khô nghiền (gói 50g)', unit:'50g', price_dong:15000, store_name:'Co.op Mart', store_logo_url:stores[2].logo, image_url:'https://images.unsplash.com/photo-1588252303782-cb80119abd6d?w=300', in_stock:true, rating:4.2 },
+
+            // Đậu phụ
+            { ingredient_name:'Đậu phụ', product_name:'Đậu hũ kính bạc Hà Giang (300g)', unit:'300g', price_dong:12000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1546069901-d5bfd2cbfb1f?w=300', in_stock:true, rating:4.8 },
+            { ingredient_name:'Đậu phụ', product_name:'Đậu hũ thượng hạng 400g', unit:'400g', price_dong:15000, store_name:'Co.op Mart', store_logo_url:stores[2].logo, image_url:'https://images.unsplash.com/photo-1546069901-d5bfd2cbfb1f?w=300', in_stock:true, rating:4.6 },
+
+            // Cà chua
+            { ingredient_name:'Cà chua', product_name:'Cà chua đà Lạt cộng 500g', unit:'500g', price_dong:18000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=300', in_stock:true, rating:4.9 },
+            { ingredient_name:'Cà chua', product_name:'Cà chua bi vàng (300g)', unit:'300g', price_dong:22000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=300', in_stock:true, rating:4.7 },
+
+            // Hành tây
+            { ingredient_name:'Hành tây', product_name:'Hành tây vàng (1 củ)', unit:'1 củ', price_dong:8000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1508747703725-719777637510?w=300', in_stock:true, rating:4.4 },
+            { ingredient_name:'Hành tây', product_name:'Hành tây tím 500g Đà Lạt', unit:'500g', price_dong:25000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1508747703725-719777637510?w=300', in_stock:true, rating:4.6 },
+
+            // Trứng gà
+            { ingredient_name:'Trứng gà', product_name:'Trứng gà sạch Ba Huàn (vỷ 10)', unit:'vỷ 10', price_dong:38000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=300', in_stock:true, rating:4.9 },
+            { ingredient_name:'Trứng gà', product_name:'Trứng gà ta đồng quê (6 trứng)', unit:'6 trứng', price_dong:32000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=300', in_stock:true, rating:4.8 },
+
+            // Thịt bò
+            { ingredient_name:'Thịt bò', product_name:'Thịt bò tân bì (500g)', unit:'500g', price_dong:145000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1603048297172-c92544798d5a?w=300', in_stock:true, rating:4.7 },
+            { ingredient_name:'Thịt bò', product_name:'Thịt bò thăm thượng hạng (300g)', unit:'300g', price_dong:98000, store_name:'Co.op Mart', store_logo_url:stores[2].logo, image_url:'https://images.unsplash.com/photo-1603048297172-c92544798d5a?w=300', in_stock:true, rating:4.5 },
+
+            // Bánh phở
+            { ingredient_name:'Bánh phở', product_name:'Bánh phở tươi (500g)', unit:'500g', price_dong:18000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1555126634-323283e090fa?w=300', in_stock:true, rating:4.6 },
+            { ingredient_name:'Bánh phở', product_name:'Bánh phở khô Acecook (400g)', unit:'400g', price_dong:22000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1555126634-323283e090fa?w=300', in_stock:true, rating:4.4 },
+
+            // Nước mắm
+            { ingredient_name:'Nước mắm', product_name:'Nước mắm Phú Quốc 40° (500ml)', unit:'500ml', price_dong:45000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1601463073941-c5419e1ea8c3?w=300', in_stock:true, rating:4.9 },
+            { ingredient_name:'Nước mắm', product_name:'Nước mắm Nam Ngư 1L', unit:'1L', price_dong:38000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1601463073941-c5419e1ea8c3?w=300', in_stock:true, rating:4.7 },
+
+            // Đường
+            { ingredient_name:'Đường', product_name:'Đường tinh luyện Biên Hòa (1kg)', unit:'1kg', price_dong:28000, store_name:'Co.op Mart', store_logo_url:stores[2].logo, image_url:'https://images.unsplash.com/photo-1581400000816-4e8c6e41ca8d?w=300', in_stock:true, rating:4.8 },
+            { ingredient_name:'Đường', product_name:'Đường nho organic 500g', unit:'500g', price_dong:45000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1581400000816-4e8c6e41ca8d?w=300', in_stock:true, rating:4.5 },
+
+            // Tiêu
+            { ingredient_name:'Tiêu', product_name:'Tiêu xay Phú Quốc (100g)', unit:'100g', price_dong:35000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1506368249639-73a05d6f6488?w=300', in_stock:true, rating:4.7 },
+            { ingredient_name:'Tiêu', product_name:'Hạt tiêu đen nguyên hạt (50g)', unit:'50g', price_dong:22000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1506368249639-73a05d6f6488?w=300', in_stock:true, rating:4.6 },
+
+            // Tỏi
+            { ingredient_name:'Tỏi', product_name:'Tỏi khô bóc vỏ sẵn (200g)', unit:'200g', price_dong:22000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1540148426945-6cf22a6b2383?w=300', in_stock:true, rating:4.8 },
+            { ingredient_name:'Tỏi', product_name:'Tỏi Đà Lạt nguyên củ (500g)', unit:'500g', price_dong:35000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1540148426945-6cf22a6b2383?w=300', in_stock:true, rating:4.7 },
+
+            // Thịt heo
+            { ingredient_name:'Thịt heo', product_name:'Thịt heo ba chỉ Vissan (500g)', unit:'500g', price_dong:75000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1602470520998-f4a52199a3d6?w=300', in_stock:true, rating:4.6 },
+            { ingredient_name:'Thịt heo', product_name:'Sướn heo thượng hạng (500g)', unit:'500g', price_dong:89000, store_name:'Co.op Mart', store_logo_url:stores[2].logo, image_url:'https://images.unsplash.com/photo-1602470520998-f4a52199a3d6?w=300', in_stock:true, rating:4.5 },
+
+            // Rau cải
+            { ingredient_name:'Rau cải', product_name:'Cải xanh đà Lạt (300g)', unit:'300g', price_dong:12000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=300', in_stock:true, rating:4.8 },
+            { ingredient_name:'Rau cải', product_name:'Cải thìa sala organic (200g)', unit:'200g', price_dong:18000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=300', in_stock:true, rating:4.7 },
+
+            // Khoai tây
+            { ingredient_name:'Khoai tây', product_name:'Khoai tây đà Lạt 500g', unit:'500g', price_dong:18000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=300', in_stock:true, rating:4.6 },
+            { ingredient_name:'Khoai tây', product_name:'Khoai tây sạch Mỹ (1kg)', unit:'1kg', price_dong:35000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=300', in_stock:true, rating:4.5 },
+
+            // Tôm
+            { ingredient_name:'Tôm', product_name:'Tôm sú tươi (500g)', unit:'500g', price_dong:125000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=300', in_stock:true, rating:4.8 },
+            { ingredient_name:'Tôm', product_name:'Tôm thẻ biển đông (300g)', unit:'300g', price_dong:85000, store_name:'Co.op Mart', store_logo_url:stores[2].logo, image_url:'https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=300', in_stock:true, rating:4.6 },
+
+            // Bột mì
+            { ingredient_name:'Bột mì', product_name:'Bột mì đa dụng Kim Nghĩa (1kg)', unit:'1kg', price_dong:28000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=300', in_stock:true, rating:4.7 },
+            { ingredient_name:'Bột mì', product_name:'Bột mì số 8 Meizan (2kg)', unit:'2kg', price_dong:52000, store_name:'Co.op Mart', store_logo_url:stores[2].logo, image_url:'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=300', in_stock:true, rating:4.6 },
+
+            // Sữa tươi
+            { ingredient_name:'Sữa tươi', product_name:'Sữa tươi tiệt trùng Vinamilk (1L)', unit:'1L', price_dong:32000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=300', in_stock:true, rating:4.9 },
+            { ingredient_name:'Sữa tươi', product_name:'Sữa tươi hữu cơ TH True Milk (500ml)', unit:'500ml', price_dong:28000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=300', in_stock:true, rating:4.8 },
+
+            // Bún
+            { ingredient_name:'Bún', product_name:'Bún tươi (500g)', unit:'500g', price_dong:15000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1555126634-323283e090fa?w=300', in_stock:true, rating:4.5 },
+
+            // Nấm
+            { ingredient_name:'Nấm', product_name:'Nấm rơm tươi (300g)', unit:'300g', price_dong:28000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300', in_stock:true, rating:4.6 },
+            { ingredient_name:'Nấm', product_name:'Nấm đông cô khô (100g)', unit:'100g', price_dong:45000, store_name:'Co.op Mart', store_logo_url:stores[2].logo, image_url:'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300', in_stock:true, rating:4.7 },
+
+            // Hành lá
+            { ingredient_name:'Hành lá', product_name:'Hành lá tươi (bó 100g)', unit:'100g', price_dong:5000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300', in_stock:true, rating:4.8 },
+
+            // Rau muống
+            { ingredient_name:'Rau muống', product_name:'Rau muống đồng VietGAP (500g)', unit:'500g', price_dong:12000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=300', in_stock:true, rating:4.7 },
+
+            // Gừng
+            { ingredient_name:'Gừng', product_name:'Gừng tươi (200g)', unit:'200g', price_dong:12000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=300', in_stock:true, rating:4.6 },
+
+            // Bánh mì
+            { ingredient_name:'Bánh mì', product_name:'Bánh mì Thần Tài (1 ổ)', unit:'1 ổ', price_dong:5000, store_name:'Bách Hóa Xanh', store_logo_url:stores[1].logo, image_url:'https://images.unsplash.com/photo-1509722747041-616f39b57569?w=300', in_stock:true, rating:4.9 },
+
+            // Cà rốt
+            { ingredient_name:'Cà rốt', product_name:'Cà rốt đà Lạt (500g)', unit:'500g', price_dong:15000, store_name:'WinMart', store_logo_url:stores[0].logo, image_url:'https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?w=300', in_stock:true, rating:4.8 },
+        ];
+
+        await StoreProduct.bulkCreate(storeProducts);
+        console.log(`✅ Store products inserted (${storeProducts.length} sản phẩm từ WinMart, Bách Hóa Xanh, Co.op Mart).`);
 
         console.log('\n🎉 All seed data inserted successfully!');
         process.exit(0);

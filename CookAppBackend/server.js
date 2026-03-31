@@ -9,6 +9,7 @@ app.use(cors());
 app.use(express.json());
 
 // Main API Routes
+app.use('/api/auth', require('./routes/auth'));
 app.use('/api', require('./routes/api'));
 
 // Basic test route

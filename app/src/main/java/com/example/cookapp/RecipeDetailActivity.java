@@ -15,13 +15,18 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+
+import com.bumptech.glide.Glide;
+import com.example.cookapp.api.Resource;
+import com.example.cookapp.api.dto.SyncShoppingListRequest;
 import com.example.cookapp.data.local.AppDatabase;
-import com.example.cookapp.data.local.entity.FavoriteEntity;
 import com.example.cookapp.data.local.entity.NutritionFactEntity;
 import com.example.cookapp.data.local.entity.RecipeEntity;
 import com.example.cookapp.data.local.entity.RecipeIngredientEntity;
 import com.example.cookapp.data.local.entity.RecipeStepEntity;
 import com.example.cookapp.data.local.entity.ShoppingListItemEntity;
+import com.example.cookapp.repository.ShoppingRepository;
+import com.example.cookapp.repository.UserRepository;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.ArrayList;
@@ -39,9 +44,13 @@ public class RecipeDetailActivity extends AppCompatActivity {
     private int baseServings = 4;
     private int currentServings = 4;
     private LinearLayout llIngredients;
-    private LinearLayout llShoppingItems;   // kept for shopping-confirm
+    private LinearLayout llShoppingItems;
     private RecipeEntity loadedRecipe;
+    private NutritionFactEntity loadedNutrition;
     private boolean isFavorite = false;
+
+    private UserRepository userRepo;
+    private ShoppingRepository shoppingRepo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,45 +60,44 @@ public class RecipeDetailActivity extends AppCompatActivity {
 
         int recipeId = getIntent().getIntExtra("recipe_id", 1);
 
+        userRepo = new UserRepository(this);
+        shoppingRepo = new ShoppingRepository(this);
+
         ImageView ivBack = findViewById(R.id.iv_back);
         if (ivBack != null) ivBack.setOnClickListener(v -> finish());
 
-        // ── Favorite toggle ─────────────────────────────────────────────
+        // ── Favorite toggle (API-based) ────────────────────────────────────
         ImageView ivFavorite = findViewById(R.id.iv_favorite);
-        if (ivFavorite != null) {
-            // Load initial state
-            ExecutorService exFav = Executors.newSingleThreadExecutor();
-            exFav.execute(() -> {
-                isFavorite = AppDatabase.getDatabase(this)
-                    .favoriteReviewDao().isFavorite(recipeId) > 0;
-                runOnUiThread(() -> ivFavorite.setImageResource(
-                    isFavorite
-                        ? android.R.drawable.btn_star_big_on
-                        : R.drawable.ic_star_outline));
+        SessionManager session = new SessionManager(this);
+        if (ivFavorite != null && session.isLoggedIn()) {
+            // Load trạng thái ban đầu từ API
+            userRepo.checkFavorite(recipeId, result -> {
+                if (result.status == Resource.Status.SUCCESS && result.data != null) {
+                    isFavorite = result.data;
+                    runOnUiThread(() -> ivFavorite.setImageResource(
+                        isFavorite ? android.R.drawable.btn_star_big_on : R.drawable.ic_star_outline));
+                }
             });
             ivFavorite.setOnClickListener(v -> {
-                ExecutorService ex = Executors.newSingleThreadExecutor();
-                ex.execute(() -> {
-                    AppDatabase db = AppDatabase.getDatabase(this);
-                    if (isFavorite) {
-                        db.favoriteReviewDao().removeFavorite(recipeId);
-                        isFavorite = false;
-                    } else {
-                        FavoriteEntity fav = new FavoriteEntity();
-                        fav.recipe_id = recipeId;
-                        db.favoriteReviewDao().addFavorite(fav);
-                        isFavorite = true;
+                userRepo.toggleFavorite(recipeId, result -> {
+                    if (result.status == Resource.Status.SUCCESS && result.data != null) {
+                        isFavorite = result.data.isFavorite;
+                        runOnUiThread(() -> {
+                            ivFavorite.setImageResource(
+                                isFavorite ? android.R.drawable.btn_star_big_on : R.drawable.ic_star_outline);
+                            Toast.makeText(this,
+                                isFavorite ? "Đã thêm vào yêu thích ⭐" : "Đã xóa khỏi yêu thích",
+                                Toast.LENGTH_SHORT).show();
+                        });
+                    } else if (result.status == Resource.Status.ERROR) {
+                        runOnUiThread(() -> Toast.makeText(this,
+                            "Lỗi cập nhật yêu thích: " + result.message, Toast.LENGTH_SHORT).show());
                     }
-                    runOnUiThread(() -> {
-                        ivFavorite.setImageResource(isFavorite
-                            ? android.R.drawable.btn_star_big_on
-                            : R.drawable.ic_star_outline);
-                        Toast.makeText(this,
-                            isFavorite ? "Đã thêm vào yêu thích ⭐" : "Đã xóa khỏi yêu thích",
-                            Toast.LENGTH_SHORT).show();
-                    });
                 });
             });
+        } else if (ivFavorite != null) {
+            ivFavorite.setOnClickListener(v ->
+                Toast.makeText(this, "Vui lòng đăng nhập để yêu thích!", Toast.LENGTH_SHORT).show());
         }
         // Let's Cook → CookingModeActivity với recipe_id
         LinearLayout btnLetsCook = findViewById(R.id.btn_lets_cook);
@@ -162,38 +170,84 @@ public class RecipeDetailActivity extends AppCompatActivity {
         llShoppingItems = findViewById(R.id.ll_shopping_items);
         if (btnConfirmShopping != null && llShoppingItems != null) {
             btnConfirmShopping.setOnClickListener(v -> {
-                // Collect checked CheckBoxes and insert to DB
+                // Thu thập checkbox đã check từ các row LinearLayout
+                // (cấu trúc mới: mỗi row là LinearLayout chứa CheckBox + TextView store)
                 List<ShoppingListItemEntity> toInsert = new ArrayList<>();
                 for (int i = 0; i < llShoppingItems.getChildCount(); i++) {
                     View child = llShoppingItems.getChildAt(i);
+
+                    // Tìm CheckBox — có thể nằm trực tiếp hoặc trong LinearLayout
+                    CheckBox cb = null;
                     if (child instanceof CheckBox) {
-                        CheckBox cb = (CheckBox) child;
-                        if (cb.isChecked()) {
-                            ShoppingListItemEntity item = new ShoppingListItemEntity();
-                            item.ingredient_name = cb.getText().toString();
-                            item.quantity = 1;
-                            item.unit = "";
-                            item.checked = false;
-                            toInsert.add(item);
+                        cb = (CheckBox) child;
+                    } else if (child instanceof android.widget.LinearLayout) {
+                        android.widget.LinearLayout rowLayout = (android.widget.LinearLayout) child;
+                        for (int j = 0; j < rowLayout.getChildCount(); j++) {
+                            View inner = rowLayout.getChildAt(j);
+                            if (inner instanceof CheckBox) {
+                                cb = (CheckBox) inner;
+                                break;
+                            }
                         }
                     }
+
+                    if (cb == null || !cb.isEnabled() || !cb.isChecked()) continue;
+
+                    ShoppingListItemEntity item = new ShoppingListItemEntity();
+                    // Tag format: "ingredientId|name|qty|unit|priceDong[|storeProductId]"
+                    Object tag = cb.getTag();
+                    if (tag instanceof String) {
+                        String[] parts = ((String) tag).split("\\|");
+                        item.ingredient_name = parts.length > 1 ? parts[1] : cb.getText().toString();
+                        try { item.quantity = parts.length > 2 ? Float.parseFloat(parts[2]) : 1; } catch (Exception ignored) { item.quantity = 1; }
+                        item.unit = parts.length > 3 ? parts[3] : "";
+                        int price = 0;
+                        try { price = parts.length > 4 ? Integer.parseInt(parts[4]) : 0; } catch (Exception ignored) {}
+
+                        // Thêm vào giỏ hàng với giá từ siêu thị
+                        String cartId = "ing_" + (parts.length > 0 ? parts[0] : i);
+                        String cartUnit = item.unit == null ? "" : item.unit;
+                        CartManager.getInstance().addOrUpdateItem(cartId, item.ingredient_name, cartUnit, price, 1);
+                    } else {
+                        item.ingredient_name = cb.getText().toString();
+                        item.quantity = 1;
+                        item.unit = "";
+                        CartManager.getInstance().addOrUpdateItem("ing_" + i, item.ingredient_name, 0, 1);
+                    }
+                    item.checked = false;
+                    toInsert.add(item);
                 }
                 if (toInsert.isEmpty()) {
                     Toast.makeText(this, "Chọn ít nhất một nguyên liệu", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                ExecutorService ex = Executors.newSingleThreadExecutor();
-                ex.execute(() -> {
-                    AppDatabase db = AppDatabase.getDatabase(this);
-                    db.shoppingDao().insertShoppingItems(toInsert);
-                    runOnUiThread(() -> {
-                        if (llInlineShoppingList != null)
-                            llInlineShoppingList.setVisibility(View.GONE);
-                        Toast.makeText(this,
-                            toInsert.size() + " nguyên liệu đã lưu vào danh sách mua sắm ✓",
-                            Toast.LENGTH_SHORT).show();
-                    });
-                });
+
+                // Kiểm tra đăng nhập
+                SessionManager sessionShopping = new SessionManager(this);
+                if (!sessionShopping.isLoggedIn()) {
+                    Toast.makeText(this, "Vui lòng đăng nhập để lưu danh sách mua sắm", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                // Ẩn panel
+                if (llInlineShoppingList != null)
+                    llInlineShoppingList.setVisibility(View.GONE);
+
+                // Gọi API lưu shopping list (background)
+                for (ShoppingListItemEntity item : toInsert) {
+                    SyncShoppingListRequest.ShoppingItem dto =
+                        new SyncShoppingListRequest.ShoppingItem(
+                            item.ingredient_name,
+                            item.quantity,
+                            item.unit != null ? item.unit : "",
+                            false
+                        );
+                    shoppingRepo.addShoppingItem(dto, result -> { /* silent sync */ });
+                }
+
+                Toast.makeText(this,
+                    "✓ Đã thêm " + toInsert.size() + " nguyên liệu vào giỏ hàng!",
+                    Toast.LENGTH_SHORT).show();
             });
         }
 
@@ -264,11 +318,27 @@ public class RecipeDetailActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (recipe != null) {
                     loadedRecipe = recipe;
+                    loadedNutrition = nutrition;
                     baseServings = recipe.servings > 0 ? recipe.servings : 4;
                     currentServings = baseServings;
 
                     TextView tvTitle = findViewById(R.id.tv_title);
                     if (tvTitle != null) tvTitle.setText(recipe.title);
+
+                    TextView tvAuthor = findViewById(R.id.tv_author);
+                    if (tvAuthor != null) {
+                        if (recipe.imageSource != null && !recipe.imageSource.trim().isEmpty()) {
+                            tvAuthor.setText("Nguồn: " + recipe.imageSource);
+                        } else {
+                            tvAuthor.setText("Tác giả: CookApp Team");
+                        }
+                    }
+
+                    ImageView ivRecipe = findViewById(R.id.iv_recipe);
+                    if (ivRecipe != null) {
+                        com.example.cookapp.utils.image.GlideHelper.loadRecipe(
+                            RecipeDetailActivity.this, recipe.image_url, ivRecipe);
+                    }
 
                     TextView tvDesc = findViewById(R.id.tv_description);
                     if (tvDesc != null) tvDesc.setText(recipe.description);
@@ -288,10 +358,17 @@ public class RecipeDetailActivity extends AppCompatActivity {
                         tvRatingVal.setText("Đánh giá: " + ratingStr + "/5 ⭐");
                     }
 
-                    // Video: nếu có video_url thì mở YouTube
+                    // Video: nếu có video_url thì mở YouTube / hiển thị VideoBlock
                     View videoBlock = findViewById(R.id.video_block);
                     if (recipe.video_url != null && !recipe.video_url.isEmpty()) {
                         if (videoBlock != null) videoBlock.setVisibility(View.VISIBLE);
+                        
+                        // Load Thumbnail if available (Phase 1)
+                        ImageView ivMedia = findViewById(R.id.iv_media);
+                        if (ivMedia != null && recipe.video_thumbnail_url != null) {
+                            Glide.with(RecipeDetailActivity.this).load(recipe.video_thumbnail_url).into(ivMedia);
+                        }
+
                         View btnPlayVideo = findViewById(R.id.btn_play_video);
                         if (btnPlayVideo != null) {
                             btnPlayVideo.setOnClickListener(v -> {
@@ -391,37 +468,146 @@ public class RecipeDetailActivity extends AppCompatActivity {
                     }
                 }
 
-                // ── DANH SÁCH MUA SẮM → ll_shopping_items (checkbox nguyên liệu) ──
+                // ── DANH SÁCH MUA SẮM → ll_shopping_items (kiểm tra siêu thị) ──
                 LinearLayout llShoppingItems = findViewById(R.id.ll_shopping_items);
                 if (llShoppingItems != null && ings != null && !ings.isEmpty()) {
                     llShoppingItems.removeAllViews();
-                    for (RecipeIngredientEntity ing : ings) {
-                        String name = ingNames.getOrDefault(ing.ingredient_id, "Nguyên liệu #" + ing.ingredient_id);
-                        String qty  = (ing.quantity == (int) ing.quantity)
-                            ? (int) ing.quantity + " " + ing.unit
-                            : ing.quantity + " " + ing.unit;
-                        android.widget.CheckBox cb = new android.widget.CheckBox(this);
-                        cb.setText(name + " (" + qty + ")");
-                        cb.setTextColor(Color.BLACK);
-                        cb.setTextSize(14f);
-                        cb.setChecked(true);
-                        llShoppingItems.addView(cb);
+
+                    // Thêm loading indicator
+                    android.widget.TextView tvLoading = new android.widget.TextView(RecipeDetailActivity.this);
+                    tvLoading.setText("🔍 Đang tìm sản phẩm tại siêu thị...");
+                    tvLoading.setTextColor(android.graphics.Color.parseColor("#888888"));
+                    tvLoading.setTextSize(13f);
+                    tvLoading.setPadding(0, 8, 0, 8);
+                    llShoppingItems.addView(tvLoading);
+
+                    // Collect ingredient names
+                    java.util.List<String> ingNameList = new java.util.ArrayList<>();
+                    for (com.example.cookapp.data.local.entity.RecipeIngredientEntity ing : ings) {
+                        String n = ingNames.getOrDefault(ing.ingredient_id, "");
+                        if (!n.isEmpty()) ingNameList.add(n);
                     }
+
+                    // Gọi API check-ingredients (chạy trên UI thread nhưng callback async)
+                    com.example.cookapp.api.dto.CheckIngredientsRequest checkReq =
+                        new com.example.cookapp.api.dto.CheckIngredientsRequest(ingNameList);
+
+                    com.example.cookapp.api.RetrofitClient.getClient(RecipeDetailActivity.this)
+                        .create(com.example.cookapp.api.ApiService.class)
+                        .checkIngredients(checkReq)
+                        .enqueue(new retrofit2.Callback<java.util.Map<String, java.util.List<com.example.cookapp.api.dto.StoreProductDto>>>() {
+                            @Override
+                            public void onResponse(
+                                retrofit2.Call<java.util.Map<String, java.util.List<com.example.cookapp.api.dto.StoreProductDto>>> call,
+                                retrofit2.Response<java.util.Map<String, java.util.List<com.example.cookapp.api.dto.StoreProductDto>>> response
+                            ) {
+                                java.util.Map<String, java.util.List<com.example.cookapp.api.dto.StoreProductDto>> storeMap =
+                                    (response.isSuccessful() && response.body() != null)
+                                    ? response.body()
+                                    : new java.util.HashMap<>();
+
+                                runOnUiThread(() -> {
+                                    llShoppingItems.removeAllViews();
+                                    renderShoppingWithStore(llShoppingItems, ings, ingNames, storeMap);
+                                });
+                            }
+
+                            @Override
+                            public void onFailure(retrofit2.Call<java.util.Map<String, java.util.List<com.example.cookapp.api.dto.StoreProductDto>>> call, Throwable t) {
+                                // Fallback: hiển thị checkbox không có giá
+                                runOnUiThread(() -> {
+                                    llShoppingItems.removeAllViews();
+                                    renderShoppingWithStore(llShoppingItems, ings, ingNames, new java.util.HashMap<>());
+                                });
+                            }
+                        });
                 }
 
-                // ── DINH DƯỠNG → ll_nutrition (Tab "Dinh dưỡng") ──
-                if (llNutrition != null && nutrition != null) {
-                    llNutrition.removeAllViews();
-                    addNutritionRow(llNutrition, "🔥 Calories",  nutrition.calories + " kcal");
-                    addNutritionRow(llNutrition, "🥩 Protein",   nutrition.protein + " g");
-                    addNutritionRow(llNutrition, "🧈 Chất béo",  nutrition.fat + " g");
-                    addNutritionRow(llNutrition, "🍞 Carbs",     nutrition.carbs + " g");
-                    addNutritionRow(llNutrition, "🌾 Chất xơ",   nutrition.fiber + " g");
-                    addNutritionRow(llNutrition, "🍬 Đường",     nutrition.sugar + " g");
-                    addNutritionRow(llNutrition, "🧂 Natri",     nutrition.sodium + " mg");
-                }
+                // Dinh dưỡng sẽ được render thông qua hàm renderScaledIngredients
+                // Cùng lúc với setup ings ở block code trên.
+
             });
         });
+    }
+
+    /**
+     * Render danh sách nguyên liệu kèm thông tin siêu thị có bán.
+     * - Nếu siêu thị có sản phẩm phù hợp: hiện badge tên store + giá → checkbox enabled
+     * - Nếu không có: hiện badge "Không tìm thấy" → checkbox disabled (không cho add giỏ)
+     */
+    private void renderShoppingWithStore(
+        LinearLayout container,
+        java.util.List<com.example.cookapp.data.local.entity.RecipeIngredientEntity> ings,
+        java.util.Map<Integer, String> ingNames,
+        java.util.Map<String, java.util.List<com.example.cookapp.api.dto.StoreProductDto>> storeMap
+    ) {
+        container.removeAllViews();
+
+        for (com.example.cookapp.data.local.entity.RecipeIngredientEntity ing : ings) {
+            String name = ingNames.getOrDefault(ing.ingredient_id, "Nguyên liệu #" + ing.ingredient_id);
+            String qtyStr = (ing.quantity == (int) ing.quantity)
+                ? String.valueOf((int) ing.quantity)
+                : String.valueOf(ing.quantity);
+            String unit = ing.unit != null ? ing.unit : "";
+
+            // Tìm sản phẩm rẻ nhất trong store map
+            java.util.List<com.example.cookapp.api.dto.StoreProductDto> products = storeMap.get(name);
+            boolean hasStore = products != null && !products.isEmpty();
+            com.example.cookapp.api.dto.StoreProductDto cheapest = hasStore ? products.get(0) : null;
+
+            // ── Row container ──
+            android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+            row.setOrientation(android.widget.LinearLayout.VERTICAL);
+            row.setPadding(0, 10, 0, 10);
+            row.setBackground(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+
+            // ── Hàng 1: Checkbox tên nguyên liệu ──
+            android.widget.CheckBox cb = new android.widget.CheckBox(this);
+            cb.setText(name + "  (" + qtyStr + " " + unit + ")");
+            cb.setTextColor(hasStore ? android.graphics.Color.parseColor("#1A1A1A") : android.graphics.Color.parseColor("#AAAAAA"));
+            cb.setTextSize(14f);
+            cb.setChecked(hasStore);              // chỉ check nếu có sản phẩm
+            cb.setEnabled(hasStore);              // disable nếu không tìm thấy ở siêu thị
+            // Tag: "productId|name|qty|unit|priceDong|storeProductId"
+            int prodId = cheapest != null ? cheapest.id : -1;
+            int price  = cheapest != null ? cheapest.priceDong : 0;
+            String storeUnit = cheapest != null && cheapest.unit != null ? cheapest.unit : unit;
+            cb.setTag(ing.ingredient_id + "|" + name + "|" + qtyStr + "|" + storeUnit + "|" + price + "|" + prodId);
+            row.addView(cb);
+
+            // ── Hàng 2: Store badge ──
+            android.widget.TextView tvStore = new android.widget.TextView(this);
+            tvStore.setTextSize(12f);
+            tvStore.setPadding(32, 2, 0, 4);
+
+            if (hasStore && cheapest != null) {
+                String priceStr = formatVndDetail(cheapest.priceDong);
+                String stars = cheapest.rating >= 4.5 ? "⭐" : "";
+                tvStore.setText("🛒 " + cheapest.storeName + "  ·  " + cheapest.unit
+                    + "  ·  " + priceStr + " đ  " + stars);
+                tvStore.setTextColor(android.graphics.Color.parseColor("#FF7043"));
+            } else {
+                tvStore.setText("⚠ Chưa tìm thấy ở siêu thị gần đây");
+                tvStore.setTextColor(android.graphics.Color.parseColor("#999999"));
+            }
+            row.addView(tvStore);
+
+            // Divider
+            android.view.View div = new android.view.View(this);
+            div.setBackgroundColor(android.graphics.Color.parseColor("#F0F0F0"));
+            div.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1));
+            row.addView(div);
+
+            container.addView(row);
+        }
+    }
+
+    /** Format giá VND dạng 45.000 */
+    private String formatVndDetail(int dong) {
+        if (dong <= 0) return "0";
+        java.text.DecimalFormat fmt = new java.text.DecimalFormat("#,###");
+        return fmt.format(dong).replace(",", ".");
     }
 
     /** Tạo một hàng dinh dưỡng (label - value) trong llNutrition */
@@ -459,9 +645,17 @@ public class RecipeDetailActivity extends AppCompatActivity {
 
     /** Chia sẻ công thức nấu ăn */
     private void shareRecipe() {
-        String shareText = "Xem công thức nấu ăn tuyệt vời này trên CookApp!";
+        String shareText = "Hãy thử nấu món ăn tuyệt vời này cùng CookApp!";
         if (loadedRecipe != null) {
-            shareText = loadedRecipe.title + " - " + loadedRecipe.description;
+            StringBuilder sb = new StringBuilder();
+            sb.append("🍳 ").append(loadedRecipe.title != null ? loadedRecipe.title : "Công thức mới").append("\n\n");
+            if (loadedRecipe.description != null && !loadedRecipe.description.isEmpty()) {
+                sb.append("📝 ").append(loadedRecipe.description).append("\n");
+            }
+            sb.append("⏳ Thời gian nấu: ").append(loadedRecipe.cook_time > 0 ? loadedRecipe.cook_time + " phút" : "Tùy biến").append("\n");
+            sb.append("🍽 Khẩu phần: ").append(loadedRecipe.servings > 0 ? loadedRecipe.servings + " người" : "Không xác định").append("\n\n");
+            sb.append("Tải ngay ứng dụng CookApp để xem chi tiết cách làm nhé!");
+            shareText = sb.toString();
         }
         Intent shareIntent = new Intent(Intent.ACTION_SEND);
         shareIntent.setType("text/plain");
@@ -506,6 +700,19 @@ public class RecipeDetailActivity extends AppCompatActivity {
             div.setBackgroundColor(android.graphics.Color.parseColor("#F0F0F0"));
             div.setLayoutParams(new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1));
             llIngredients.addView(div);
+        }
+
+        // Scale Nutrition
+        LinearLayout llNutrition = findViewById(R.id.ll_nutrition);
+        if (llNutrition != null && loadedNutrition != null) {
+            llNutrition.removeAllViews();
+            addNutritionRow(llNutrition, "🔥 Calories",  (int)(loadedNutrition.calories * ratio) + " kcal");
+            addNutritionRow(llNutrition, "🥩 Protein",   String.format(java.util.Locale.US, "%.1f", loadedNutrition.protein * ratio) + " g");
+            addNutritionRow(llNutrition, "🧈 Chất béo",  String.format(java.util.Locale.US, "%.1f", loadedNutrition.fat * ratio) + " g");
+            addNutritionRow(llNutrition, "🍞 Carbs",     String.format(java.util.Locale.US, "%.1f", loadedNutrition.carbs * ratio) + " g");
+            addNutritionRow(llNutrition, "🌾 Chất xơ",   String.format(java.util.Locale.US, "%.1f", loadedNutrition.fiber * ratio) + " g");
+            addNutritionRow(llNutrition, "🍬 Đường",     String.format(java.util.Locale.US, "%.1f", loadedNutrition.sugar * ratio) + " g");
+            addNutritionRow(llNutrition, "🧂 Natri",     (int)(loadedNutrition.sodium * ratio) + " mg");
         }
     }
 }

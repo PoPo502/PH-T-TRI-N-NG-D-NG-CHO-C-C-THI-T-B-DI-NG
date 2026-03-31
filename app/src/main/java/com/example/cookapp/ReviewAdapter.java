@@ -12,13 +12,19 @@ import java.util.List;
 public class ReviewAdapter extends RecyclerView.Adapter<ReviewAdapter.ViewHolder> {
 
     private List<Review> reviews;
+    private OnReviewAction listener;
 
-    public ReviewAdapter(List<Review> reviews) {
+    public interface OnReviewAction {
+        void onDeleteClick(Review review);
+    }
+
+    public ReviewAdapter(List<Review> reviews, OnReviewAction listener) {
         this.reviews = reviews;
+        this.listener = listener;
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvName, tvStars, tvDate, tvContent;
+        TextView tvName, tvStars, tvDate, tvContent, tvEdit, tvDelete;
         LinearLayout llActions;
 
         public ViewHolder(View view) {
@@ -28,6 +34,8 @@ public class ReviewAdapter extends RecyclerView.Adapter<ReviewAdapter.ViewHolder
             tvDate = view.findViewById(R.id.tv_date);
             tvContent = view.findViewById(R.id.tv_content);
             llActions = view.findViewById(R.id.ll_actions);
+            tvEdit = view.findViewById(R.id.tv_edit);
+            tvDelete = view.findViewById(R.id.tv_delete);
         }
     }
 
@@ -54,6 +62,11 @@ public class ReviewAdapter extends RecyclerView.Adapter<ReviewAdapter.ViewHolder
 
         if (review.isCurrentUser()) {
             holder.llActions.setVisibility(View.VISIBLE);
+            if (holder.tvDelete != null) {
+                holder.tvDelete.setOnClickListener(v -> {
+                    if (listener != null) listener.onDeleteClick(review);
+                });
+            }
         } else {
             holder.llActions.setVisibility(View.GONE);
         }
