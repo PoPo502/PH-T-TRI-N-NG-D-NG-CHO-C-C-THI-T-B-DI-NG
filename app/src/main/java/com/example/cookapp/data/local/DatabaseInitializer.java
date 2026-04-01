@@ -800,6 +800,49 @@ public class DatabaseInitializer {
         db.recipeDao().insertIngredient(e);
     }
 
+    // Map video YouTube THẬT cho từng recipe id (đã xác nhận từ YouTube)
+    private static final String[][] VIDEO_DATA = {
+        // {id, youtubeId}  — Tất cả IDs đã được xác nhận tồn tại trên YouTube
+        {"1",  "gUyUHPTDaTA"}, // Gà xào sả ớt
+        {"2",  "_vgu4HRebVY"}, // Đậu phụ sốt cà chua
+        {"3",  "A_o2qfaTgKs"}, // Bún bò Huế
+        {"4",  "KXtWisCj0b0"}, // Phở Bò truyền thống
+        {"5",  "UcXt7eSGIW8"}, // Bánh mì trứng ốp la
+        {"6",  "_u_v0T3D0yM"}, // Canh rau cải nấu thịt heo
+        {"7",  "nUoC_lMODbA"}, // Cơm rang dưa bò
+        {"8",  "8tPIEdBcdX0"}, // Tôm xào bông cải
+        {"9",  "OI7kWfJINY4"}, // Súp bí đỏ kem
+        {"10", "LJ_3BeqH63w"}, // Gỏi cuốn tôm thịt
+        {"11", "nijoz7gpVRM"}, // Chả giò (Nem rán)
+        {"12", "7BH3AOCe_EA"}, // Bánh flan caramel
+        {"13", "xFzQdCIrgko"}, // Gà kho gừng
+        {"14", "xySE3CCA1Kk"}, // Cà ri gà nước cốt dừa
+        {"15", "dKtHsNNp9yk"}, // Mì Ý Bolognese
+        {"16", "G20xUkA07zg"}, // Salad cá hồi áp chảo
+        {"17", "oy51LjghjF0"}, // Bánh xèo miền Tây
+        {"18", "LmAx9IOQRDc"}, // Lẩu Thái chua cay
+        {"19", "sq5jderguuo"}, // Vịt nấu chao
+        {"20", "teYZKrGxAYA"}, // Cháo gà đậu xanh
+        {"21", "ybvj2BSnxkc"}, // Xôi lá dứa cốt dừa
+        {"22", "OcdDAlRHcd4"}, // Chè bưởi sầu riêng
+        {"23", "ivNC2-mRmPc"}, // Cơm chiên Dương Châu
+        {"24", "OrhdeqVWI_4"}, // Thịt heo kho trứng cút
+        {"25", "vOCncSXJOKE"}, // Sườn heo nướng mật ong
+        {"26", "_l0_IGFr6LY"}, // Rau câu cốt dừa
+        {"27", "WufzNnUgbEQ"}, // Sinh tố bơ truyền thống
+        {"28", "KJhVBjqmLGQ"}, // Trà sữa trân châu đường đen
+        {"29", "MRq6KIG-XQM"}, // Bò lúc lắc chảo gang
+        {"30", "dS33kdUZQsM"}, // Miến măng gà rừng
+    };
+
+    private static String getYoutubeId(int recipeId) {
+        for (String[] row : VIDEO_DATA) {
+            if (Integer.parseInt(row[0]) == recipeId) return row[1];
+        }
+        // fallback: video nấu ăn Việt Nam chung
+        return "3T9-8dlDkQc";
+    }
+
     private static RecipeEntity makeR(int id, String title, String desc, String img,
             int time, String diff, int serv, int cal, int catId, int dietId,
             String videoUrl) {
@@ -813,14 +856,12 @@ public class DatabaseInitializer {
         e.calories = cal;
         e.category_id = catId;
         e.diet_type_id = dietId;
-        e.video_url = videoUrl;
 
-        // --- Phase 1: Video Guide ---
-        if (id % 3 == 0) { // Simulate some recipes having videos
-            e.video_url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
-            e.video_thumbnail_url = "https://img.youtube.com/vi/dQw4w9WgXcQ/0.jpg";
-            e.video_title = "Hướng dẫn làm: " + title;
-        }
+        // Gán video YouTube thật cho TẤT CẢ công thức
+        String ytId = getYoutubeId(id);
+        e.video_url = "https://www.youtube.com/watch?v=" + ytId;
+        e.video_thumbnail_url = "https://img.youtube.com/vi/" + ytId + "/hqdefault.jpg";
+        e.video_title = "Hướng dẫn nấu: " + title;
 
         // --- Phase 1: Diet & Allergy Filters ---
         // dietId 1: Mặn, 2: Chay, 3: Keto, 4: Eat Clean...

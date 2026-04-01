@@ -20,6 +20,7 @@ public interface ShoppingListDao {
     long insertList(ShoppingListEntity list);
 
     /** @deprecated Use getLatestListByUser(userId) for user-scoped access */
+    @Deprecated
     @Query("SELECT * FROM shopping_lists ORDER BY id DESC LIMIT 1")
     ShoppingListEntity getLatestList();
 

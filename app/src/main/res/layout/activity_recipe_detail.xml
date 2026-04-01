@@ -211,23 +211,79 @@
                 android:id="@+id/video_block"
                 android:layout_width="match_parent"
                 android:layout_height="220dp"
-                android:layout_marginTop="16dp">
+                android:layout_marginTop="16dp"
+                android:background="#000000">
 
-                <ImageView
-                    android:id="@+id/iv_media"
+                <!-- Thumbnail + Play button (hiện khi chưa phát) -->
+                <FrameLayout
+                    android:id="@+id/video_thumbnail_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <ImageView
+                        android:id="@+id/iv_media"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/img_category3" />
+
+                    <!-- Nền mờ để nút play nổi bật hơn -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="#55000000" />
+
+                    <!-- Play Button tròn -->
+                    <FrameLayout
+                        android:id="@+id/btn_play_video"
+                        android:layout_width="72dp"
+                        android:layout_height="72dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_circle_orange"
+                        android:backgroundTint="#CC000000">
+
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_play_triangle"
+                            app:tint="#FFFFFF" />
+                    </FrameLayout>
+
+                    <!-- Label "Video hướng dẫn" -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom|start"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="#88000000"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
+                        android:text="▶  Video hướng dẫn"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+
+                <!-- ExoPlayer PlayerView (cho video MP4 / direct link) -->
+                <androidx.media3.ui.PlayerView
+                    android:id="@+id/player_view"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/img_category3" />
+                    android:visibility="gone"
+                    app:use_controller="true"
+                    app:show_timeout="3000"
+                    app:resize_mode="fill" />
 
-                <!-- Play Overlay Icon -->
-                <ImageView
-                    android:id="@+id/btn_play_video"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/ic_chevron_right"
-                    app:tint="#D17820" />
+                <!-- WebView — YouTube IFrame Player API (không cần thư viện ngoài) -->
+                <WebView
+                    android:id="@+id/web_view_video"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
+
+
             </FrameLayout>
 
 

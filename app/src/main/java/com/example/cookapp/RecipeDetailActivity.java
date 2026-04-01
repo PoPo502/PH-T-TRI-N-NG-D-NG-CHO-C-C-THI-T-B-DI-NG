@@ -7,14 +7,21 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.CheckBox;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.media3.common.MediaItem;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.ui.PlayerView;
 
 import com.bumptech.glide.Glide;
 import com.example.cookapp.api.Resource;
@@ -48,6 +55,12 @@ public class RecipeDetailActivity extends AppCompatActivity {
     private RecipeEntity loadedRecipe;
     private NutritionFactEntity loadedNutrition;
     private boolean isFavorite = false;
+
+    // Video player
+    private ExoPlayer exoPlayer;
+    private PlayerView playerView;
+    private WebView webViewVideo;
+    private FrameLayout videoThumbnailContainer;
 
     private UserRepository userRepo;
     private ShoppingRepository shoppingRepo;
@@ -358,23 +371,27 @@ public class RecipeDetailActivity extends AppCompatActivity {
                         tvRatingVal.setText("Đánh giá: " + ratingStr + "/5 ⭐");
                     }
 
-                    // Video: nếu có video_url thì mở YouTube / hiển thị VideoBlock
+                    // Video: phát inline — YouTube IFrame API qua WebView
                     View videoBlock = findViewById(R.id.video_block);
+                    playerView = findViewById(R.id.player_view);
+                    webViewVideo = findViewById(R.id.web_view_video);
+                    videoThumbnailContainer = findViewById(R.id.video_thumbnail_container);
+
                     if (recipe.video_url != null && !recipe.video_url.isEmpty()) {
                         if (videoBlock != null) videoBlock.setVisibility(View.VISIBLE);
-                        
-                        // Load Thumbnail if available (Phase 1)
+
+                        // Load thumbnail YouTube
                         ImageView ivMedia = findViewById(R.id.iv_media);
-                        if (ivMedia != null && recipe.video_thumbnail_url != null) {
-                            Glide.with(RecipeDetailActivity.this).load(recipe.video_thumbnail_url).into(ivMedia);
+                        if (ivMedia != null) {
+                            String thumbUrl = (recipe.video_thumbnail_url != null && !recipe.video_thumbnail_url.isEmpty())
+                                ? recipe.video_thumbnail_url
+                                : "https://img.youtube.com/vi/" + extractYoutubeId(recipe.video_url) + "/hqdefault.jpg";
+                            Glide.with(RecipeDetailActivity.this).load(thumbUrl).into(ivMedia);
                         }
 
                         View btnPlayVideo = findViewById(R.id.btn_play_video);
                         if (btnPlayVideo != null) {
-                            btnPlayVideo.setOnClickListener(v -> {
-                                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(recipe.video_url));
-                                startActivity(intent);
-                            });
+                            btnPlayVideo.setOnClickListener(v -> playVideoInline(recipe.video_url));
                         }
                     } else {
                         if (videoBlock != null) videoBlock.setVisibility(View.GONE);
@@ -528,6 +545,166 @@ public class RecipeDetailActivity extends AppCompatActivity {
 
             });
         });
+    }
+
+    /**
+     * Phát video inline:
+     * - YouTube → WebView với YouTube IFrame Player API (JavaScript chính thức)
+     * - MP4/direct URL → ExoPlayer
+     */
+    private void playVideoInline(String videoUrl) {
+        if (isYouTubeUrl(videoUrl)) {
+            // ── YouTube IFrame Player API qua WebView ─────────────────
+            if (videoThumbnailContainer != null)
+                videoThumbnailContainer.setVisibility(View.GONE);
+
+            if (webViewVideo != null) {
+                webViewVideo.setVisibility(View.VISIBLE);
+
+                WebSettings ws = webViewVideo.getSettings();
+                ws.setJavaScriptEnabled(true);
+                ws.setDomStorageEnabled(true);
+                ws.setMediaPlaybackRequiresUserGesture(false);
+                ws.setLoadWithOverviewMode(true);
+                ws.setUseWideViewPort(true);
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                    ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                }
+                webViewVideo.setWebChromeClient(new WebChromeClient());
+                webViewVideo.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
+                final String videoId = extractYoutubeId(videoUrl);
+                final String fullUrl  = videoUrl;
+
+                // Bridge: JS gọi Android khi embed bị chặn → tự mở YouTube app
+                webViewVideo.addJavascriptInterface(new Object() {
+                    @android.webkit.JavascriptInterface
+                    public void onEmbedBlocked() {
+                        runOnUiThread(() -> openYouTubeApp(fullUrl));
+                    }
+                }, "AndroidBridge");
+
+                // YouTube IFrame Player API với onError fallback tự động
+                String html =
+                    "<!DOCTYPE html><html><head>" +
+                    "<meta name='viewport' content='width=device-width, initial-scale=1'>" +
+                    "<style>*{margin:0;padding:0;background:#000;}" +
+                    "html,body{width:100%;height:100%;overflow:hidden;}" +
+                    "#player{width:100%;height:100%;}</style></head><body>" +
+                    "<div id='player'></div>" +
+                    "<script>" +
+                    "var tag=document.createElement('script');" +
+                    "tag.src='https://www.youtube.com/iframe_api';" +
+                    "document.head.appendChild(tag);" +
+                    "var player;" +
+                    "function onYouTubeIframeAPIReady(){" +
+                    "  player=new YT.Player('player',{" +
+                    "    videoId:'" + videoId + "'," +
+                    "    playerVars:{playsinline:1,autoplay:1,controls:1,rel:0,modestbranding:1}," +
+                    "    events:{" +
+                    "      onReady:function(e){e.target.playVideo()}," +
+                    "      onError:function(e){" +
+                    // lỗi 100=not found, 101/150=embed disabled, 5=html5 error
+                    "        if(e.data===100||e.data===101||e.data===150||e.data===5){" +
+                    "          AndroidBridge.onEmbedBlocked();" +  // fallback sang app YouTube
+                    "        }" +
+                    "      }" +
+                    "    }" +
+                    "  });" +
+                    "}" +
+                    "</script></body></html>";
+
+                webViewVideo.loadDataWithBaseURL(
+                    "https://www.youtube.com", html, "text/html", "utf-8", null);
+            }
+        } else {
+            // ── ExoPlayer cho video MP4 direct ────────────────────────
+            if (videoThumbnailContainer != null)
+                videoThumbnailContainer.setVisibility(View.GONE);
+            if (playerView != null) {
+                playerView.setVisibility(View.VISIBLE);
+                exoPlayer = new ExoPlayer.Builder(this).build();
+                playerView.setPlayer(exoPlayer);
+                MediaItem mediaItem = MediaItem.fromUri(Uri.parse(videoUrl));
+                exoPlayer.setMediaItem(mediaItem);
+                exoPlayer.prepare();
+                exoPlayer.setPlayWhenReady(true);
+            }
+        }
+    }
+
+    /** Kiểm tra URL có phải YouTube không */
+    private boolean isYouTubeUrl(String url) {
+        return url != null && (url.contains("youtube.com") || url.contains("youtu.be"));
+    }
+
+    /** Trích xuất YouTube Video ID từ các dạng URL */
+    private String extractYoutubeId(String url) {
+        if (url == null) return "";
+        // https://www.youtube.com/watch?v=VIDEO_ID
+        if (url.contains("v=")) {
+            String id = url.substring(url.indexOf("v=") + 2);
+            if (id.contains("&")) id = id.substring(0, id.indexOf("&"));
+            return id;
+        }
+        // https://youtu.be/VIDEO_ID
+        if (url.contains("youtu.be/")) {
+            String id = url.substring(url.indexOf("youtu.be/") + 9);
+            if (id.contains("?")) id = id.substring(0, id.indexOf("?"));
+            return id;
+        }
+        // https://www.youtube.com/embed/VIDEO_ID
+        if (url.contains("/embed/")) {
+            String id = url.substring(url.indexOf("/embed/") + 7);
+            if (id.contains("?")) id = id.substring(0, id.indexOf("?"));
+            return id;
+        }
+        return url;
+    }
+
+    /**
+     * Fallback: mở YouTube app hoặc trình duyệt khi embed bị chặn.
+     * Được gọi tự động từ JavaScript bridge khi video lỗi 100/101/150/5.
+     */
+    private void openYouTubeApp(String videoUrl) {
+        String youtubeId = extractYoutubeId(videoUrl);
+        // Ẩn WebView bị lỗi, hiện lại thumbnail
+        if (webViewVideo != null) webViewVideo.setVisibility(View.GONE);
+        if (videoThumbnailContainer != null) videoThumbnailContainer.setVisibility(View.VISIBLE);
+
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW,
+                Uri.parse("vnd.youtube://" + youtubeId));
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException e) {
+            Intent intent = new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://www.youtube.com/watch?v=" + youtubeId));
+            startActivity(intent);
+        }
+
+        Toast.makeText(this,
+            "Video không hỗ trợ phát trong app — đang mở YouTube...",
+            Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (exoPlayer != null) exoPlayer.pause();
+        if (webViewVideo != null) webViewVideo.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webViewVideo != null) webViewVideo.onResume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (exoPlayer != null) { exoPlayer.release(); exoPlayer = null; }
+        if (webViewVideo != null) { webViewVideo.stopLoading(); webViewVideo.destroy(); }
     }
 
     /**

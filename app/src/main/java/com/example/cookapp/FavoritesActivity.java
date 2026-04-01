@@ -2,6 +2,7 @@ package com.example.cookapp;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -112,8 +113,10 @@ public class FavoritesActivity extends AppCompatActivity {
             if (result.status == Resource.Status.LOADING) {
                 runOnUiThread(() -> { if (pbLoading != null) pbLoading.setVisibility(View.VISIBLE); });
             } else if (result.status == Resource.Status.SUCCESS && result.data != null) {
+                Log.d("FAV", "Loaded " + result.data.size() + " favorites from API");
                 List<FavoriteRecipe> loaded = new ArrayList<>();
                 for (FavoriteDto fav : result.data) {
+                    Log.d("FAV", "  fav id=" + fav.id + " recipe_id=" + fav.recipe_id + " recipe=" + (fav.recipe != null ? fav.recipe.title : "NULL"));
                     // Dùng recipe title thật từ API (kèm Recipe object)
                     String title = "Công thức #" + fav.recipe_id;
                     String imageUrl = null;
@@ -126,7 +129,7 @@ public class FavoritesActivity extends AppCompatActivity {
                         title,
                         R.drawable.img_category3
                     );
-                    fr.setImageUrl(imageUrl); // sẽ thêm setter vào FavoriteRecipe
+                    fr.setImageUrl(imageUrl);
                     loaded.add(fr);
                 }
                 runOnUiThread(() -> {
@@ -137,6 +140,7 @@ public class FavoritesActivity extends AppCompatActivity {
                     updateEmptyState();
                 });
             } else if (result.status == Resource.Status.ERROR) {
+                Log.e("FAV", "Error loading favorites: " + result.message);
                 runOnUiThread(() -> {
                     if (pbLoading != null) pbLoading.setVisibility(View.GONE);
                     Toast.makeText(this, "Lỗi tải yêu thích: " + result.message, Toast.LENGTH_SHORT).show();

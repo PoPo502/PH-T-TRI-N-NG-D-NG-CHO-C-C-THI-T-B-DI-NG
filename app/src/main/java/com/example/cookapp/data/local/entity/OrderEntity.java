@@ -17,4 +17,6 @@ public class OrderEntity {
     public String itemsSummary;   // Tên các món VD: "Thịt lợn x2, Thịt bò x1"
     public String status;         // "Đang giao hàng" | "Đã giao"
     public long createdAt;        // Timestamp
+    public String paymentMethod;  // "COD" | "Chuyển khoản" | "VNPay"
+    public String note;           // Ghi chú đơn hàng (tuỳ chọn)
 }

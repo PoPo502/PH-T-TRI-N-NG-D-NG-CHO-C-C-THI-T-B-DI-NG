@@ -41,6 +41,10 @@ public class SettingsActivity extends AppCompatActivity {
         if (btnProfileMenu != null)
             btnProfileMenu.setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
 
+        LinearLayout btnMyOrders = findViewById(R.id.btn_my_orders);
+        if (btnMyOrders != null)
+            btnMyOrders.setOnClickListener(v -> startActivity(new Intent(this, MyOrdersActivity.class)));
+
         LinearLayout btnCommunity = findViewById(R.id.btn_community);
         if (btnCommunity != null)
             btnCommunity.setOnClickListener(v -> startActivity(new Intent(this, CommunityActivity.class)));
@@ -132,13 +136,14 @@ public class SettingsActivity extends AppCompatActivity {
             }
         });
 
-        // Also get profile stats for reviews count
         apiService.getProfileStats().enqueue(new Callback<com.example.cookapp.api.dto.ProfileStatsDto>() {
             @Override
             public void onResponse(Call<com.example.cookapp.api.dto.ProfileStatsDto> call, Response<com.example.cookapp.api.dto.ProfileStatsDto> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     com.example.cookapp.api.dto.ProfileStatsDto stats = response.body();
                     runOnUiThread(() -> {
+                        TextView tvSaved = findViewById(R.id.tv_count_saved);
+                        if (tvSaved != null) tvSaved.setText(String.valueOf(stats.getFavorites()));
                         TextView tvReviews = findViewById(R.id.tv_count_reviews);
                         if (tvReviews != null) tvReviews.setText(String.valueOf(stats.getReviews()));
                     });

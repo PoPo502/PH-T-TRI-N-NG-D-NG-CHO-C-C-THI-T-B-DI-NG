@@ -34,6 +34,12 @@ const Recipe = sequelize.define('Recipe', {
     },
     diet_type_id: {
         type: DataTypes.INTEGER
+    },
+    video_url: {
+        type: DataTypes.STRING
+    },
+    video_thumbnail_url: {
+        type: DataTypes.STRING
     }
 }, {
     timestamps: false,

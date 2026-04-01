@@ -9,6 +9,10 @@ public class ProfileStatsDto {
     @SerializedName("reviews")
     private int reviews;
 
+    @SerializedName("favorites")
+    private int favorites;
+
     public int getPosts() { return posts; }
     public int getReviews() { return reviews; }
+    public int getFavorites() { return favorites; }
 }

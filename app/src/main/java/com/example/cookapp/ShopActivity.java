@@ -160,10 +160,9 @@ public class ShopActivity extends AppCompatActivity {
             tvLoading.setText("🔍 Đang tải sản phẩm...");
         }
 
-        String q = storeName; // null = tất cả (server sẽ không filter)
         RetrofitClient.getClient(this)
             .create(ApiService.class)
-            .searchStoreProducts(q)
+            .searchStoreProducts(null, storeName)
             .enqueue(new Callback<List<StoreProductDto>>() {
                 @Override
                 public void onResponse(Call<List<StoreProductDto>> call, Response<List<StoreProductDto>> response) {

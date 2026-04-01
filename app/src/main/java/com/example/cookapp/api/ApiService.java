@@ -135,9 +135,12 @@ public interface ApiService {
     Call<NotificationDto> markNotificationAsRead(@Path("id") int notificationId);
 
     // --- STORE PRODUCTS ---
-    /** Tìm sản phẩm theo tên nguyên liệu */
+    /** Tìm sản phẩm theo tên nguyên liệu và/hoặc cửa hàng */
     @GET("api/store-products")
-    Call<List<StoreProductDto>> searchStoreProducts(@Query("q") String ingredientName);
+    Call<List<StoreProductDto>> searchStoreProducts(
+        @Query("q") String ingredientName,
+        @Query("store") String storeName
+    );
 
     /** Kiểm tra nhiều nguyên liệu → Map có sẵn không */
     @POST("api/store-products/check-ingredients")

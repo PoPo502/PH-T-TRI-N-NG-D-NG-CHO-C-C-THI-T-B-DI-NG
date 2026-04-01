@@ -3,6 +3,7 @@ package com.example.cookapp;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
@@ -16,19 +17,52 @@ public class OrderSuccessActivity extends AppCompatActivity {
         setContentView(R.layout.activity_order_success);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            androidx.core.graphics.Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(v.getPaddingLeft(), systemBars.top, v.getPaddingRight(), systemBars.bottom);
+            androidx.core.graphics.Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(v.getPaddingLeft(), sys.top, v.getPaddingRight(), sys.bottom);
             return insets;
         });
 
-        // Display real order id passed from CheckoutActivity
-        int orderId = getIntent().getIntExtra("order_id", 0);
-        long orderTotal = getIntent().getLongExtra("order_total", 0);
-        android.widget.TextView tvOrderCode = findViewById(R.id.tv_order_code);
-        if (tvOrderCode != null) {
-            tvOrderCode.setText("Mã đơn hàng: #" + orderId);
-        }
+        // Dữ liệu đơn hàng từ CheckoutActivity
+        int    orderId       = getIntent().getIntExtra("order_id", 0);
+        long   orderTotal    = getIntent().getLongExtra("order_total", 0);
+        String paymentMethod = getIntent().getStringExtra("payment_method");
+        String customerName  = getIntent().getStringExtra("customer_name");
+        String address       = getIntent().getStringExtra("address");
+        String itemsSummary  = getIntent().getStringExtra("items_summary");
 
+        if (paymentMethod == null) paymentMethod = "COD";
+
+        // Biểu tượng theo phương thức thanh toán
+        String paymentIcon = "COD".equals(paymentMethod) ? "💵" :
+                             "Chuyển khoản".equals(paymentMethod) ? "🏦" : "📱";
+
+        // ── Bind UI ─────────────────────────────────────────────────────
+        TextView tvOrderCode  = findViewById(R.id.tv_order_code);
+        TextView tvOrderTotal = findViewById(R.id.tv_order_total_val);
+        TextView tvPayment    = findViewById(R.id.tv_payment_val);
+        TextView tvAddress    = findViewById(R.id.tv_address_val);
+        TextView tvItems      = findViewById(R.id.tv_items_val);
+        TextView tvEstTime    = findViewById(R.id.tv_est_time);
+
+        if (tvOrderCode != null)
+            tvOrderCode.setText("Mã đơn hàng: #" + orderId);
+
+        if (tvOrderTotal != null)
+            tvOrderTotal.setText(formatPrice(orderTotal));
+
+        if (tvPayment != null)
+            tvPayment.setText(paymentIcon + "  " + paymentMethod);
+
+        if (tvAddress != null && address != null)
+            tvAddress.setText(address);
+
+        if (tvItems != null && itemsSummary != null && !itemsSummary.isEmpty())
+            tvItems.setText(itemsSummary);
+
+        if (tvEstTime != null)
+            tvEstTime.setText("⏱  Dự kiến giao trong 30–45 phút");
+
+        // ── Buttons ──────────────────────────────────────────────────────
         LinearLayout btnHome = findViewById(R.id.btn_home);
         if (btnHome != null) {
             btnHome.setOnClickListener(v -> {
@@ -54,5 +88,9 @@ public class OrderSuccessActivity extends AppCompatActivity {
                 finish();
             });
         }
+    }
+
+    private String formatPrice(long amount) {
+        return String.format("%,d đ", amount).replace(',', '.');
     }
 }

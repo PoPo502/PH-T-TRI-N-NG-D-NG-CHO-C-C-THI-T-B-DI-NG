@@ -26,7 +26,7 @@ const recipeIncludes = [
 ];
 
 // Recipe summary (lightweight, for lists)
-const recipeSummaryAttributes = ['id', 'title', 'image_url', 'cook_time', 'difficulty', 'servings', 'calories', 'category_id', 'diet_type_id', 'video_url'];
+const recipeSummaryAttributes = ['id', 'title', 'image_url', 'cook_time', 'difficulty', 'servings', 'calories', 'category_id', 'diet_type_id'];
 
 // ─────────────────────────────────────────────
 // CATEGORIES
@@ -650,9 +650,10 @@ router.get('/community/posts/mine', authenticateToken, async (req, res) => {
 // ─────────────────────────────────────────────
 router.get('/profile/stats', authenticateToken, async (req, res) => {
     try {
-        const postsCount = await Post.count({ where: { user_id: req.user.id } });
-        const reviewsCount = await Review.count({ where: { user_id: req.user.id } });
-        res.json({ posts: postsCount, reviews: reviewsCount });
+        const postsCount     = await Post.count({ where: { user_id: req.user.id } });
+        const reviewsCount   = await Review.count({ where: { user_id: req.user.id } });
+        const favoritesCount = await Favorite.count({ where: { user_id: req.user.id } });
+        res.json({ posts: postsCount, reviews: reviewsCount, favorites: favoritesCount });
     } catch (e) {
         res.status(500).json({ error: e.message });
     }
