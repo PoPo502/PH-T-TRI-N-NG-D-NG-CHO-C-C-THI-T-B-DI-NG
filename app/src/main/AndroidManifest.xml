@@ -52,10 +52,16 @@
             android:name=".CheckoutActivity"
             android:exported="false" />
         <activity
+            android:name=".BankPaymentActivity"
+            android:exported="false" />
+        <activity
             android:name=".OrderSuccessActivity"
             android:exported="false" />
         <activity
             android:name=".MyOrdersActivity"
+            android:exported="false" />
+        <activity
+            android:name=".OrderDetailActivity"
             android:exported="false" />
         <activity
             android:name=".MyPostsActivity"
@@ -91,6 +97,9 @@
             android:exported="false" />
         <activity
             android:name=".NotificationActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SavedPostsActivity"
             android:exported="false" />
     </application>
 

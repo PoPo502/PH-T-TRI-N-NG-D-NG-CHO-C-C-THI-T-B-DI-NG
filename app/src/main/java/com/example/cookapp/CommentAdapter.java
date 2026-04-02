@@ -25,8 +25,8 @@ public class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.CommentV
     }
 
     public static class CommentViewHolder extends RecyclerView.ViewHolder {
-        TextView tvAuthor, tvDate, tvText, btnEdit, btnDelete;
-        LinearLayout llActions;
+        TextView tvAuthor, tvDate, tvText;
+        LinearLayout llActions, btnEdit, btnDelete;
 
         public CommentViewHolder(View view) {
             super(view);
@@ -50,7 +50,11 @@ public class CommentAdapter extends RecyclerView.Adapter<CommentAdapter.CommentV
     public void onBindViewHolder(@NonNull CommentViewHolder holder, int position) {
         Comment comment = comments.get(position);
         holder.tvAuthor.setText(comment.getAuthor());
-        holder.tvDate.setText(comment.getDate());
+
+        // Format relative time
+        String timeText = ReviewAdapter.formatRelativeTime(comment.getDate());
+        holder.tvDate.setText(timeText != null ? timeText : (comment.getDate() != null ? comment.getDate() : ""));
+
         holder.tvText.setText(comment.getText());
 
         if (comment.isOwn()) {

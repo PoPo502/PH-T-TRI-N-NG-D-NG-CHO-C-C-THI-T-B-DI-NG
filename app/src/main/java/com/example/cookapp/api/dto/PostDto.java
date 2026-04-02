@@ -12,6 +12,7 @@ public class PostDto {
     public int likes;
     public String created_at;
     public boolean is_liked_by_me;  // trạng thái tim của user hiện tại
+    public boolean is_saved_by_me;  // trạng thái lưu bài viết
 
     public List<CommentDto> comments;
 

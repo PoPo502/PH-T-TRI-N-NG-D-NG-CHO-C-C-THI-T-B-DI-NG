@@ -1,5 +1,7 @@
 package com.example.cookapp;
 
+import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,7 +16,6 @@ import com.example.cookapp.data.local.AppDatabase;
 import com.example.cookapp.data.local.entity.OrderEntity;
 import com.example.cookapp.SessionManager;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -68,7 +69,7 @@ public class MyOrdersActivity extends AppCompatActivity {
     }
 
     // ── Inner Adapter ───────────────────────────────────────────────────────
-    private static class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.VH> {
+    private class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.VH> {
         private final List<OrderEntity> list;
 
         OrderAdapter(List<OrderEntity> list) {
@@ -87,7 +88,12 @@ public class MyOrdersActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull VH h, int pos) {
             OrderEntity o = list.get(pos);
             h.tvOrderId.setText("Đơn #" + o.id);
-            h.tvStatus.setText(o.status != null ? o.status : "Đang xử lý");
+
+            String status = o.status != null ? o.status : "Chờ xác nhận";
+            h.tvStatus.setText(status);
+            h.tvStatus.setBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(getStatusColor(status)));
+
             h.tvItems.setText(o.itemsSummary != null ? o.itemsSummary : "–");
             h.tvAddress.setText(o.address != null ? o.address : "–");
             long finalTotal = o.totalPrice + o.shippingFee;
@@ -95,6 +101,13 @@ public class MyOrdersActivity extends AppCompatActivity {
             String dateStr = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
                     .format(new Date(o.createdAt));
             h.tvDate.setText(dateStr);
+
+            // Click → OrderDetailActivity
+            h.itemView.setOnClickListener(v -> {
+                Intent intent = new Intent(MyOrdersActivity.this, OrderDetailActivity.class);
+                intent.putExtra("order_id", o.id);
+                startActivity(intent);
+            });
         }
 
         @Override
@@ -102,7 +115,7 @@ public class MyOrdersActivity extends AppCompatActivity {
             return list.size();
         }
 
-        static class VH extends RecyclerView.ViewHolder {
+        class VH extends RecyclerView.ViewHolder {
             TextView tvOrderId, tvStatus, tvItems, tvAddress, tvTotal, tvDate;
 
             VH(View v) {
@@ -116,8 +129,20 @@ public class MyOrdersActivity extends AppCompatActivity {
             }
         }
 
-        private static String formatPrice(long amount) {
+        private String formatPrice(long amount) {
             return String.format("%,d đ", amount).replace(',', '.');
+        }
+
+        private int getStatusColor(String status) {
+            if (status == null) return Color.parseColor("#FFA726");
+            switch (status) {
+                case "Chờ xác nhận":   return Color.parseColor("#FFA726"); // amber
+                case "Đang xử lý":    return Color.parseColor("#42A5F5"); // blue
+                case "Đang giao hàng": return Color.parseColor("#FF7043"); // orange
+                case "Đã giao":       return Color.parseColor("#66BB6A"); // green
+                case "Đã hủy":        return Color.parseColor("#9E9E9E"); // grey
+                default:              return Color.parseColor("#FFA726");
+            }
         }
     }
 }

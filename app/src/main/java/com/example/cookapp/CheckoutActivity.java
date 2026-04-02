@@ -38,7 +38,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import com.bumptech.glide.Glide;
 
 public class CheckoutActivity extends AppCompatActivity {
 
@@ -171,29 +170,21 @@ public class CheckoutActivity extends AppCompatActivity {
         // ── 4. Phương thức thanh toán ─────────────────────────────────────
         RadioButton rbCod   = findViewById(R.id.rb_cod);
         RadioButton rbBank  = findViewById(R.id.rb_bank);
-        RadioButton rbVnpay = findViewById(R.id.rb_vnpay);
         View optCod   = findViewById(R.id.option_cod);
         View optBank  = findViewById(R.id.option_bank);
-        View optVnpay = findViewById(R.id.option_vnpay);
 
         if (rbCod != null) rbCod.setClickable(false);
         if (rbBank != null) rbBank.setClickable(false);
-        if (rbVnpay != null) rbVnpay.setClickable(false);
 
-        updatePaymentSelection(optCod, optBank, optVnpay, rbCod, rbBank, rbVnpay, "COD");
+        updatePaymentSelection(optCod, optBank, rbCod, rbBank, "COD");
 
         if (optCod   != null) optCod.setOnClickListener(v -> {
             selectedPayment = "COD";
-            updatePaymentSelection(optCod, optBank, optVnpay, rbCod, rbBank, rbVnpay, "COD");
+            updatePaymentSelection(optCod, optBank, rbCod, rbBank, "COD");
         });
         if (optBank  != null) optBank.setOnClickListener(v -> {
             selectedPayment = "Chuyển khoản";
-            updatePaymentSelection(optCod, optBank, optVnpay, rbCod, rbBank, rbVnpay, "Chuyển khoản");
-            updateVietQR();
-        });
-        if (optVnpay != null) optVnpay.setOnClickListener(v -> {
-            selectedPayment = "VNPay";
-            updatePaymentSelection(optCod, optBank, optVnpay, rbCod, rbBank, rbVnpay, "VNPay");
+            updatePaymentSelection(optCod, optBank, rbCod, rbBank, "Chuyển khoản");
         });
 
         // ── 5. Xác nhận đặt hàng ─────────────────────────────────────────
@@ -222,6 +213,23 @@ public class CheckoutActivity extends AppCompatActivity {
 
                 final long finalTotal = finalSubtotal + shippingFee;
 
+                // ── Chuyển khoản → trang thanh toán riêng với đếm ngược 10 phút ──
+                if ("Chuyển khoản".equals(selectedPayment)) {
+                    Intent bankIntent = new Intent(CheckoutActivity.this, BankPaymentActivity.class);
+                    bankIntent.putExtra("user_id",       new SessionManager(this).getUserId());
+                    bankIntent.putExtra("customer_name", name);
+                    bankIntent.putExtra("phone",         phone);
+                    bankIntent.putExtra("address",       address);
+                    bankIntent.putExtra("note",          note);
+                    bankIntent.putExtra("items_summary", itemsSummary);
+                    bankIntent.putExtra("subtotal",      finalSubtotal);
+                    bankIntent.putExtra("shipping_fee",  shippingFee);
+                    startActivity(bankIntent);
+                    finish();
+                    return;
+                }
+
+                // ── COD → tạo đơn trực tiếp ─────────────────────────────────
                 ExecutorService ex = Executors.newSingleThreadExecutor();
                 ex.execute(() -> {
                     AppDatabase db = AppDatabase.getDatabase(this);
@@ -233,7 +241,7 @@ public class CheckoutActivity extends AppCompatActivity {
                     order.totalPrice    = finalSubtotal;
                     order.shippingFee   = shippingFee;
                     order.itemsSummary  = itemsSummary.isEmpty() ? "Không có" : itemsSummary;
-                    order.status        = "Đang giao hàng";
+                    order.status        = "Chờ xác nhận";
                     order.paymentMethod = selectedPayment;
                     order.note          = note.isEmpty() ? null : note;
                     order.createdAt     = System.currentTimeMillis();
@@ -255,6 +263,7 @@ public class CheckoutActivity extends AppCompatActivity {
                 });
             });
         }
+
     }
 
     // ── Re-tính phí ship theo địa chỉ ────────────────────────────────────
@@ -345,28 +354,16 @@ public class CheckoutActivity extends AppCompatActivity {
         });
     }
 
-    // ── UI Helpers ────────────────────────────────────────────────────────
     private void updatePriceUI() {
         long total = subtotal + shippingFee;
         if (tvSubtotal != null) tvSubtotal.setText(formatPrice(subtotal));
         if (tvTotal    != null) tvTotal.setText(formatPrice(total));
         if (tvBtnTotal != null) tvBtnTotal.setText(" · " + formatPrice(total));
-        if ("Chuyển khoản".equals(selectedPayment)) {
-            updateVietQR();
-        }
     }
 
-    private void updateVietQR() {
-        ImageView ivQr = findViewById(R.id.iv_vietqr);
-        if (ivQr == null) return;
-        long total = subtotal + shippingFee;
-        // MB Bank BIN = 970422. Format: https://img.vietqr.io/image/<BIN>-<ACC>-compact2.png
-        String url = "https://img.vietqr.io/image/970422-033999999-compact2.png?amount=" + total + "&addInfo=Thanh toan don hang&accountName=NGUYEN KHAC TRI";
-        Glide.with(this).load(url).into(ivQr);
-    }
 
-    private void updatePaymentSelection(View optCod, View optBank, View optVnpay,
-                                        RadioButton rbCod, RadioButton rbBank, RadioButton rbVnpay,
+    private void updatePaymentSelection(View optCod, View optBank,
+                                        RadioButton rbCod, RadioButton rbBank,
                                         String selected) {
         int activeColor  = Color.parseColor("#FFF0F0");
         int defaultColor = Color.parseColor("#F0F0F0");
@@ -374,16 +371,8 @@ public class CheckoutActivity extends AppCompatActivity {
             android.content.res.ColorStateList.valueOf("COD".equals(selected) ? activeColor : defaultColor));
         if (optBank  != null) optBank.setBackgroundTintList(
             android.content.res.ColorStateList.valueOf("Chuyển khoản".equals(selected) ? activeColor : defaultColor));
-        if (optVnpay != null) optVnpay.setBackgroundTintList(
-            android.content.res.ColorStateList.valueOf("VNPay".equals(selected) ? activeColor : defaultColor));
         if (rbCod   != null) rbCod.setChecked("COD".equals(selected));
         if (rbBank  != null) rbBank.setChecked("Chuyển khoản".equals(selected));
-        if (rbVnpay != null) rbVnpay.setChecked("VNPay".equals(selected));
-
-        View llBankInfo = findViewById(R.id.ll_bank_transfer_info);
-        if (llBankInfo != null) {
-            llBankInfo.setVisibility("Chuyển khoản".equals(selected) ? View.VISIBLE : View.GONE);
-        }
     }
 
     private String formatPrice(long amount) {

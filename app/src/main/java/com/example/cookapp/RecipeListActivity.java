@@ -34,6 +34,12 @@ public class RecipeListActivity extends AppCompatActivity {
     // Danh sách đang hiển thị
     private final List<Recipe> displayList = new ArrayList<>();
 
+    // ── Unified Filter States ─────────────────────────────────────────────
+    private String currentSearchText = "";
+    private String currentDifficulty = "Tất cả";
+    private String includeIngredientText = "";
+    private boolean isVeg, isKeto, isLowCarb, isEatClean, isGlutenFree, isDairyFree, isSeafoodFree, isPeanutFree;
+
     private RecipeAdapter adapter;
     private RecipeRepository recipeRepo;
 
@@ -88,7 +94,7 @@ public class RecipeListActivity extends AppCompatActivity {
             if (tvTitle != null) tvTitle.setText(categoryName);
         }
 
-        loadAllRecipes();
+        loadRecipes(categoryId);
         setupSearch();
         setupFilterButton();
     }
@@ -97,25 +103,29 @@ public class RecipeListActivity extends AppCompatActivity {
     // DATA LOADING — API first, Room fallback (via RecipeRepository)
     // ─────────────────────────────────────────────────────────────────────
 
-    private void loadAllRecipes() {
+    private void loadRecipes(int categoryId) {
         RecyclerView rv = findViewById(R.id.rv_recipes);
         View pbLoading = rv; // hiển thị shimmer/spinner nếu muốn
 
-        recipeRepo.getAllRecipes(result -> {
+        RecipeRepository.RecipeListCallback callback = result -> {
             if (result.status == Resource.Status.SUCCESS && result.data != null) {
                 List<Recipe> loaded = new ArrayList<>(result.data);
                 runOnUiThread(() -> {
                     fullList.clear();
                     fullList.addAll(loaded);
-                    displayList.clear();
-                    displayList.addAll(loaded);
-                    adapter.notifyDataSetChanged();
+                    applyFilters(); // Reset then apply current global state filters
                 });
             } else if (result.status == Resource.Status.ERROR) {
                 runOnUiThread(() ->
                     Toast.makeText(this, "Không tải được dữ liệu: " + result.message, Toast.LENGTH_SHORT).show());
             }
-        });
+        };
+
+        if (categoryId != -1) {
+            recipeRepo.getRecipesByCategory(categoryId, callback);
+        } else {
+            recipeRepo.getAllRecipes(callback);
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -129,7 +139,8 @@ public class RecipeListActivity extends AppCompatActivity {
         etSearch.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
-                filterByText(s.toString().trim());
+                currentSearchText = s.toString().trim();
+                applyFilters();
             }
             @Override public void afterTextChanged(Editable s) {}
         });
@@ -138,44 +149,147 @@ public class RecipeListActivity extends AppCompatActivity {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (imm != null) imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
-                filterByText(etSearch.getText().toString().trim());
+                currentSearchText = etSearch.getText().toString().trim();
+                applyFilters();
                 return true;
             }
             return false;
         });
     }
 
-    private void filterByText(String query) {
-        if (query.isEmpty()) { updateDisplay(fullList); return; }
-
-        // Parse số → lọc theo thời gian nấu
-        try {
-            int mins = Integer.parseInt(query);
-            List<Recipe> result = new ArrayList<>();
-            for (Recipe r : fullList) {
-                try {
-                    String t = r.getTime() != null ? r.getTime().replaceAll("[^0-9]", "") : "0";
-                    if (!t.isEmpty() && Integer.parseInt(t) <= mins) result.add(r);
-                } catch (Exception ignored) {}
-            }
-            updateDisplay(result);
-            return;
-        } catch (NumberFormatException ignored) {}
-
-        // Lọc theo tên có dấu
+    private void applyFilters() {
         List<Recipe> result = new ArrayList<>();
-        String lower = query.toLowerCase(java.util.Locale.ROOT);
+        
+        // Parse search query as number for optional time filtering
+        int searchMaxTime = -1;
+        try { searchMaxTime = Integer.parseInt(currentSearchText); } 
+        catch (NumberFormatException ignored) {}
+
+        String lowerSearch = currentSearchText.toLowerCase(java.util.Locale.ROOT);
+
         for (Recipe r : fullList) {
-            if (r.getTitle() != null && StringUtil.containsIgnoreCaseAndAccents(r.getTitle(), query)) {
-                result.add(r);
+            // 1. Search Query Check (title matches OR time <= searchTime)
+            boolean matchesSearch = false;
+            if (currentSearchText.isEmpty()) {
+                matchesSearch = true;
+            } else {
+                if (r.getTitle() != null && StringUtil.containsIgnoreCaseAndAccents(r.getTitle(), lowerSearch)) {
+                    matchesSearch = true;
+                }
+                if (!matchesSearch && searchMaxTime != -1) {
+                    try {
+                        String t = r.getTime() != null ? r.getTime().replaceAll("[^0-9]", "") : "0";
+                        if (!t.isEmpty() && Integer.parseInt(t) <= searchMaxTime) {
+                            matchesSearch = true;
+                        }
+                    } catch (Exception ignored) {}
+                }
             }
+            if (!matchesSearch) continue;
+
+            // 2. Difficulty Check
+            if (!"Tất cả".equals(currentDifficulty)) {
+                if (r.getDifficulty() == null || !currentDifficulty.equalsIgnoreCase(r.getDifficulty())) {
+                    continue;
+                }
+            }
+
+            // 3. Ingredient Filter Check (checking actual ingredients inside Recipe)
+            if (!includeIngredientText.isEmpty()) {
+                String[] queries = includeIngredientText.split(",");
+                boolean hasAllRequestedIngredients = true;
+
+                for (String q : queries) {
+                    String cleanQ = q.trim();
+                    if (cleanQ.isEmpty()) continue;
+
+                    boolean hasThisIngredient = false;
+                    if (r.getIngredients() != null && !r.getIngredients().isEmpty()) {
+                        for (Recipe.IngredientInfo ing : r.getIngredients()) {
+                            if (ing.name != null && StringUtil.containsIgnoreCaseAndAccents(ing.name, cleanQ)) {
+                                hasThisIngredient = true;
+                                break;
+                            }
+                        }
+                    } else {
+                        // Fallback to title check if ingredients aren't loaded properly
+                        if (r.getTitle() != null && StringUtil.containsIgnoreCaseAndAccents(r.getTitle(), cleanQ)) {
+                            hasThisIngredient = true;
+                        }
+                    }
+
+                    if (!hasThisIngredient) {
+                        hasAllRequestedIngredients = false;
+                        break;
+                    }
+                }
+
+                if (!hasAllRequestedIngredients) continue;
+            }
+
+            // 4. Strict Diet & Exclusion Flags (DB-backed tags)
+            boolean skip = false;
+
+            // 4A. Dietary Types (OR logic: if user checks any, recipe must match AT LEAST ONE selected diet)
+            boolean dietSelected = isVeg || isKeto || isLowCarb || isEatClean;
+            if (dietSelected) {
+                boolean matchAnyDiet = false;
+                
+                if (isVeg && r.isVegetarian()) matchAnyDiet = true;
+                if (isKeto && r.isKeto()) matchAnyDiet = true;
+                if (isLowCarb && r.isLowCarb()) matchAnyDiet = true;
+                if (isEatClean && r.isEatClean()) matchAnyDiet = true;
+                
+                if (!matchAnyDiet) skip = true;
+            }
+
+            if (skip) continue;
+
+            // 4B. Exclusions (AND logic: if checked, recipe MUST HAVE the exclusion tag)
+            // Note: DB tags like "Không Gluten" imply the recipe is safe (free of Gluten). 
+            // So if user checks "Không Gluten", they expect recipes that HAVE the "Không Gluten" tag.
+            // This acts exactly like a strict AND filter.
+            if (isGlutenFree && !r.isGlutenFree()) skip = true;
+            if (isDairyFree && !r.isDairyFree()) skip = true;
+            if (isSeafoodFree && !r.isSeafoodFree()) skip = true;
+            if (isPeanutFree && !r.isPeanutFree()) skip = true;
+
+            if (skip) continue;
+
+            // Matches ALL conditions
+            result.add(r);
         }
+        
         updateDisplay(result);
     }
 
-    // ─────────────────────────────────────────────────────────────────────
-    // FILTER DIALOG — diet checkbox multi-select + ingredient text
-    // ─────────────────────────────────────────────────────────────────────
+    private boolean containsWords(Recipe r, String... words) {
+        if (words == null || words.length == 0) return false;
+
+        // Quét tiêu đề món ăn
+        if (r.getTitle() != null) {
+            String titleLower = r.getTitle().toLowerCase(java.util.Locale.ROOT);
+            for (String w : words) {
+                if (StringUtil.containsIgnoreCaseAndAccents(titleLower, w)) return true;
+                // Double check without accents just in case
+                if (titleLower.contains(w.toLowerCase())) return true; 
+            }
+        }
+        
+        // Quét thành phần nguyên liệu
+        if (r.getIngredients() != null) {
+            for (Recipe.IngredientInfo ing : r.getIngredients()) {
+                if (ing.name != null) {
+                    String nameLower = ing.name.toLowerCase(java.util.Locale.ROOT);
+                    for (String w : words) {
+                        if (StringUtil.containsIgnoreCaseAndAccents(nameLower, w)) return true;
+                        if (nameLower.contains(w.toLowerCase())) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
 
     private void setupFilterButton() {
         View btnFilter = findViewById(R.id.btn_filter);
@@ -191,71 +305,52 @@ public class RecipeListActivity extends AppCompatActivity {
             View btnClose = dialogView.findViewById(R.id.btn_close);
             if (btnClose != null) btnClose.setOnClickListener(x -> dialog.dismiss());
 
+            // Pre-fill previously selected values
+            android.widget.EditText etInclude = dialogView.findViewById(R.id.et_include);
+            if (etInclude != null) etInclude.setText(includeIngredientText);
+            setCheckboxState(dialogView, R.id.cb_vegetarian, isVeg);
+            setCheckboxState(dialogView, R.id.cb_keto, isKeto);
+            setCheckboxState(dialogView, R.id.cb_lowcarb, isLowCarb);
+            setCheckboxState(dialogView, R.id.cb_eatclean, isEatClean);
+            setCheckboxState(dialogView, R.id.cb_gluten_free, isGlutenFree);
+            setCheckboxState(dialogView, R.id.cb_dairy_free, isDairyFree);
+            setCheckboxState(dialogView, R.id.cb_seafood_free, isSeafoodFree);
+            setCheckboxState(dialogView, R.id.cb_peanut_free, isPeanutFree);
+
             View btnApply = dialogView.findViewById(R.id.btn_apply_filter);
             if (btnApply != null) {
                 btnApply.setOnClickListener(x -> {
-                    android.widget.EditText etInclude = dialogView.findViewById(R.id.et_include);
-                    String includeText = etInclude != null ? etInclude.getText().toString().trim().toLowerCase() : "";
+                    if (etInclude != null) includeIngredientText = etInclude.getText().toString().trim().toLowerCase();
 
-                    boolean isVeg      = isChecked(dialogView, R.id.cb_vegetarian);
-                    boolean isKeto     = isChecked(dialogView, R.id.cb_keto);
-                    boolean isLowCarb  = isChecked(dialogView, R.id.cb_lowcarb);
-                    boolean isEatClean = isChecked(dialogView, R.id.cb_eatclean);
-                    boolean noGluten   = isChecked(dialogView, R.id.cb_gluten_free);
-                    boolean noDairy    = isChecked(dialogView, R.id.cb_dairy_free);
-                    boolean noSeafood  = isChecked(dialogView, R.id.cb_seafood_free);
-                    boolean noPeanut   = isChecked(dialogView, R.id.cb_peanut_free);
+                    isVeg      = isChecked(dialogView, R.id.cb_vegetarian);
+                    isKeto     = isChecked(dialogView, R.id.cb_keto);
+                    isLowCarb  = isChecked(dialogView, R.id.cb_lowcarb);
+                    isEatClean = isChecked(dialogView, R.id.cb_eatclean);
+                    isGlutenFree = isChecked(dialogView, R.id.cb_gluten_free);
+                    isDairyFree  = isChecked(dialogView, R.id.cb_dairy_free);
+                    isSeafoodFree = isChecked(dialogView, R.id.cb_seafood_free);
+                    isPeanutFree  = isChecked(dialogView, R.id.cb_peanut_free);
 
-                    // Filter in-memory trên fullList đã load từ API
-                    List<Recipe> filtered = new ArrayList<>();
-                    for (Recipe r : fullList) {
-                        // Filter theo ingredient text (filter by title for now — API data)
-                        if (!includeText.isEmpty()) {
-                            String t = r.getTitle() != null ? r.getTitle().toLowerCase() : "";
-                            if (!StringUtil.containsIgnoreCaseAndAccents(r.getTitle() != null ? r.getTitle() : "", includeText)) continue;
-                        }
-                        // Diet filters từ Recipe model (Gson-mapped từ API)
-                        if (isVeg      && !r.isVegetarian())  continue;
-                        if (isKeto     && !r.isKeto())         continue;
-                        if (isLowCarb  && !r.isLowCarb())      continue;
-                        if (isEatClean && !r.isEatClean())     continue;
-                        if (noGluten   && !r.isGlutenFree())   continue;
-                        if (noDairy    && !r.isDairyFree())    continue;
-                        if (noSeafood  && !r.isSeafoodFree())  continue;
-                        if (noPeanut   && !r.isPeanutFree())   continue;
-                        filtered.add(r);
-                    }
-
-                    runOnUiThread(() -> {
-                        updateDisplay(filtered);
-                        Toast.makeText(this, "Tìm thấy " + filtered.size() + " công thức", Toast.LENGTH_SHORT).show();
-                        dialog.dismiss();
-                    });
+                    applyFilters();
+                    Toast.makeText(this, "Tìm thấy " + displayList.size() + " công thức", Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
                 });
             }
 
             dialog.show();
         });
 
-        // Độ khó (in-memory filter)
         TextView spinnerDifficulty = findViewById(R.id.spinner_difficulty);
         if (spinnerDifficulty != null) {
+            spinnerDifficulty.setText(currentDifficulty + " ▼");
             spinnerDifficulty.setOnClickListener(v -> {
                 String[] difficulties = {"Tất cả", "Dễ", "Trung bình", "Khó"};
                 new AlertDialog.Builder(this)
                     .setTitle("Chọn Độ khó")
                     .setItems(difficulties, (d, which) -> {
-                        spinnerDifficulty.setText(difficulties[which] + " ▼");
-                        if (which == 0) {
-                            updateDisplay(fullList);
-                        } else {
-                            String sel = difficulties[which];
-                            List<Recipe> result = new ArrayList<>();
-                            for (Recipe r : fullList) {
-                                if (sel.equalsIgnoreCase(r.getDifficulty())) result.add(r);
-                            }
-                            updateDisplay(result);
-                        }
+                        currentDifficulty = difficulties[which];
+                        spinnerDifficulty.setText(currentDifficulty + " ▼");
+                        applyFilters();
                     })
                     .show();
             });
@@ -266,6 +361,13 @@ public class RecipeListActivity extends AppCompatActivity {
         displayList.clear();
         displayList.addAll(list);
         adapter.notifyDataSetChanged();
+    }
+
+    private void setCheckboxState(View parent, int id, boolean checked) {
+        View v = parent.findViewById(id);
+        if (v instanceof CheckBox) {
+            ((CheckBox) v).setChecked(checked);
+        }
     }
 
     private boolean isChecked(View parent, int id) {

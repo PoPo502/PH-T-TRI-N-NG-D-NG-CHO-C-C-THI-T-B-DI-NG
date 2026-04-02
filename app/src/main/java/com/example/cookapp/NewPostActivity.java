@@ -44,12 +44,6 @@ public class NewPostActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_new_post);
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            androidx.core.graphics.Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(v.getPaddingLeft(), systemBars.top, v.getPaddingRight(), systemBars.bottom);
-            return insets;
-        });
-
         communityRepo = new CommunityRepository(this);
 
         ImageView ivBack = findViewById(R.id.iv_back);
@@ -67,9 +61,9 @@ public class NewPostActivity extends AppCompatActivity {
             }
         }
 
-        ImageView ivPickImage = findViewById(R.id.iv_pick_image);
-        if (ivPickImage != null) {
-            ivPickImage.setOnClickListener(v -> {
+        LinearLayout btnPickImage = findViewById(R.id.btn_pick_image);
+        if (btnPickImage != null) {
+            btnPickImage.setOnClickListener(v -> {
                 Intent intent = new Intent(Intent.ACTION_PICK);
                 intent.setType("image/*");
                 imagePickerLauncher.launch(intent);

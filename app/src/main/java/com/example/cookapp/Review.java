@@ -18,6 +18,9 @@ public class Review {
     @SerializedName("comment")
     private String content;
 
+    @SerializedName("created_at")
+    private String createdAt;
+
     private boolean isCurrentUser;
 
     // No-arg constructor for Gson
@@ -53,6 +56,8 @@ public class Review {
     public void setDate(String date) { this.date = date; }
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
+    public String getCreatedAt() { return createdAt; }
+    public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
     public boolean isCurrentUser() { return isCurrentUser; }
     public void setCurrentUser(boolean currentUser) { this.isCurrentUser = currentUser; }
 }

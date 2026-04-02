@@ -63,9 +63,55 @@ public class RecipeRepository {
         });
     }
 
+    public void getRecipesByCategory(int categoryId, RecipeListCallback callback) {
+        callback.onResult(Resource.loading(null));
+
+        apiService.getRecipesByCategory(categoryId).enqueue(new Callback<List<Recipe>>() {
+            @Override
+            public void onResponse(Call<List<Recipe>> call, Response<List<Recipe>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    callback.onResult(Resource.success(response.body()));
+                } else {
+                    fallbackToLocalByCategory(categoryId, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Recipe>> call, Throwable t) {
+                fallbackToLocalByCategory(categoryId, callback);
+            }
+        });
+    }
+
     private void fallbackToLocal(RecipeListCallback callback) {
         Executors.newSingleThreadExecutor().execute(() -> {
             List<com.example.cookapp.data.local.entity.RecipeEntity> entities = localDb.recipeDao().getAllRecipes();
+            List<Recipe> mappedList = new ArrayList<>();
+            for (com.example.cookapp.data.local.entity.RecipeEntity e : entities) {
+                Recipe r = new Recipe(
+                        String.valueOf(e.id),
+                        e.title,
+                        e.description,
+                        String.valueOf(e.cook_time),
+                        e.difficulty,
+                        e.servings,
+                        String.valueOf(e.calories),
+                        e.image_url);
+                r.setVideoUrl(e.video_url);
+                r.setVideoThumbnailUrl(e.video_thumbnail_url);
+                mappedList.add(r);
+            }
+            if (!mappedList.isEmpty()) {
+                callback.onResult(Resource.success(mappedList));
+            } else {
+                callback.onResult(Resource.error("Mất kết nối và không có dữ liệu ngoại tuyến.", null));
+            }
+        });
+    }
+
+    private void fallbackToLocalByCategory(int categoryId, RecipeListCallback callback) {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            List<com.example.cookapp.data.local.entity.RecipeEntity> entities = localDb.recipeDao().getRecipesByCategory(categoryId);
             List<Recipe> mappedList = new ArrayList<>();
             for (com.example.cookapp.data.local.entity.RecipeEntity e : entities) {
                 Recipe r = new Recipe(

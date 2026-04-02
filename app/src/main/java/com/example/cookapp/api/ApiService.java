@@ -107,6 +107,12 @@ public interface ApiService {
     @GET("api/community/posts/mine")
     Call<List<PostDto>> getMyPosts();
 
+    @POST("api/community/posts/{id}/save")
+    Call<GenericResponse> toggleSavePost(@Path("id") int postId);
+
+    @GET("api/community/posts/saved")
+    Call<List<PostDto>> getSavedPosts();
+
     // --- USER: FAVORITES (Requires Bearer Token) ---
     @GET("api/favorites")
     Call<List<FavoriteDto>> getFavorites();

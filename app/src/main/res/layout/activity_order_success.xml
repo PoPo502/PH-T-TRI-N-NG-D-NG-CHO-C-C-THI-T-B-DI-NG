@@ -5,7 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="#F5F5F5"
     tools:context=".OrderSuccessActivity">
 
     <ScrollView
@@ -17,199 +17,163 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="20dp"
-            android:gravity="center_horizontal">
+            android:orientation="vertical">
 
-            <FrameLayout
-                android:layout_width="80dp"
-                android:layout_height="80dp"
-                android:background="@drawable/bg_circle_outline"
-                android:backgroundTint="#14AE5C"
-                android:layout_marginTop="32dp"
-                android:layout_marginBottom="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:text="🎉"
-                    android:textSize="40sp" />
-            </FrameLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Đặt hàng thành công!"
-                android:textColor="#000000"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_order_code"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Mã đơn hàng: #1"
-                android:textColor="#8E8E93"
-                android:textSize="14sp"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="24dp"/>
-
+            <!-- ① Success Header — white bg, green check + text -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center"
-                android:layout_marginBottom="24dp">
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:gravity="center_horizontal"
+                android:paddingTop="48dp"
+                android:paddingBottom="28dp">
+
+                <!-- Green circle with checkmark -->
+                <FrameLayout
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:layout_marginBottom="16dp">
+
+                    <View
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:background="@drawable/bg_circle_outline"
+                        android:backgroundTint="#00B14F" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="✓"
+                        android:textColor="#00B14F"
+                        android:textSize="28sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_ff7043"
-                    android:text="Firebase DB"
-                    android:textColor="#FFFFFF"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="4dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:layout_marginEnd="8dp"/>
+                    android:text="Đặt hàng thành công"
+                    android:textColor="#1A1A1A"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_order_code"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Mã đơn hàng: #1"
+                    android:textColor="#8E8E93"
+                    android:textSize="13sp"
+                    android:layout_marginTop="4dp"/>
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_ff7043"
-                    android:backgroundTint="#00B14F"
-                    android:text="GrabMart API"
-                    android:textColor="#FFFFFF"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="4dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:layout_marginEnd="8dp"/>
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_ff7043"
-                    android:backgroundTint="#0040FF"
-                    android:text="Thanh toán API"
-                    android:textColor="#FFFFFF"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="4dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"/>
+                    android:text="Cảm ơn bạn đã đặt hàng!"
+                    android:textColor="#ABABAB"
+                    android:textSize="12sp"
+                    android:layout_marginTop="4dp"/>
             </LinearLayout>
 
+            <!-- ② Order info card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_rounded_16dp_d9d9d9"
-                android:backgroundTint="#F9F9F9"
+                android:background="#FFFFFF"
                 android:orientation="vertical"
                 android:padding="16dp"
-                android:layout_marginBottom="24dp">
+                android:layout_marginTop="8dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Thông tin đơn hàng"
-                    android:textColor="#000000"
+                    android:textColor="#1A1A1A"
                     android:textStyle="bold"
                     android:textSize="14sp"
-                    android:layout_marginBottom="12dp"/>
+                    android:layout_marginBottom="14dp"/>
 
-                <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Địa chỉ" android:textColor="#8E8E93" android:textStyle="bold"/>
-                    <TextView android:id="@+id/tv_address_val" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="–" android:textColor="#000000" android:textStyle="bold" android:maxWidth="200dp" android:textAlignment="textEnd"/>
+                <!-- Địa chỉ -->
+                <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
+                    <TextView android:layout_width="100dp" android:layout_height="wrap_content" android:text="Địa chỉ" android:textColor="#8E8E93" android:textSize="13sp"/>
+                    <TextView android:id="@+id/tv_address_val" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="–" android:textColor="#1A1A1A" android:textSize="13sp" android:textAlignment="textEnd"/>
                 </LinearLayout>
 
-                <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Đơn vị giao" android:textColor="#8E8E93" android:textStyle="bold"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🟢 GrabMart" android:textColor="#000000" android:textStyle="bold"/>
+                <!-- Thanh toán -->
+                <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
+                    <TextView android:layout_width="100dp" android:layout_height="wrap_content" android:text="Thanh toán" android:textColor="#8E8E93" android:textSize="13sp"/>
+                    <TextView android:id="@+id/tv_payment_val" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="–" android:textColor="#1A1A1A" android:textSize="13sp" android:textAlignment="textEnd"/>
                 </LinearLayout>
 
-                <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Thanh toán" android:textColor="#8E8E93" android:textStyle="bold"/>
-                    <TextView android:id="@+id/tv_payment_val" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="–" android:textColor="#000000" android:textStyle="bold"/>
+                <!-- Sản phẩm -->
+                <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
+                    <TextView android:layout_width="100dp" android:layout_height="wrap_content" android:text="Sản phẩm" android:textColor="#8E8E93" android:textSize="13sp"/>
+                    <TextView android:id="@+id/tv_items_val" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="–" android:textColor="#1A1A1A" android:textSize="13sp" android:textAlignment="textEnd" android:maxLines="3" android:ellipsize="end"/>
                 </LinearLayout>
 
+                <!-- Divider -->
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#F0F0F0" android:layout_marginBottom="12dp"/>
+
+                <!-- Tổng tiền -->
                 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Tổng tiền" android:textColor="#8E8E93" android:textStyle="bold"/>
-                    <TextView android:id="@+id/tv_order_total_val" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="–" android:textColor="#FF383C" android:textStyle="bold" android:textSize="16sp"/>
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Tổng thanh toán" android:textColor="#1A1A1A" android:textSize="14sp" android:textStyle="bold"/>
+                    <TextView android:id="@+id/tv_order_total_val" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="–" android:textColor="#FE2C55" android:textSize="16sp" android:textStyle="bold"/>
                 </LinearLayout>
 
-                <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Sản phẩm" android:textColor="#8E8E93" android:textStyle="bold"/>
-                    <TextView android:id="@+id/tv_items_val" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="–" android:textColor="#000000" android:textStyle="bold" android:maxWidth="200dp" android:textAlignment="textEnd"/>
-                </LinearLayout>
-
-                <TextView android:id="@+id/tv_est_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⏱  Dự kiến giao trong 30–45 phút" android:textColor="#00B14F" android:textSize="13sp" android:textStyle="bold" android:layout_marginTop="4dp"/>
-
+                <!-- Thời gian dự kiến -->
+                <TextView android:id="@+id/tv_est_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Dự kiến giao trong 30–45 phút" android:textColor="#00B14F" android:textSize="12sp" android:layout_marginTop="4dp"/>
             </LinearLayout>
+
         </LinearLayout>
     </ScrollView>
 
-    <!-- Bottom Actions -->
+    <!-- ③ Bottom Actions -->
     <LinearLayout
         android:id="@+id/bottom_actions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp"
-        android:background="@drawable/bg_bottom_border_f0f0f0"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp"
+        android:background="#FFFFFF"
+        android:elevation="8dp"
         app:layout_constraintBottom_toBottomOf="parent">
 
-        <LinearLayout
-            android:id="@+id/btn_home"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_pill_ff7043"
-            android:backgroundTint="#FF383C"
-            android:gravity="center">
-            
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Về trang chủ"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
+        <!-- Xem đơn hàng — solid red -->
         <LinearLayout
             android:id="@+id/btn_track_order"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginBottom="12dp"
+            android:layout_height="48dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/bg_pill_ff7043"
-            android:backgroundTint="#2AD2C1"
+            android:backgroundTint="#FE2C55"
             android:gravity="center">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="📦 Theo dõi đơn hàng"
+                android:text="Xem đơn hàng"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Về trang chủ — outline -->
         <LinearLayout
-            android:id="@+id/btn_continue_shopping"
+            android:id="@+id/btn_home"
             android:layout_width="match_parent"
-            android:layout_height="53dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_box_8e8e93_stroke"
             android:backgroundTint="#FFFFFF"
             android:gravity="center">
-
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tiếp tục mua sắm"
-                android:textColor="#000000"
+                android:text="Về trang chủ"
+                android:textColor="#1A1A1A"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>

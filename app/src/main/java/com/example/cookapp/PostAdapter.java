@@ -17,6 +17,7 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
     public interface OnPostClickListener {
         void onItemClick(Post post);
         void onLikeClick(Post post);
+        void onSaveClick(Post post);
     }
 
     private List<Post> posts;
@@ -29,7 +30,7 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
 
     public static class PostViewHolder extends RecyclerView.ViewHolder {
         TextView tvAuthor, tvTimeAgo, tvContent, tvLikeCount, tvCommentCount;
-        ImageView ivPostImage, ivLikeIcon;
+        ImageView ivPostImage, ivLikeIcon, ivBookmark;
         LinearLayout btnLike;
 
         public PostViewHolder(View view) {
@@ -42,6 +43,7 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
             tvCommentCount = view.findViewById(R.id.tv_comment_count);
             ivLikeIcon = view.findViewById(R.id.iv_like_icon);
             btnLike = view.findViewById(R.id.btn_like);
+            ivBookmark = view.findViewById(R.id.iv_bookmark);
         }
     }
 
@@ -56,7 +58,11 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
     public void onBindViewHolder(@NonNull PostViewHolder holder, int position) {
         Post post = posts.get(position);
         holder.tvAuthor.setText(post.getAuthor());
-        holder.tvTimeAgo.setText(post.getTimeAgo());
+
+        // Format time as relative
+        String timeText = ReviewAdapter.formatRelativeTime(post.getTimeAgo());
+        holder.tvTimeAgo.setText(timeText != null ? timeText : (post.getTimeAgo() != null ? post.getTimeAgo() : ""));
+
         holder.tvContent.setText(post.getContent());
 
         if (post.getImageUri() != null && !post.getImageUri().isEmpty()) {
@@ -75,6 +81,22 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
             holder.ivLikeIcon.setColorFilter(Color.parseColor("#FF383C"));
         } else {
             holder.ivLikeIcon.setColorFilter(Color.parseColor("#1C1B1F"));
+        }
+
+        // Bookmark state
+        if (holder.ivBookmark != null) {
+            if (post.isSaved()) {
+                holder.ivBookmark.setImageResource(R.drawable.ic_bookmark_filled);
+                holder.ivBookmark.setColorFilter(Color.parseColor("#FF6B35"));
+            } else {
+                holder.ivBookmark.setImageResource(R.drawable.ic_bookmark_outline);
+                holder.ivBookmark.setColorFilter(Color.parseColor("#1C1B1F"));
+            }
+            holder.ivBookmark.setOnClickListener(v -> {
+                post.setSaved(!post.isSaved());
+                notifyItemChanged(position);
+                if (listener != null) listener.onSaveClick(post);
+            });
         }
 
         holder.btnLike.setOnClickListener(v -> {

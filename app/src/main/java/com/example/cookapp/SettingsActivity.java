@@ -49,6 +49,10 @@ public class SettingsActivity extends AppCompatActivity {
         if (btnCommunity != null)
             btnCommunity.setOnClickListener(v -> startActivity(new Intent(this, CommunityActivity.class)));
 
+        LinearLayout btnSavedPosts = findViewById(R.id.btn_saved_posts);
+        if (btnSavedPosts != null)
+            btnSavedPosts.setOnClickListener(v -> startActivity(new Intent(this, SavedPostsActivity.class)));
+
         LinearLayout btnNotificationsMenu = findViewById(R.id.btn_notifications_menu);
         if (btnNotificationsMenu != null)
             btnNotificationsMenu.setOnClickListener(v -> startActivity(new Intent(this, NotificationActivity.class)));

@@ -10,6 +10,7 @@ public class Post {
     private int comments;
     private boolean liked;
     private String imageUri;
+    private boolean saved;
 
     public Post(String id, String author, String timeAgo, String content, int imgResId, int likes, int comments, boolean liked, String imageUri) {
         this.id = id;
@@ -21,6 +22,20 @@ public class Post {
         this.comments = comments;
         this.liked = liked;
         this.imageUri = imageUri;
+        this.saved = false;
+    }
+
+    public Post(String id, String author, String timeAgo, String content, int imgResId, int likes, int comments, boolean liked, String imageUri, boolean saved) {
+        this.id = id;
+        this.author = author;
+        this.timeAgo = timeAgo;
+        this.content = content;
+        this.imgResId = imgResId;
+        this.likes = likes;
+        this.comments = comments;
+        this.liked = liked;
+        this.imageUri = imageUri;
+        this.saved = saved;
     }
 
     public String getId() { return id; }
@@ -41,4 +56,6 @@ public class Post {
     public void setLiked(boolean liked) { this.liked = liked; }
     public String getImageUri() { return imageUri; }
     public void setImageUri(String imageUri) { this.imageUri = imageUri; }
+    public boolean isSaved() { return saved; }
+    public void setSaved(boolean saved) { this.saved = saved; }
 }

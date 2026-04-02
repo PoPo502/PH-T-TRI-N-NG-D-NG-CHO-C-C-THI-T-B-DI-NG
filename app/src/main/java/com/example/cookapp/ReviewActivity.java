@@ -36,6 +36,10 @@ public class ReviewActivity extends AppCompatActivity {
     private ProgressBar pbLoading;
     private ApiService apiService;
 
+    // Star filter
+    private int selectedStarFilter = 0; // 0 = all
+    private TextView[] chipViews;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -58,6 +62,9 @@ public class ReviewActivity extends AppCompatActivity {
             adapter = new ReviewAdapter(reviewList, this::deleteReview);
             recyclerReview.setAdapter(adapter);
         }
+
+        // Setup star filter chips
+        setupStarFilterChips();
 
         Button btnSubmit  = findViewById(R.id.btn_submit);
         EditText etReview = findViewById(R.id.et_review);
@@ -90,15 +97,83 @@ public class ReviewActivity extends AppCompatActivity {
         }
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // STAR FILTER
+    // ─────────────────────────────────────────────────────────────
+
+    private void setupStarFilterChips() {
+        chipViews = new TextView[6];
+        chipViews[0] = findViewById(R.id.chip_all);
+        chipViews[5] = findViewById(R.id.chip_5);
+        chipViews[4] = findViewById(R.id.chip_4);
+        chipViews[3] = findViewById(R.id.chip_3);
+        chipViews[2] = findViewById(R.id.chip_2);
+        chipViews[1] = findViewById(R.id.chip_1);
+
+        for (int i = 0; i < chipViews.length; i++) {
+            if (chipViews[i] == null) continue;
+            final int star = i;
+            chipViews[i].setOnClickListener(v -> {
+                selectedStarFilter = star;
+                updateChipUI();
+                applyStarFilter();
+            });
+        }
+    }
+
+    private void updateChipUI() {
+        for (int i = 0; i < chipViews.length; i++) {
+            if (chipViews[i] == null) continue;
+            if (i == selectedStarFilter) {
+                chipViews[i].setBackgroundResource(R.drawable.bg_action_chip_selected);
+                chipViews[i].setTextColor(0xFFFFFFFF);
+            } else {
+                chipViews[i].setBackgroundResource(R.drawable.bg_action_chip);
+                chipViews[i].setTextColor(0xFF555555);
+            }
+        }
+    }
+
+    private void applyStarFilter() {
+        reviewList.clear();
+        if (selectedStarFilter == 0) {
+            // Show all
+            reviewList.addAll(fullReviewList);
+        } else {
+            for (Review r : fullReviewList) {
+                if (r.getRating() == selectedStarFilter) {
+                    reviewList.add(r);
+                }
+            }
+        }
+        currentPage = 1;
+        updatePaginationUI();
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // PAGINATION
+    // ─────────────────────────────────────────────────────────────
+
     private int currentPage = 1;
     private static final int PAGE_SIZE = 20;
+    private List<Review> filteredList = new ArrayList<>();
 
     private void updatePaginationUI() {
         android.widget.LinearLayout layoutPagination = findViewById(R.id.layout_pagination);
         if (layoutPagination == null) return;
         layoutPagination.removeAllViews();
 
-        int totalPages = (int) Math.ceil(fullReviewList.size() / (double) PAGE_SIZE);
+        // Build filtered list first
+        filteredList.clear();
+        if (selectedStarFilter == 0) {
+            filteredList.addAll(fullReviewList);
+        } else {
+            for (Review r : fullReviewList) {
+                if (r.getRating() == selectedStarFilter) filteredList.add(r);
+            }
+        }
+
+        int totalPages = (int) Math.ceil(filteredList.size() / (double) PAGE_SIZE);
         if (totalPages <= 1) { loadPageData(); return; }
 
         for (int i = 1; i <= totalPages; i++) {
@@ -134,8 +209,8 @@ public class ReviewActivity extends AppCompatActivity {
     private void loadPageData() {
         reviewList.clear();
         int start = (currentPage - 1) * PAGE_SIZE;
-        int end = Math.min(start + PAGE_SIZE, fullReviewList.size());
-        if (start < fullReviewList.size()) reviewList.addAll(fullReviewList.subList(start, end));
+        int end = Math.min(start + PAGE_SIZE, filteredList.size());
+        if (start < filteredList.size()) reviewList.addAll(filteredList.subList(start, end));
         if (adapter != null) adapter.notifyDataSetChanged();
     }
 
@@ -159,7 +234,7 @@ public class ReviewActivity extends AppCompatActivity {
                             fullReviewList.addAll(body.reviews);
                         }
                         currentPage = 1;
-                        updatePaginationUI();
+                        applyStarFilter();
 
                         if (tvAvgRating != null) {
                             if (fullReviewList.isEmpty()) {

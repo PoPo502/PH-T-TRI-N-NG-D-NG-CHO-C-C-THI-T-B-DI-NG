@@ -46,15 +46,53 @@ public class Recipe {
     @SerializedName("video_thumbnail_url")
     private String videoThumbnailUrl;
 
-    // ── Diet / Allergy boolean flags (từ backend) ─────────────────────────
-    @SerializedName("isVegetarian")  private boolean isVegetarian;
-    @SerializedName("isKeto")        private boolean isKeto;
-    @SerializedName("isLowCarb")     private boolean isLowCarb;
-    @SerializedName("isEatClean")    private boolean isEatClean;
-    @SerializedName("isGlutenFree")  private boolean isGlutenFree;
-    @SerializedName("isDairyFree")   private boolean isDairyFree;
-    @SerializedName("isSeafoodFree") private boolean isSeafoodFree;
-    @SerializedName("isPeanutFree")  private boolean isPeanutFree;
+    // ── Nạp trực tiếp Mảng DietTypes (Tags) từ BE ────────────────────────────────
+    @SerializedName("dietTypes")
+    private java.util.List<DietTypeInfo> dietTypes;
+
+    public static class DietTypeInfo {
+        @SerializedName("name")
+        public String name;
+        @SerializedName("id")
+        public int id;
+    }
+
+    public boolean hasTag(int tagId) {
+        if (dietTypes == null || dietTypes.isEmpty()) return false;
+        for (DietTypeInfo d : dietTypes) {
+            if (d.id == tagId) return true;
+        }
+        return false;
+    }
+
+    // Các ID tag cứng từ Backend Seed
+    // 1: Ăn chay, 2: Keto, 3: Low-carb, 4: Eat-clean, 5: Không Gluten, 6: Không Bơ Sữa, 7: Không Hải Sản, 8: Không Đậu Phộng
+    public boolean isVegetarian()  { return hasTag(1); }
+    public boolean isKeto()        { return hasTag(2); }
+    public boolean isLowCarb()     { return hasTag(3); }
+    public boolean isEatClean()    { return hasTag(4); }
+    public boolean isGlutenFree()  { return hasTag(5); }
+    public boolean isDairyFree()   { return hasTag(6); }
+    public boolean isSeafoodFree() { return hasTag(7); }
+    public boolean isPeanutFree()  { return hasTag(8); }
+
+    // ── Nạp trực tiếp Ingredients từ BE ────────────────────────────────
+    @SerializedName("ingredients")
+    private java.util.List<IngredientInfo> ingredients;
+
+    public static class IngredientInfo {
+        @SerializedName("name")
+        public String name;
+        @SerializedName("RecipeIngredient")
+        public RecipeIngredientInfo pivot; // Dữ liệu của bảng trung gian
+    }
+
+    public static class RecipeIngredientInfo {
+        @SerializedName("quantity")
+        public String quantity;
+        @SerializedName("unit")
+        public String unit;
+    }
 
     // ── No-arg constructor for Gson ───────────────────────────────────────
     public Recipe() {}
@@ -135,13 +173,6 @@ public class Recipe {
     public String getVideoThumbnailUrl() { return videoThumbnailUrl; }
     public void setVideoThumbnailUrl(String v) { this.videoThumbnailUrl = v; }
 
-    // Diet flags
-    public boolean isVegetarian()  { return isVegetarian; }
-    public boolean isKeto()        { return isKeto; }
-    public boolean isLowCarb()     { return isLowCarb; }
-    public boolean isEatClean()    { return isEatClean; }
-    public boolean isGlutenFree()  { return isGlutenFree; }
-    public boolean isDairyFree()   { return isDairyFree; }
-    public boolean isSeafoodFree() { return isSeafoodFree; }
-    public boolean isPeanutFree()  { return isPeanutFree; }
+    public java.util.List<IngredientInfo> getIngredients() { return ingredients; }
+
 }

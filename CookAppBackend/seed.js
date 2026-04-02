@@ -40,17 +40,22 @@ async function seedDatabase() {
         console.log('✅ Categories inserted.');
 
         // ────────────────────────────────────────────
-        // 2. DIET TYPES
+        // 2. DIET TYPES (TAGS)
         // ────────────────────────────────────────────
-        const [dietThuong, dietChay, dietKeto, dietLowCarb, dietGlutenFree] =
-            await DietType.bulkCreate([
-                { name: 'Thông thường' },
-                { name: 'Ăn chay' },
-                { name: 'Keto' },
-                { name: 'Low-carb' },
-                { name: 'Gluten-free' },
-            ]);
-        console.log('✅ Diet types inserted.');
+        const [
+            dietChay, dietKeto, dietLowCarb, dietEatClean,
+            dietKhongGluten, dietKhongBoSua, dietKhongHaiSan, dietKhongDauPhong
+        ] = await DietType.bulkCreate([
+            { name: 'Ăn chay' },
+            { name: 'Keto' },
+            { name: 'Low-carb' },
+            { name: 'Eat-clean' },
+            { name: 'Không Gluten' },
+            { name: 'Không Bơ Sữa' },
+            { name: 'Không Hải Sản' },
+            { name: 'Không Đậu Phộng' }
+        ]);
+        console.log('✅ Diet types (Tags) inserted.');
 
         // ────────────────────────────────────────────
         // 3. INGREDIENTS (30 nguyên liệu — đồng bộ với Android Room)
@@ -97,61 +102,61 @@ async function seedDatabase() {
         // ────────────────────────────────────────────
         // 4. RECIPES (12 công thức — đồng bộ với Android)
         // ────────────────────────────────────────────
-        const [r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12] = await Recipe.bulkCreate([
-            { title:'Gà xào sả ớt', description:'Món ăn đưa cơm thơm ngon đậm vị sả và ớt, phù hợp cả nhà.',
+        const [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12] = await Recipe.bulkCreate([
+            { id: 1, title:'Gà xào sả ớt', description:'Món ăn đưa cơm thơm ngon đậm vị gia đình.',
               image_url:'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?q=80&w=800&auto=format&fit=crop',
-              cook_time:30, difficulty:'Dễ', servings:4, calories:350, category_id:catGiaDinh.id, diet_type_id:dietThuong.id },
+              cook_time:30, difficulty:'Dễ', servings:4, calories:350, category_id:catGiaDinh.id, diet_type_id:1 },
 
-            { title:'Đậu phụ sốt cà chua', description:'Món chay thanh đạm, giàu protein, phù hợp chế độ ăn chay.',
+            { id: 2, title:'Đậu phụ sốt cà chua', description:'Món chay thanh đạm, dễ nấu, phù hợp ăn kiêng nhẹ.',
               image_url:'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=800&auto=format&fit=crop',
-              cook_time:20, difficulty:'Rất dễ', servings:2, calories:180, category_id:catChay.id, diet_type_id:dietChay.id },
+              cook_time:20, difficulty:'Rất dễ', servings:2, calories:180, category_id:catChay.id, diet_type_id:1 },
 
-            { title:'Bún bò Huế', description:'Đặc sản xứ Huế với nước dùng đậm đà, thịt bò mềm tan và vị cay đặc trưng.',
-              image_url:'https://images.unsplash.com/photo-1555126634-323283e090fa?q=80&w=800&auto=format&fit=crop',
-              cook_time:90, difficulty:'Trung bình', servings:4, calories:480, category_id:catDacSan.id, diet_type_id:dietThuong.id },
+            { id: 3, title:'Bún bò Huế', description:'Đặc sản miền Trung với nước dùng cay nồng thơm mùi ruốc sả.',
+              image_url:'https://images.unsplash.com/photo-1585032226651-759b368d7246?q=80&w=800&auto=format&fit=crop',
+              cook_time:90, difficulty:'Trung bình', servings:4, calories:480, category_id:catDacSan.id, diet_type_id:1 },
 
-            { title:'Phở Bò truyền thống', description:'Phở bò Hà Nội với nước dùng trong, ngọt tự nhiên từ xương bò hầm kỹ.',
+            { id: 4, title:'Phở Bò truyền thống', description:'Phở bò Hà Nội với nước dùng trong, ngọt tự nhiên từ xương bò hầm kỹ.',
               image_url:'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?q=80&w=800&auto=format&fit=crop',
-              cook_time:120, difficulty:'Khó', servings:4, calories:420, category_id:catDacSan.id, diet_type_id:dietThuong.id },
+              cook_time:120, difficulty:'Khó', servings:4, calories:420, category_id:catDacSan.id, diet_type_id:1 },
 
-            { title:'Bánh mì trứng ốp la', description:'Bữa sáng nhanh gọn 10 phút, đủ năng lượng cho cả ngày làm việc.',
+            { id: 5, title:'Bánh mì trứng ốp la', description:'Bữa sáng nhanh gọn 10 phút, đủ năng lượng cho cả ngày làm việc.',
               image_url:'https://images.unsplash.com/photo-1509722747041-616f39b57569?q=80&w=800&auto=format&fit=crop',
-              cook_time:10, difficulty:'Rất dễ', servings:1, calories:320, category_id:catNhanh.id, diet_type_id:dietThuong.id },
+              cook_time:10, difficulty:'Rất dễ', servings:1, calories:320, category_id:catNhanh.id, diet_type_id:1 },
 
-            { title:'Canh rau cải nấu thịt heo', description:'Canh thanh mát giải nhiệt, bổ dưỡng và dễ nấu cho bữa cơm gia đình.',
+            { id: 6, title:'Canh rau cải nấu thịt heo', description:'Canh thanh mát giải nhiệt, bổ dưỡng và dễ nấu cho bữa cơm gia đình.',
               image_url:'https://images.unsplash.com/photo-1548943487-a2e4142f5bf2?q=80&w=800&auto=format&fit=crop',
-              cook_time:20, difficulty:'Dễ', servings:3, calories:150, category_id:catGiaDinh.id, diet_type_id:dietThuong.id },
+              cook_time:20, difficulty:'Dễ', servings:3, calories:150, category_id:catGiaDinh.id, diet_type_id:1 },
 
-            { title:'Cơm rang dưa bò', description:'Cơm rang thơm ngon từ thịt bò và dưa cải muối, nhanh gọn cho bữa trưa.',
+            { id: 7, title:'Cơm rang dưa bò', description:'Cơm rang thơm ngon từ thịt bò và dưa cải muối, nhanh gọn cho bữa trưa.',
               image_url:'https://images.unsplash.com/photo-1512058564366-18510be0b201?q=80&w=800&auto=format&fit=crop',
-              cook_time:15, difficulty:'Dễ', servings:2, calories:400, category_id:catNhanh.id, diet_type_id:dietThuong.id },
+              cook_time:15, difficulty:'Dễ', servings:2, calories:400, category_id:catNhanh.id, diet_type_id:1 },
 
-            { title:'Tôm xào bông cải', description:'Tôm tươi xào với bông cải xanh giòn ngọt, ít dầu mỡ và giàu dinh dưỡng.',
+            { id: 8, title:'Tôm xào bông cải', description:'Tôm tươi xào với bông cải xanh giòn ngọt, ít dầu mỡ và giàu dinh dưỡng.',
               image_url:'https://images.unsplash.com/photo-1625943555419-56a2cb596640?q=80&w=800&auto=format&fit=crop',
-              cook_time:20, difficulty:'Dễ', servings:3, calories:220, category_id:catLanhManh.id, diet_type_id:dietThuong.id },
+              cook_time:20, difficulty:'Dễ', servings:3, calories:220, category_id:catLanhManh.id, diet_type_id:1 },
 
-            { title:'Súp bí đỏ kem', description:'Súp bí đỏ mịn mượt, béo nhẹ từ kem tươi, thích hợp mùa đông.',
+            { id: 9, title:'Súp bí đỏ kem', description:'Súp bí đỏ mịn mượt, béo nhẹ từ kem tươi, thích hợp mùa đông.',
               image_url:'https://images.unsplash.com/photo-1574484284002-952d92456975?q=80&w=800&auto=format&fit=crop',
-              cook_time:30, difficulty:'Dễ', servings:4, calories:160, category_id:catLanhManh.id, diet_type_id:dietThuong.id },
+              cook_time:30, difficulty:'Dễ', servings:4, calories:160, category_id:catLanhManh.id, diet_type_id:1 },
 
-            { title:'Gỏi cuốn tôm thịt', description:'Gỏi cuốn Việt Nam truyền thống với tôm, thịt, rau sống và tương hoisin.',
+            { id: 10, title:'Gỏi cuốn tôm thịt', description:'Gỏi cuốn Việt Nam truyền thống với tôm, thịt, rau sống và tương hoisin.',
               image_url:'https://images.unsplash.com/photo-1623184663110-891d4d3cc8cd?q=80&w=800&auto=format&fit=crop',
-              cook_time:40, difficulty:'Trung bình', servings:4, calories:180, category_id:catDacSan.id, diet_type_id:dietThuong.id },
+              cook_time:40, difficulty:'Trung bình', servings:4, calories:180, category_id:catDacSan.id, diet_type_id:1 },
 
-            { title:'Chả giò (Nem rán)', description:'Chả giò giòn rụm với nhân thịt và rau củ đậm đà, kèm nước chấm chua ngọt.',
+            { id: 11, title:'Chả giò (Nem rán)', description:'Chả giò giòn rụm với nhân thịt và rau củ đậm đà, kèm nước chấm chua ngọt.',
               image_url:'https://images.unsplash.com/photo-1596797038530-2c107229654b?q=80&w=800&auto=format&fit=crop',
-              cook_time:60, difficulty:'Trung bình', servings:6, calories:280, category_id:catDacSan.id, diet_type_id:dietThuong.id },
+              cook_time:60, difficulty:'Trung bình', servings:6, calories:280, category_id:catDacSan.id, diet_type_id:1 },
 
-            { title:'Bánh flan caramel', description:'Bánh flan mềm mịn như lụa, thơm béo với lớp caramel đắng nhẹ đẹp mắt.',
+            { id: 12, title:'Bánh flan caramel', description:'Bánh flan mềm mịn như lụa, thơm béo với lớp caramel đắng nhẹ đẹp mắt.',
               image_url:'https://images.unsplash.com/photo-1495147466023-ac5c588e2e94?q=80&w=800&auto=format&fit=crop',
-              cook_time:50, difficulty:'Trung bình', servings:6, calories:190, category_id:catTrangMieng.id, diet_type_id:dietThuong.id },
+              cook_time:50, difficulty:'Trung bình', servings:6, calories:190, category_id:catTrangMieng.id, diet_type_id:1 },
         ]);
         console.log('✅ Recipes inserted (12).');
 
         // ────────────────────────────────────────────
         // 4b. RECIPE-CATEGORY MAPPING (M-N: 1 món có thể thuộc nhiều danh mục)
         // ────────────────────────────────────────────
-        const { RecipeCategory } = require('./models');
+        const { RecipeCategory, RecipeDietType } = require('./models');
         await RecipeCategory.bulkCreate([
             // R1 – Gà xào sả ớt → Gia đình + Nhanh & dễ
             { recipe_id: r1.id, category_id: catGiaDinh.id },
@@ -203,6 +208,87 @@ async function seedDatabase() {
             { recipe_id: r12.id, category_id: catBanh.id },
         ]);
         console.log('✅ Recipe-category mappings inserted.');
+
+        // ────────────────────────────────────────────
+        // 4c. RECIPE-DIETTYPE MAPPING (M-N Tags)
+        // ────────────────────────────────────────────
+        await RecipeDietType.bulkCreate([
+            // r1: Gà xào sả ớt -> Keto, Low-carb, Không Gluten, Không Bơ Sữa, Không Hải Sản, Không Đậu Phộng
+            { recipe_id: r1.id, diet_type_id: dietKeto.id },
+            { recipe_id: r1.id, diet_type_id: dietLowCarb.id },
+            { recipe_id: r1.id, diet_type_id: dietKhongGluten.id },
+            { recipe_id: r1.id, diet_type_id: dietKhongBoSua.id },
+            { recipe_id: r1.id, diet_type_id: dietKhongHaiSan.id },
+            { recipe_id: r1.id, diet_type_id: dietKhongDauPhong.id },
+
+            // r2: Đậu phụ sốt cà chua -> Ăn chay, Eat-clean, Không Gluten, Không Bơ Sữa, Không Hải Sản, Không Đậu Phộng
+            { recipe_id: r2.id, diet_type_id: dietChay.id },
+            { recipe_id: r2.id, diet_type_id: dietEatClean.id },
+            { recipe_id: r2.id, diet_type_id: dietKhongGluten.id },
+            { recipe_id: r2.id, diet_type_id: dietKhongBoSua.id },
+            { recipe_id: r2.id, diet_type_id: dietKhongHaiSan.id },
+            { recipe_id: r2.id, diet_type_id: dietKhongDauPhong.id },
+
+            // r3: Bún bò Huế -> Không Gluten, Không Bơ Sữa, Không Đậu Phộng (Có mắm ruốc tôm -> ko tag Không hải sản)
+            { recipe_id: r3.id, diet_type_id: dietKhongGluten.id },
+            { recipe_id: r3.id, diet_type_id: dietKhongBoSua.id },
+            { recipe_id: r3.id, diet_type_id: dietKhongDauPhong.id },
+
+            // r4: Phở Bò truyền thống -> Không Gluten, Không Bơ Sữa, Không Hải Sản, Không Đậu Phộng
+            { recipe_id: r4.id, diet_type_id: dietKhongGluten.id },
+            { recipe_id: r4.id, diet_type_id: dietKhongBoSua.id },
+            { recipe_id: r4.id, diet_type_id: dietKhongHaiSan.id },
+            { recipe_id: r4.id, diet_type_id: dietKhongDauPhong.id },
+
+            // r5: Bánh mì trứng ốp la -> Không Hải sản, Không Đậu phộng (Có phết bơ/pate và bột mì -> Có bơ sữa, gluten)
+            { recipe_id: r5.id, diet_type_id: dietKhongHaiSan.id },
+            { recipe_id: r5.id, diet_type_id: dietKhongDauPhong.id },
+
+            // r6: Canh rau cải nấu thịt heo -> Eat-clean, Keto, Low-carb, Không Gluten, Không Bơ sữa, Không Hải Sản, Không Đậu phộng
+            { recipe_id: r6.id, diet_type_id: dietEatClean.id },
+            { recipe_id: r6.id, diet_type_id: dietKeto.id },
+            { recipe_id: r6.id, diet_type_id: dietLowCarb.id },
+            { recipe_id: r6.id, diet_type_id: dietKhongGluten.id },
+            { recipe_id: r6.id, diet_type_id: dietKhongBoSua.id },
+            { recipe_id: r6.id, diet_type_id: dietKhongHaiSan.id },
+            { recipe_id: r6.id, diet_type_id: dietKhongDauPhong.id },
+
+            // r7: Cơm rang dưa bò -> Không Gluten, Không Bơ Sữa, Không Hải Sản, Không Đậu Phộng
+            { recipe_id: r7.id, diet_type_id: dietKhongGluten.id },
+            { recipe_id: r7.id, diet_type_id: dietKhongBoSua.id },
+            { recipe_id: r7.id, diet_type_id: dietKhongHaiSan.id },
+            { recipe_id: r7.id, diet_type_id: dietKhongDauPhong.id },
+
+            // r8: Tôm xào bông cải -> Eat-clean, Keto, Low-carb, Không Gluten, Không Bơ sữa, Không Đậu phộng (Có hải sản tôm)
+            { recipe_id: r8.id, diet_type_id: dietEatClean.id },
+            { recipe_id: r8.id, diet_type_id: dietKeto.id },
+            { recipe_id: r8.id, diet_type_id: dietLowCarb.id },
+            { recipe_id: r8.id, diet_type_id: dietKhongGluten.id },
+            { recipe_id: r8.id, diet_type_id: dietKhongBoSua.id },
+            { recipe_id: r8.id, diet_type_id: dietKhongDauPhong.id },
+
+            // r9: Súp bí đỏ kem -> Ăn chay, Không Gluten, Không Hải Sản, Không Đậu Phộng (Sử dụng kem tươi topping ngậy -> Có bơ sữa)
+            { recipe_id: r9.id, diet_type_id: dietChay.id },
+            { recipe_id: r9.id, diet_type_id: dietKhongGluten.id },
+            { recipe_id: r9.id, diet_type_id: dietKhongHaiSan.id },
+            { recipe_id: r9.id, diet_type_id: dietKhongDauPhong.id },
+
+            // r10: Gỏi cuốn tôm thịt -> Eat-clean, Không Gluten, Không Bơ Sữa (Cuốn tôm, chấm sốt bơ đậu phộng -> có hải sản, có đậu phộng)
+            { recipe_id: r10.id, diet_type_id: dietEatClean.id },
+            { recipe_id: r10.id, diet_type_id: dietKhongGluten.id },
+            { recipe_id: r10.id, diet_type_id: dietKhongBoSua.id },
+
+            // r11: Chả giò (Nem rán) -> Không Bơ Sữa, Không Đậu Phộng (Có tôm cua, cuốn bánh tráng ko lúa mì -> Không Gluten? Để an toàn ko tag)
+            { recipe_id: r11.id, diet_type_id: dietKhongBoSua.id },
+            { recipe_id: r11.id, diet_type_id: dietKhongDauPhong.id },
+
+            // r12: Bánh flan caramel -> Ăn chay (lacto-ovo), Không Gluten, Không Hải Sản, Không Đậu Phộng (Dùng sữa tươi -> Có bơ sữa)
+            { recipe_id: r12.id, diet_type_id: dietChay.id },
+            { recipe_id: r12.id, diet_type_id: dietKhongGluten.id },
+            { recipe_id: r12.id, diet_type_id: dietKhongHaiSan.id },
+            { recipe_id: r12.id, diet_type_id: dietKhongDauPhong.id },
+        ]);
+        console.log('✅ Recipe-DietType (Tags) mapping inserted.');
 
         // ────────────────────────────────────────────
         // 5. RECIPE STEPS (65+ bước)

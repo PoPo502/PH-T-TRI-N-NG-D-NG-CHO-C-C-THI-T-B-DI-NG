@@ -5,7 +5,7 @@ const {
     Category, DietType, Recipe, RecipeStep, RecipeIngredient,
     Ingredient, NutritionFact, Review, Post, PostComment,
     Favorite, ShoppingList, ShoppingListItem, Notification, PostLike, User, RecipeCategory,
-    StoreProduct
+    StoreProduct, SavedPost
 } = require('../models');
 const { authenticateToken } = require('../middleware/auth');
 
@@ -15,7 +15,8 @@ const { authenticateToken } = require('../middleware/auth');
 const recipeIncludes = [
     { model: Category },                                        // primary category (backward compat)
     { model: Category, as: 'categories', through: { attributes: [] } },  // M-N categories array
-    { model: DietType },
+    { model: DietType, as: 'dietTypes', through: { attributes: [] } }, // M-N Tags (Diets/Exclusions)
+    { model: DietType, as: 'primaryDietType' }, // Backward compat (optional)
     { model: RecipeStep, as: 'steps', order: [['step_number', 'ASC']] },
     { model: NutritionFact, as: 'nutrition' },
     {
@@ -135,19 +136,22 @@ router.get('/recipes', async (req, res) => {
         if (req.query.filters) {
             const filters = req.query.filters.split(',').map(f => f.trim().toLowerCase());
             const filterMap = {
-                vegetarian:  'isVegetarian',
-                keto:        'isKeto',
-                lowcarb:     'isLowCarb',
-                eatclean:    'isEatClean',
-                glutenfree:  'isGlutenFree',
-                dairyfree:   'isDairyFree',
-                seafoodfree: 'isSeafoodFree',
-                peanutfree:  'isPeanutFree'
+                vegetarian:  2,
+                keto:        3,
+                lowcarb:     4,
+                glutenfree:  5
             };
+            const dietIds = [];
             filters.forEach(f => {
-                const col = filterMap[f];
-                if (col) where[col] = true;
+                if (filterMap[f]) dietIds.push(filterMap[f]);
             });
+            if (dietIds.length > 0) {
+                if (where.diet_type_id) {
+                    // if ?diet= was also provided, we can wrap in an array if needed, but let's just override or use Op.in
+                    dietIds.push(where.diet_type_id);
+                }
+                where.diet_type_id = { [Op.in]: dietIds };
+            }
         }
 
         // Lọc theo category M-N
@@ -190,9 +194,15 @@ router.get('/recipes/search', async (req, res) => {
 // GET /api/recipes/category/:categoryId
 router.get('/recipes/category/:categoryId', async (req, res) => {
     try {
+        let includeOverride = recipeIncludes.map(inc => {
+            if (inc.as === 'categories') {
+                return { ...inc, where: { id: req.params.categoryId }, required: true };
+            }
+            return inc;
+        });
+
         const recipes = await Recipe.findAll({
-            where: { category_id: req.params.categoryId },
-            include: recipeIncludes,
+            include: includeOverride,
             order: [['id', 'ASC']]
         });
         res.json(recipes);
@@ -352,14 +362,47 @@ router.get('/community/posts', async (req, res) => {
             order: [['created_at', 'DESC']]
         });
 
-        // Đính kèm is_liked_by_me cho từng post
+        // Đính kèm is_liked_by_me + is_saved_by_me cho từng post
         let likedSet = new Set();
+        let savedSet = new Set();
         if (currentUserId) {
             const myLikes = await PostLike.findAll({ where: { user_id: currentUserId } });
             myLikes.forEach(l => likedSet.add(l.post_id));
+            const mySaves = await SavedPost.findAll({ where: { user_id: currentUserId } });
+            mySaves.forEach(s => savedSet.add(s.post_id));
         }
 
-        res.json(posts.map(p => ({ ...p.toJSON(), is_liked_by_me: likedSet.has(p.id) })));
+        res.json(posts.map(p => ({ ...p.toJSON(), is_liked_by_me: likedSet.has(p.id), is_saved_by_me: savedSet.has(p.id) })));
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// GET /api/community/posts/saved  — lấy danh sách bài đã lưu (PHẢI đặt trước /:id)
+router.get('/community/posts/saved', authenticateToken, async (req, res) => {
+    try {
+        const savedPosts = await SavedPost.findAll({
+            where: { user_id: req.user.id },
+            include: [{
+                model: Post,
+                include: [{ model: PostComment, as: 'comments' }]
+            }],
+            order: [['created_at', 'DESC']]
+        });
+        const posts = savedPosts
+            .filter(sp => sp.Post)
+            .map(sp => ({ ...sp.Post.toJSON(), is_liked_by_me: false, is_saved_by_me: true }));
+        res.json(posts);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// GET /api/community/posts/mine  — Bài viết của user đang đăng nhập (PHẢI đặt trước /:id)
+router.get('/community/posts/mine', authenticateToken, async (req, res) => {
+    try {
+        const posts = await Post.findAll({
+            where: { user_id: req.user.id },
+            include: [{ model: PostComment, as: 'comments', order: [['created_at', 'ASC']] }],
+            order: [['created_at', 'DESC']]
+        });
+        res.json(posts);
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -381,11 +424,14 @@ router.get('/community/posts/:id', async (req, res) => {
         });
         if (!post) return res.status(404).json({ error: 'Post not found' });
         let is_liked_by_me = false;
+        let is_saved_by_me = false;
         if (currentUserId) {
             const like = await PostLike.findOne({ where: { user_id: currentUserId, post_id: post.id } });
             is_liked_by_me = !!like;
+            const save = await SavedPost.findOne({ where: { user_id: currentUserId, post_id: post.id } });
+            is_saved_by_me = !!save;
         }
-        res.json({ ...post.toJSON(), is_liked_by_me });
+        res.json({ ...post.toJSON(), is_liked_by_me, is_saved_by_me });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -451,6 +497,28 @@ router.post('/community/posts/:id/comments', authenticateToken, async (req, res)
         res.status(201).json(comment);
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
+// POST /api/community/posts/:id/save  — toggle save/unsave
+router.post('/community/posts/:id/save', authenticateToken, async (req, res) => {
+    try {
+        const post = await Post.findByPk(req.params.id);
+        if (!post) return res.status(404).json({ error: 'Post not found' });
+
+        const existing = await SavedPost.findOne({
+            where: { user_id: req.user.id, post_id: post.id }
+        });
+
+        if (existing) {
+            await existing.destroy();
+            res.json({ isSaved: false, message: 'Post unsaved' });
+        } else {
+            await SavedPost.create({ user_id: req.user.id, post_id: post.id });
+            res.json({ isSaved: true, message: 'Post saved' });
+        }
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+
 
 // ─────────────────────────────────────────────
 // USER SCOPED: FAVORITES
@@ -629,21 +697,7 @@ router.delete('/shopping-list/items/:id', authenticateToken, async (req, res) =>
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// ─────────────────────────────────────────────
-// COMMUNITY: MY POSTS
-// ─────────────────────────────────────────────
 
-// GET /api/community/posts/mine  — Bài viết của user đang đăng nhập
-router.get('/community/posts/mine', authenticateToken, async (req, res) => {
-    try {
-        const posts = await Post.findAll({
-            where: { user_id: req.user.id },
-            include: [{ model: PostComment, as: 'comments', order: [['created_at', 'ASC']] }],
-            order: [['created_at', 'DESC']]
-        });
-        res.json(posts);
-    } catch (e) { res.status(500).json({ error: e.message }); }
-});
 
 // ─────────────────────────────────────────────
 // PROFILE STATS

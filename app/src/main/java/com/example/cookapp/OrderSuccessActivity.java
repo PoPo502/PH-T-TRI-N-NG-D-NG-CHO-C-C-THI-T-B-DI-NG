@@ -26,15 +26,10 @@ public class OrderSuccessActivity extends AppCompatActivity {
         int    orderId       = getIntent().getIntExtra("order_id", 0);
         long   orderTotal    = getIntent().getLongExtra("order_total", 0);
         String paymentMethod = getIntent().getStringExtra("payment_method");
-        String customerName  = getIntent().getStringExtra("customer_name");
         String address       = getIntent().getStringExtra("address");
         String itemsSummary  = getIntent().getStringExtra("items_summary");
 
         if (paymentMethod == null) paymentMethod = "COD";
-
-        // Biểu tượng theo phương thức thanh toán
-        String paymentIcon = "COD".equals(paymentMethod) ? "💵" :
-                             "Chuyển khoản".equals(paymentMethod) ? "🏦" : "📱";
 
         // ── Bind UI ─────────────────────────────────────────────────────
         TextView tvOrderCode  = findViewById(R.id.tv_order_code);
@@ -51,7 +46,7 @@ public class OrderSuccessActivity extends AppCompatActivity {
             tvOrderTotal.setText(formatPrice(orderTotal));
 
         if (tvPayment != null)
-            tvPayment.setText(paymentIcon + "  " + paymentMethod);
+            tvPayment.setText(paymentMethod);
 
         if (tvAddress != null && address != null)
             tvAddress.setText(address);
@@ -60,7 +55,7 @@ public class OrderSuccessActivity extends AppCompatActivity {
             tvItems.setText(itemsSummary);
 
         if (tvEstTime != null)
-            tvEstTime.setText("⏱  Dự kiến giao trong 30–45 phút");
+            tvEstTime.setText("Dự kiến giao trong 30–45 phút");
 
         // ── Buttons ──────────────────────────────────────────────────────
         LinearLayout btnHome = findViewById(R.id.btn_home);
@@ -75,17 +70,10 @@ public class OrderSuccessActivity extends AppCompatActivity {
 
         LinearLayout btnTrackOrder = findViewById(R.id.btn_track_order);
         if (btnTrackOrder != null) {
-            btnTrackOrder.setOnClickListener(v ->
-                startActivity(new Intent(OrderSuccessActivity.this, MyOrdersActivity.class)));
-        }
-
-        LinearLayout btnContinueShopping = findViewById(R.id.btn_continue_shopping);
-        if (btnContinueShopping != null) {
-            btnContinueShopping.setOnClickListener(v -> {
-                Intent intent = new Intent(OrderSuccessActivity.this, ShopActivity.class);
-                intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            btnTrackOrder.setOnClickListener(v -> {
+                Intent intent = new Intent(OrderSuccessActivity.this, OrderDetailActivity.class);
+                intent.putExtra("order_id", orderId);
                 startActivity(intent);
-                finish();
             });
         }
     }

@@ -15,12 +15,19 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.example.cookapp.api.ApiService;
 import com.example.cookapp.api.Resource;
+import com.example.cookapp.api.RetrofitClient;
+import com.example.cookapp.api.dto.GenericResponse;
 import com.example.cookapp.api.dto.PostDto;
 import com.example.cookapp.repository.CommunityRepository;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import java.util.ArrayList;
 import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class CommunityActivity extends AppCompatActivity {
 
@@ -28,6 +35,7 @@ public class CommunityActivity extends AppCompatActivity {
     private RecyclerView recyclerView;
     private ProgressBar pbLoading;
     private TextView tvEmpty;
+    private ApiService apiService;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,6 +50,7 @@ public class CommunityActivity extends AppCompatActivity {
         });
 
         communityRepo = new CommunityRepository(this);
+        apiService = RetrofitClient.getClient(this).create(ApiService.class);
 
         ImageView ivBack = findViewById(R.id.iv_back);
         if (ivBack != null) ivBack.setOnClickListener(v -> finish());
@@ -103,8 +112,9 @@ public class CommunityActivity extends AppCompatActivity {
                         R.drawable.img_category4,
                         dto.likes,
                         dto.comments != null ? dto.comments.size() : 0,
-                        dto.is_liked_by_me,   // ← trạng thái tim từ server
-                        dto.image_url
+                        dto.is_liked_by_me,
+                        dto.image_url,
+                        dto.is_saved_by_me
                     ));
                 }
                 runOnUiThread(() -> {
@@ -129,6 +139,46 @@ public class CommunityActivity extends AppCompatActivity {
                             try {
                                 int pid = Integer.parseInt(post.getId());
                                 communityRepo.toggleLike(pid, res -> {});
+                            } catch (NumberFormatException ignored) {}
+                        }
+
+                        @Override
+                        public void onSaveClick(Post post) {
+                            if (!session.isLoggedIn()) {
+                                Toast.makeText(CommunityActivity.this, "Vui lòng đăng nhập để lưu bài viết!", Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            try {
+                                int pid = Integer.parseInt(post.getId());
+                                apiService.toggleSavePost(pid).enqueue(new Callback<GenericResponse>() {
+                                    @Override
+                                    public void onResponse(Call<GenericResponse> call, Response<GenericResponse> response) {
+                                        if (response.isSuccessful()) {
+                                            runOnUiThread(() -> Toast.makeText(CommunityActivity.this,
+                                                post.isSaved() ? "Đã lưu bài viết 📌" : "Đã bỏ lưu", Toast.LENGTH_SHORT).show());
+                                        } else {
+                                            runOnUiThread(() -> {
+                                                post.setSaved(!post.isSaved());
+                                                if (recyclerView != null && recyclerView.getAdapter() != null) {
+                                                    recyclerView.getAdapter().notifyDataSetChanged();
+                                                }
+                                                try {
+                                                    Toast.makeText(CommunityActivity.this, "Lỗi: " + response.errorBody().string(), Toast.LENGTH_SHORT).show();
+                                                } catch (Exception e) {}
+                                            });
+                                        }
+                                    }
+                                    @Override
+                                    public void onFailure(Call<GenericResponse> call, Throwable t) {
+                                        runOnUiThread(() -> {
+                                            post.setSaved(!post.isSaved());
+                                            if (recyclerView != null && recyclerView.getAdapter() != null) {
+                                                recyclerView.getAdapter().notifyDataSetChanged();
+                                            }
+                                            Toast.makeText(CommunityActivity.this, "Lỗi mạng: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                                        });
+                                    }
+                                });
                             } catch (NumberFormatException ignored) {}
                         }
                     });

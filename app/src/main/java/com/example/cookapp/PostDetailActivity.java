@@ -39,7 +39,9 @@ public class PostDetailActivity extends AppCompatActivity {
     private int likesCount   = 0;
     private int currentPostId = -1;
     private ImageView ivHeart;
+    private ImageView ivBookmark;
     private TextView tvLikes;
+    private boolean isSaved = false;
 
     private CommunityRepository communityRepo;
     private ApiService apiService;
@@ -63,6 +65,11 @@ public class PostDetailActivity extends AppCompatActivity {
 
         ImageView ivBack = findViewById(R.id.iv_back);
         if (ivBack != null) ivBack.setOnClickListener(v -> finish());
+
+        ivBookmark = findViewById(R.id.iv_bookmark);
+        if (ivBookmark != null) {
+            ivBookmark.setOnClickListener(v -> toggleSave());
+        }
 
         rvComments = findViewById(R.id.rv_comments);
         etComment  = findViewById(R.id.et_comment);
@@ -172,7 +179,12 @@ public class PostDetailActivity extends AppCompatActivity {
         if (tvTitle   != null) tvTitle.setText(post.title);
         if (tvContent != null) tvContent.setText(post.content);
         if (tvAuthor  != null) tvAuthor.setText(post.author != null ? post.author : "Tác giả");
-        if (tvTime    != null) tvTime.setText(post.created_at != null ? post.created_at : "");
+
+        // Format relative time
+        if (tvTime != null) {
+            String relTime = ReviewAdapter.formatRelativeTime(post.created_at);
+            tvTime.setText(relTime != null ? relTime : (post.created_at != null ? post.created_at : ""));
+        }
 
         if (ivPostImage != null && post.image_url != null && !post.image_url.isEmpty()) {
             Glide.with(this).load(post.image_url)
@@ -193,16 +205,22 @@ public class PostDetailActivity extends AppCompatActivity {
             }
         }
 
-        // Load comments từ post response
+        // Bookmark state
+        isSaved = post.is_saved_by_me;
+        updateBookmarkIcon();
+
+        // Load comments từ post response — xác định quyền sở hữu
+        int currentUserId = session.getUserId();
         if (post.comments != null && !post.comments.isEmpty()) {
             commentsList.clear();
             for (PostDto.CommentDto c : post.comments) {
+                boolean isOwn = (currentUserId != -1 && c.user_id == currentUserId);
                 commentsList.add(new Comment(
                     String.valueOf(c.id),
                     c.author != null ? c.author : "Người dùng",
                     c.created_at != null ? c.created_at : "",
                     c.content,
-                    false
+                    isOwn
                 ));
             }
             adapter.notifyDataSetChanged();
@@ -255,5 +273,55 @@ public class PostDetailActivity extends AppCompatActivity {
     private void updateCommentCount() {
         TextView tv = findViewById(R.id.tv_comment_count);
         if (tv != null) tv.setText(String.valueOf(commentsList.size()));
+    }
+
+    private void updateBookmarkIcon() {
+        if (ivBookmark == null) return;
+        if (isSaved) {
+            ivBookmark.setImageResource(R.drawable.ic_bookmark_filled);
+            ivBookmark.setColorFilter(Color.parseColor("#FF6B35"));
+        } else {
+            ivBookmark.setImageResource(R.drawable.ic_bookmark_outline);
+            ivBookmark.setColorFilter(Color.parseColor("#1A1A1A"));
+        }
+    }
+
+    private void toggleSave() {
+        if (!session.isLoggedIn()) {
+            Toast.makeText(this, "Vui lòng đăng nhập để lưu bài viết!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (currentPostId == -1) return;
+
+        // Optimistic update
+        isSaved = !isSaved;
+        updateBookmarkIcon();
+
+        apiService.toggleSavePost(currentPostId).enqueue(new Callback<GenericResponse>() {
+            @Override
+            public void onResponse(Call<GenericResponse> call, Response<GenericResponse> response) {
+                if (response.isSuccessful()) {
+                    runOnUiThread(() -> Toast.makeText(PostDetailActivity.this,
+                        isSaved ? "Đã lưu bài viết" : "Đã bỏ lưu", Toast.LENGTH_SHORT).show());
+                } else {
+                    // Revert
+                    isSaved = !isSaved;
+                    runOnUiThread(() -> {
+                        updateBookmarkIcon();
+                        try {
+                            Toast.makeText(PostDetailActivity.this, "Lỗi: " + response.errorBody().string(), Toast.LENGTH_SHORT).show();
+                        } catch (Exception e) {}
+                    });
+                }
+            }
+            @Override
+            public void onFailure(Call<GenericResponse> call, Throwable t) {
+                isSaved = !isSaved;
+                runOnUiThread(() -> {
+                    updateBookmarkIcon();
+                    Toast.makeText(PostDetailActivity.this, "Lỗi mạng: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                });
+            }
+        });
     }
 }

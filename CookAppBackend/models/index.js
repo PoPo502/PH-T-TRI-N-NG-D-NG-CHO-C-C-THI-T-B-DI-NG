@@ -7,6 +7,7 @@ const Recipe = require('./Recipe');
 const RecipeStep = require('./RecipeStep');
 const RecipeIngredient = require('./RecipeIngredient');
 const RecipeCategory = require('./RecipeCategory');
+const RecipeDietType = require('./RecipeDietType');
 const NutritionFact = require('./NutritionFact');
 const Review = require('./Review');
 const Post = require('./Post');
@@ -18,6 +19,7 @@ const ShoppingListItem = require('./ShoppingListItem');
 const Notification = require('./Notification');
 const PostLike = require('./PostLike');
 const StoreProduct = require('./StoreProduct');
+const SavedPost = require('./SavedPost');
 
 // Define Relationships
 
@@ -29,9 +31,13 @@ Category.belongsToMany(Recipe, { through: RecipeCategory, foreignKey: 'category_
 Category.hasMany(Recipe, { foreignKey: 'category_id', as: 'primaryRecipes' });
 Recipe.belongsTo(Category, { foreignKey: 'category_id' });
 
-// Recipe <-> DietType
-DietType.hasMany(Recipe, { foreignKey: 'diet_type_id' });
-Recipe.belongsTo(DietType, { foreignKey: 'diet_type_id' });
+// Recipe <-> DietType (M-N qua RecipeDietType)
+Recipe.belongsToMany(DietType, { through: RecipeDietType, foreignKey: 'recipe_id', as: 'dietTypes' });
+DietType.belongsToMany(Recipe, { through: RecipeDietType, foreignKey: 'diet_type_id' });
+
+// Backward compatibility cho cột diet_type_id cũ nếu có
+DietType.hasMany(Recipe, { foreignKey: 'diet_type_id', as: 'primaryRecipes' });
+Recipe.belongsTo(DietType, { foreignKey: 'diet_type_id', as: 'primaryDietType' });
 
 // Recipe <-> RecipeStep (1-N)
 Recipe.hasMany(RecipeStep, { foreignKey: 'recipe_id', as: 'steps' });
@@ -98,9 +104,18 @@ PostLike.belongsTo(User, { foreignKey: 'user_id' });
 Post.hasMany(PostLike, { foreignKey: 'post_id' });
 PostLike.belongsTo(Post, { foreignKey: 'post_id' });
 
+// User <-> SavedPost (1-N)
+User.hasMany(SavedPost, { foreignKey: 'user_id' });
+SavedPost.belongsTo(User, { foreignKey: 'user_id' });
+
+// Post <-> SavedPost (1-N)
+Post.hasMany(SavedPost, { foreignKey: 'post_id' });
+SavedPost.belongsTo(Post, { foreignKey: 'post_id' });
+
 module.exports = {
     sequelize,
     Category, DietType, Ingredient, Recipe, RecipeStep, RecipeIngredient,
-    RecipeCategory, NutritionFact, Review, Post, PostComment, User,
-    Favorite, ShoppingList, ShoppingListItem, Notification, PostLike, StoreProduct
+    RecipeCategory, RecipeDietType, NutritionFact, Review, Post, PostComment, User,
+    Favorite, ShoppingList, ShoppingListItem, Notification, PostLike, StoreProduct,
+    SavedPost
 };

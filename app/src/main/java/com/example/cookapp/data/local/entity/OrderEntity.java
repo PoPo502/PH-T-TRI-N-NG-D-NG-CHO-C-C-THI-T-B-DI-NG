@@ -15,8 +15,10 @@ public class OrderEntity {
     public long totalPrice;       // tổng tiền (đơn vị: đồng)
     public long shippingFee;      // phí giao hàng
     public String itemsSummary;   // Tên các món VD: "Thịt lợn x2, Thịt bò x1"
-    public String status;         // "Đang giao hàng" | "Đã giao"
+    public String status;         // "Chờ xác nhận" | "Đang xử lý" | "Đang giao hàng" | "Đã giao" | "Đã hủy"
     public long createdAt;        // Timestamp
-    public String paymentMethod;  // "COD" | "Chuyển khoản" | "VNPay"
+    public String paymentMethod;  // "COD" | "Chuyển khoản"
     public String note;           // Ghi chú đơn hàng (tuỳ chọn)
+    public String cancelReason;   // Lý do hủy đơn (nullable)
+    public long cancelledAt;      // Thời gian hủy đơn (0 = chưa hủy)
 }
