@@ -18,15 +18,23 @@ public class RecipeAdapter extends RecyclerView.Adapter<RecipeAdapter.RecipeView
 
     private List<Recipe> recipes;
     private OnRecipeClickListener listener;
+    private boolean isCompact;
 
     public RecipeAdapter(List<Recipe> recipes, OnRecipeClickListener listener) {
         this.recipes = recipes;
         this.listener = listener;
+        this.isCompact = false;
+    }
+
+    public RecipeAdapter(List<Recipe> recipes, OnRecipeClickListener listener, boolean isCompact) {
+        this.recipes = recipes;
+        this.listener = listener;
+        this.isCompact = isCompact;
     }
 
     public static class RecipeViewHolder extends RecyclerView.ViewHolder {
         ImageView ivRecipe;
-        TextView tvTitle, tvCalories, tvTime, tvCategory, tvDifficulty;
+        TextView tvTitle, tvCalories, tvTime, tvCategory, tvDifficulty, tvMatchPercentage;
 
         public RecipeViewHolder(View view) {
             super(view);
@@ -36,6 +44,7 @@ public class RecipeAdapter extends RecyclerView.Adapter<RecipeAdapter.RecipeView
             tvTime       = view.findViewById(R.id.tv_recipe_time);
             tvCategory   = view.findViewById(R.id.tv_category);
             tvDifficulty = view.findViewById(R.id.tv_difficulty);
+            tvMatchPercentage = view.findViewById(R.id.tv_match_percentage);
         }
     }
 
@@ -48,6 +57,18 @@ public class RecipeAdapter extends RecyclerView.Adapter<RecipeAdapter.RecipeView
     @Override
     public RecipeViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_recipe, parent, false);
+        
+        if (isCompact) {
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (params != null) {
+                params.width = (int) (parent.getContext().getResources().getDisplayMetrics().widthPixels * 0.75);
+                view.setLayoutParams(params);
+            }
+            if (params instanceof ViewGroup.MarginLayoutParams) {
+                ((ViewGroup.MarginLayoutParams) params).setMarginEnd(32);
+            }
+        }
+        
         return new RecipeViewHolder(view);
     }
 
@@ -55,6 +76,22 @@ public class RecipeAdapter extends RecyclerView.Adapter<RecipeAdapter.RecipeView
     public void onBindViewHolder(@NonNull RecipeViewHolder holder, int position) {
         Recipe recipe = recipes.get(position);
         holder.tvTitle.setText(recipe.getTitle());
+
+        // Hiển thị % phù hợp (AI-2)
+        if (holder.tvMatchPercentage != null) {
+            Integer matchPct = recipe.getMatchPercentage();
+            if (matchPct != null) {
+                holder.tvMatchPercentage.setVisibility(View.VISIBLE);
+                holder.tvMatchPercentage.setText("✨ Có sẵn " + matchPct + "% nguyên liệu");
+                
+                // Đổi màu tuỳ theo %
+                if (matchPct >= 80) holder.tvMatchPercentage.setTextColor(android.graphics.Color.parseColor("#388E3C")); // Xanh lá đậm
+                else if (matchPct >= 40) holder.tvMatchPercentage.setTextColor(android.graphics.Color.parseColor("#F57C00")); // Cam
+                else holder.tvMatchPercentage.setTextColor(android.graphics.Color.parseColor("#D32F2F")); // Đỏ (ít trùng khớp)
+            } else {
+                holder.tvMatchPercentage.setVisibility(View.GONE);
+            }
+        }
 
         // Calories — hiển thị số + kcal
         String cal = recipe.getCalories();

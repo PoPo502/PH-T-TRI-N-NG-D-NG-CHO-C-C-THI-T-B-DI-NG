@@ -53,6 +53,18 @@
                 android:maxLines="2"
                 android:ellipsize="end" />
 
+            <!-- AI Match Percentage (ẩn mặc định, chỉ hiện cho Smart Fridge) -->
+            <TextView
+                android:id="@+id/tv_match_percentage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="✨ Phù hợp 80%"
+                android:textColor="#388E3C"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:layout_marginTop="4dp"
+                android:visibility="gone" />
+
             <!-- Danh mục + Độ khó (hàng 2) -->
             <LinearLayout
                 android:layout_width="match_parent"

@@ -31,6 +31,9 @@ import retrofit2.http.POST;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
 
+import okhttp3.RequestBody;
+import okhttp3.ResponseBody;
+
 public interface ApiService {
 
     // --- AUTH ---
@@ -74,6 +77,12 @@ public interface ApiService {
 
     @GET("api/recipes/{id}/nutrition")
     Call<com.example.cookapp.api.dto.NutritionDto> getRecipeNutrition(@Path("id") int recipeId);
+
+    @GET("api/recipes/recommendations")
+    Call<List<Recipe>> getRecommendations();
+
+    @POST("api/recipes/smart-fridge")
+    Call<List<Recipe>> getSmartFridgeRecommendations(@Body com.example.cookapp.api.SmartFridgeRequest request);
 
     // --- REVIEWS ---
     @GET("api/recipes/{id}/reviews")
@@ -151,4 +160,8 @@ public interface ApiService {
     /** Kiểm tra nhiều nguyên liệu → Map có sẵn không */
     @POST("api/store-products/check-ingredients")
     Call<Map<String, List<StoreProductDto>>> checkIngredients(@Body CheckIngredientsRequest request);
+
+    // --- AI CHATBOT ---
+    @POST("api/chat")
+    Call<ResponseBody> sendChatMessage(@Body RequestBody body);
 }

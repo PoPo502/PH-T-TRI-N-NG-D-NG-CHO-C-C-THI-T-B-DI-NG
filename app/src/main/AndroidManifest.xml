@@ -101,6 +101,12 @@
         <activity
             android:name=".SavedPostsActivity"
             android:exported="false" />
+        <activity
+            android:name=".SmartFridgeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ChatActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

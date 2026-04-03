@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { Op } = require('sequelize');
+const { Op, Sequelize } = require('sequelize');
 const {
     Category, DietType, Recipe, RecipeStep, RecipeIngredient,
     Ingredient, NutritionFact, Review, Post, PostComment,
@@ -8,6 +8,7 @@ const {
     StoreProduct, SavedPost
 } = require('../models');
 const { authenticateToken } = require('../middleware/auth');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 // ─────────────────────────────────────────────
 // HELPERS
@@ -188,6 +189,120 @@ router.get('/recipes/search', async (req, res) => {
             order: [['id', 'ASC']]
         });
         res.json(recipes);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// GET /api/recipes/recommendations  — AI-1: Gợi ý công thức thông minh (Yêu cầu đăng nhập)
+router.get('/recipes/recommendations', authenticateToken, async (req, res) => {
+    try {
+        // 1. Phân tích favorites của user
+        const favorites = await Favorite.findAll({
+            where: { user_id: req.user.id },
+            include: [{ model: Recipe }]
+        });
+
+        const favoritedRecipeIds = favorites.map(f => f.recipe_id);
+        let recommendedRecipes = [];
+
+        if (favoritedRecipeIds.length > 0) {
+            // 2. Tìm danh mục món ăn (category_id) mà user hay thích nhất
+            const categoryCounts = {};
+            const dietCounts = {};
+            
+            favorites.forEach(f => {
+                const r = f.Recipe;
+                if (r) {
+                    if (r.category_id) categoryCounts[r.category_id] = (categoryCounts[r.category_id] || 0) + 1;
+                    if (r.diet_type_id) dietCounts[r.diet_type_id] = (dietCounts[r.diet_type_id] || 0) + 1;
+                }
+            });
+
+            const topCategories = Object.keys(categoryCounts).sort((a, b) => categoryCounts[b] - categoryCounts[a]).slice(0, 2);
+            
+            // 3. Gợi ý các món cùng category nhưng user chưa thả tim
+            if (topCategories.length > 0) {
+                recommendedRecipes = await Recipe.findAll({
+                    where: {
+                        category_id: { [Op.in]: topCategories },
+                        id: { [Op.notIn]: favoritedRecipeIds }
+                    },
+                    include: recipeIncludes,
+                    limit: 8,
+                    order: Sequelize.literal('RANDOM()') // Lấy ngẫu nhiên để UI luôn mới
+                });
+            }
+        }
+
+        // 4. Fallback: Nếu không khai thác được từ favorites, hiển thị ngẫu nhiên các món chưa thích
+        if (recommendedRecipes.length < 5) {
+            const excludeIds = [...favoritedRecipeIds, ...recommendedRecipes.map(r => r.id)];
+            const fallbackRecipes = await Recipe.findAll({
+                where: {
+                    id: { [Op.notIn]: excludeIds }
+                },
+                include: recipeIncludes,
+                limit: 10 - recommendedRecipes.length,
+                order: Sequelize.literal('RANDOM()')
+            });
+            recommendedRecipes = [...recommendedRecipes, ...fallbackRecipes];
+        }
+
+        res.json(recommendedRecipes);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// POST /api/recipes/smart-fridge  — AI-2: Gợi ý theo nguyên liệu (Smart Fridge)
+router.post('/recipes/smart-fridge', async (req, res) => {
+    try {
+        const { ingredients } = req.body;
+        if (!ingredients || !Array.isArray(ingredients) || ingredients.length === 0) {
+            return res.status(400).json({ error: "Missing ingredients array" });
+        }
+
+        const userIngs = ingredients.map(i => i.toLowerCase().trim()).filter(i => i);
+
+        const allRecipes = await Recipe.findAll({
+            include: recipeIncludes
+        });
+
+        const scoredRecipes = [];
+
+        for (let recipe of allRecipes) {
+            let matchCount = 0;
+            const recipeIngs = recipe.ingredients || [];
+            
+            recipeIngs.forEach(ri => {
+                if (!ri.name) return;
+                const dbName = ri.name.toLowerCase();
+                for (let input of userIngs) {
+                    if (dbName.includes(input)) {
+                        matchCount++;
+                        break;
+                    }
+                }
+            });
+
+            if (matchCount > 0) {
+                const totalRecipeIngs = recipeIngs.length > 0 ? recipeIngs.length : 1;
+                const matchPercentage = Math.round((matchCount / totalRecipeIngs) * 100);
+                
+                const plainRecipe = recipe.get({ plain: true });
+                plainRecipe.matchPercentage = matchPercentage; // Custom field Android sẽ nhận vào @SerializedName("matchPercentage")
+                plainRecipe.matchCount = matchCount;
+
+                scoredRecipes.push(plainRecipe);
+            }
+        }
+
+        // Sort descending by percentage
+        scoredRecipes.sort((a, b) => {
+            if (b.matchPercentage !== a.matchPercentage) {
+                return b.matchPercentage - a.matchPercentage;
+            }
+            return b.matchCount - a.matchCount;
+        });
+
+        res.json(scoredRecipes.slice(0, 50));
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -711,6 +826,80 @@ router.get('/profile/stats', authenticateToken, async (req, res) => {
     } catch (e) {
         res.status(500).json({ error: e.message });
     }
+});
+
+// ─────────────────────────────────────────────
+// AI CHATBOT (Groq + Gemini Fallback) — Tích hợp AI-1, AI-2, AI-3
+// ─────────────────────────────────────────────
+const GEMINI_API_KEY = 'AIzaSyDYWAsGEt8fIjR3SJAKj9gW-4uiNETkTXw';
+const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+
+const Groq = require('groq-sdk');
+const GROQ_API_KEY = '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';
+const groq = new Groq({ apiKey: GROQ_API_KEY });
+
+async function buildSystemPrompt(userId) {
+    const allRecipes = await Recipe.findAll({
+        include: [
+            { model: Category },
+            { model: Ingredient, as: 'ingredients', through: { attributes: ['quantity', 'unit'] } },
+            { model: NutritionFact, as: 'nutrition' }
+        ]
+    });
+    const recipeContext = allRecipes.map(r => {
+        const plain = r.get({ plain: true });
+        const ings = (plain.ingredients || []).map(i => `${i.name} (${i.RecipeIngredient?.quantity || ''} ${i.RecipeIngredient?.unit || ''})`).join(', ');
+        const nutri = plain.nutrition ? `Calo: ${plain.nutrition.calories || '?'}, Protein: ${plain.nutrition.protein || '?'}g, Fat: ${plain.nutrition.fat || '?'}g, Carb: ${plain.nutrition.carbs || '?'}g` : '';
+        return `- ${plain.title} (${plain.difficulty || '?'}, ${plain.cook_time || '?'} phut): [${ings}]. ${nutri}`;
+    }).join('\n');
+    let favContext = '';
+    try {
+        const favs = await Favorite.findAll({ where: { user_id: userId }, include: [{ model: Recipe }] });
+        if (favs.length > 0) favContext = '\nMon yeu thich: ' + favs.map(f => f.Recipe?.title).filter(Boolean).join(', ');
+    } catch(e) {}
+    return `Ban la "Chef AI" — tro ly dau bep thong minh trong ung dung CookApp. Ban noi tieng Viet, than thien, vui ve, dung emoji.
+Ban co 3 kha nang: 1) Goi y mon an theo so thich 2) Tim mon tu nguyen lieu co san 3) Phan tich dinh duong.
+Danh sach cong thuc:\n${recipeContext}${favContext}
+Quy tac: Tra loi tieng Viet, ngan gon, dung bullet points. Uu tien mon CO TRONG danh sach.`;
+}
+
+async function chatWithGroq(systemPrompt, message, history) {
+    const msgs = [{ role: 'system', content: systemPrompt }];
+    (history || []).forEach(h => msgs.push({ role: h.role === 'user' ? 'user' : 'assistant', content: h.content }));
+    msgs.push({ role: 'user', content: message });
+    const c = await groq.chat.completions.create({ messages: msgs, model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 1024 });
+    return c.choices[0]?.message?.content || 'Xin loi, toi khong hieu.';
+}
+
+async function chatWithGemini(systemPrompt, message, history) {
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+    const h = (history || []).map(x => ({ role: x.role === 'user' ? 'user' : 'model', parts: [{ text: x.content }] }));
+    const chat = model.startChat({ history: [
+        { role: 'user', parts: [{ text: systemPrompt }] },
+        { role: 'model', parts: [{ text: 'Vang, toi la Chef AI! 🍳' }] }, ...h
+    ]});
+    const result = await chat.sendMessage(message);
+    return result.response.text();
+}
+
+router.post('/chat', authenticateToken, async (req, res) => {
+    try {
+        const { message, history } = req.body;
+        if (!message) return res.status(400).json({ error: 'Missing message' });
+        const systemPrompt = await buildSystemPrompt(req.user.id);
+        let reply = '';
+        // Try Groq first
+        try {
+            if (GROQ_API_KEY !== 'GROQ_KEY_PLACEHOLDER') {
+                reply = await chatWithGroq(systemPrompt, message, history);
+            } else { throw new Error('No Groq key'); }
+        } catch (groqErr) {
+            console.log('Groq failed:', groqErr.message, '-> trying Gemini');
+            try { reply = await chatWithGemini(systemPrompt, message, history); }
+            catch (geminiErr) { return res.status(500).json({ error: 'AI dang ban, vui long thu lai!' }); }
+        }
+        res.json({ reply });
+    } catch (e) { res.status(500).json({ error: 'Loi AI: ' + e.message }); }
 });
 
 // ─────────────────────────────────────────────

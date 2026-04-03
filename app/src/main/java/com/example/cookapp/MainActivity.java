@@ -22,6 +22,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 
+import android.view.View;
+import android.widget.Toast;
+import com.example.cookapp.api.RetrofitClient;
+import com.example.cookapp.api.ApiService;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
 public class MainActivity extends AppCompatActivity {
 
     @Override
@@ -98,6 +106,49 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout btnQuickList = findViewById(R.id.btn_quick_list);
         if (btnQuickList != null) btnQuickList.setOnClickListener(v ->
                 startActivity(new Intent(this, ShoppingListActivity.class)));
+
+        // ── AI-1: Smart Recommendations (Hidden if not logged in) ─────────────────────────
+        LinearLayout layoutRecommendations = findViewById(R.id.layout_recommendations);
+        RecyclerView rvRecommendations = findViewById(R.id.rv_recommendations);
+        
+        if (layoutRecommendations != null && rvRecommendations != null) {
+            rvRecommendations.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+            
+            SessionManager sessionManager = new SessionManager(this);
+            if (sessionManager.isLoggedIn()) {
+                ApiService api = RetrofitClient.getClient(this).create(ApiService.class);
+                api.getRecommendations().enqueue(new Callback<List<Recipe>>() {
+                    @Override
+                    public void onResponse(Call<List<Recipe>> call, Response<List<Recipe>> response) {
+                        if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                            layoutRecommendations.setVisibility(View.VISIBLE);
+                            RecipeAdapter adapter = new RecipeAdapter(response.body(), r -> {
+                                Intent intent = new Intent(MainActivity.this, RecipeDetailActivity.class);
+                                intent.putExtra("recipe_id", r.getId());
+                                startActivity(intent);
+                            }, true); // use compact small layout mode
+                            rvRecommendations.setAdapter(adapter);
+                        } else {
+                            layoutRecommendations.setVisibility(View.GONE);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<List<Recipe>> call, Throwable t) {
+                        layoutRecommendations.setVisibility(View.GONE);
+                    }
+                });
+            } else {
+                layoutRecommendations.setVisibility(View.GONE);
+            }
+        }
+
+        // ── AI Chatbot FAB ───────────────────────────────────────────
+        View fabSmartFridge = findViewById(R.id.fab_smart_fridge);
+        if (fabSmartFridge != null) {
+            fabSmartFridge.setOnClickListener(v -> 
+                startActivity(new Intent(this, ChatActivity.class)));
+        }
 
         // ── Search bar ────────────────────────────────────────────────────
         TextView etSearch = findViewById(R.id.et_search);

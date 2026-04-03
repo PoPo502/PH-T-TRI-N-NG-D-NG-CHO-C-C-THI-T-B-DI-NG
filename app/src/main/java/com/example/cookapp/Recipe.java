@@ -46,6 +46,9 @@ public class Recipe {
     @SerializedName("video_thumbnail_url")
     private String videoThumbnailUrl;
 
+    @SerializedName("matchPercentage")
+    private Integer matchPercentage; // Dữ liệu AI-2 (tùy chọn)
+
     // ── Nạp trực tiếp Mảng DietTypes (Tags) từ BE ────────────────────────────────
     @SerializedName("dietTypes")
     private java.util.List<DietTypeInfo> dietTypes;
@@ -174,5 +177,8 @@ public class Recipe {
     public void setVideoThumbnailUrl(String v) { this.videoThumbnailUrl = v; }
 
     public java.util.List<IngredientInfo> getIngredients() { return ingredients; }
+
+    public Integer getMatchPercentage() { return matchPercentage; }
+    public void setMatchPercentage(Integer matchPercentage) { this.matchPercentage = matchPercentage; }
 
 }
