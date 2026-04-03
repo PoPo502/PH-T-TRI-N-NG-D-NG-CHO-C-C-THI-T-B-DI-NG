@@ -71,14 +71,14 @@ public class DatabaseInitializer {
             db.userDao().insertUser(u2);
             // 1. CATEGORIES
             // ================================================================
-            insertCat(db, 1, "Gia đình",    "local:cat_gia_dinh");
-            insertCat(db, 2, "Lành mạnh",   "local:cat_lanh_manh");
-            insertCat(db, 3, "Tráng miệng", "local:cat_trang_mieng");
-            insertCat(db, 4, "Bánh",        "local:cat_banh");
-            insertCat(db, 5, "Nhanh & dễ",  "local:cat_nhanh_de");
-            insertCat(db, 6, "Đặc sản",     "local:cat_dac_san");
-            insertCat(db, 7, "Chay",        "local:cat_chay");
-            insertCat(db, 8, "Món nướng",   "local:cat_mon_nuong");
+            insertCat(db, 1, "Gia đình",    SERVER_BASE + "/images/categories/gia_dinh.jpg");
+            insertCat(db, 2, "Lành mạnh",   SERVER_BASE + "/images/categories/lanh_manh.jpg");
+            insertCat(db, 3, "Tráng miệng", SERVER_BASE + "/images/categories/trangmieng.jpg");
+            insertCat(db, 4, "Bánh",        SERVER_BASE + "/images/categories/banh.jpg");
+            insertCat(db, 5, "Nhanh & dễ",  SERVER_BASE + "/images/categories/nhanh_va_de.jpg");
+            insertCat(db, 6, "Đặc sản",     SERVER_BASE + "/images/categories/dac_san_vung_mien.jpg");
+            insertCat(db, 7, "Chay",        SERVER_BASE + "/images/categories/chay.jpg");
+            insertCat(db, 8, "Món nướng",   SERVER_BASE + "/images/categories/nuong.jpg");
 
 
             // ================================================================
@@ -800,47 +800,73 @@ public class DatabaseInitializer {
         db.recipeDao().insertIngredient(e);
     }
 
-    // Map video YouTube THẬT cho từng recipe id (đã xác nhận từ YouTube)
+    // Map video cho từng recipe id
+    // Recipes 1-12: Video MP4 local (served by backend Express static)
+    // Recipes 13-30: YouTube (đã xác nhận tồn tại)
+    private static final String SERVER_BASE = "http://10.0.2.2:3000";
     private static final String[][] VIDEO_DATA = {
-        // {id, youtubeId}  — Tất cả IDs đã được xác nhận tồn tại trên YouTube
-        {"1",  "gUyUHPTDaTA"}, // Gà xào sả ớt
-        {"2",  "_vgu4HRebVY"}, // Đậu phụ sốt cà chua
-        {"3",  "A_o2qfaTgKs"}, // Bún bò Huế
-        {"4",  "KXtWisCj0b0"}, // Phở Bò truyền thống
-        {"5",  "UcXt7eSGIW8"}, // Bánh mì trứng ốp la
-        {"6",  "_u_v0T3D0yM"}, // Canh rau cải nấu thịt heo
-        {"7",  "nUoC_lMODbA"}, // Cơm rang dưa bò
-        {"8",  "8tPIEdBcdX0"}, // Tôm xào bông cải
-        {"9",  "OI7kWfJINY4"}, // Súp bí đỏ kem
-        {"10", "LJ_3BeqH63w"}, // Gỏi cuốn tôm thịt
-        {"11", "nijoz7gpVRM"}, // Chả giò (Nem rán)
-        {"12", "7BH3AOCe_EA"}, // Bánh flan caramel
-        {"13", "xFzQdCIrgko"}, // Gà kho gừng
-        {"14", "xySE3CCA1Kk"}, // Cà ri gà nước cốt dừa
-        {"15", "dKtHsNNp9yk"}, // Mì Ý Bolognese
-        {"16", "G20xUkA07zg"}, // Salad cá hồi áp chảo
-        {"17", "oy51LjghjF0"}, // Bánh xèo miền Tây
-        {"18", "LmAx9IOQRDc"}, // Lẩu Thái chua cay
-        {"19", "sq5jderguuo"}, // Vịt nấu chao
-        {"20", "teYZKrGxAYA"}, // Cháo gà đậu xanh
-        {"21", "ybvj2BSnxkc"}, // Xôi lá dứa cốt dừa
-        {"22", "OcdDAlRHcd4"}, // Chè bưởi sầu riêng
-        {"23", "ivNC2-mRmPc"}, // Cơm chiên Dương Châu
-        {"24", "OrhdeqVWI_4"}, // Thịt heo kho trứng cút
-        {"25", "vOCncSXJOKE"}, // Sườn heo nướng mật ong
-        {"26", "_l0_IGFr6LY"}, // Rau câu cốt dừa
-        {"27", "WufzNnUgbEQ"}, // Sinh tố bơ truyền thống
-        {"28", "KJhVBjqmLGQ"}, // Trà sữa trân châu đường đen
-        {"29", "MRq6KIG-XQM"}, // Bò lúc lắc chảo gang
-        {"30", "dS33kdUZQsM"}, // Miến măng gà rừng
+        // {id, videoUrl}
+        // ── 12 món có video MP4 local ──
+        {"1",  SERVER_BASE + "/videos/ga_xao_xa_ot.mp4"},           // Gà xào sả ớt
+        {"2",  SERVER_BASE + "/videos/dau_phu_sot_ca_chua.mp4"},     // Đậu phụ sốt cà chua
+        {"3",  SERVER_BASE + "/videos/bun_bo_hue.mp4"},              // Bún bò Huế
+        {"4",  SERVER_BASE + "/videos/pho_bo_truyen_thong.mp4"},     // Phở Bò truyền thống
+        {"5",  SERVER_BASE + "/videos/banh_mi_trung_op_la.mp4"},     // Bánh mì trứng ốp la
+        {"6",  SERVER_BASE + "/videos/canh_rau_nau_thit_heo.mp4"},   // Canh rau cải nấu thịt heo
+        {"7",  SERVER_BASE + "/videos/com_rang_dua_bo.mp4"},         // Cơm rang dưa bò
+        {"8",  SERVER_BASE + "/videos/tom_xao_bong_cai.mp4"},        // Tôm xào bông cải
+        {"9",  SERVER_BASE + "/videos/sup_bi_do_kem.mp4"},           // Súp bí đỏ kem
+        {"10", SERVER_BASE + "/videos/goi_cuon_tom_thit.mp4"},       // Gỏi cuốn tôm thịt
+        {"11", SERVER_BASE + "/videos/cha_gio.mp4"},                 // Chả giò (Nem rán)
+        {"12", SERVER_BASE + "/videos/banh_flan.mp4"},               // Bánh flan caramel
+        // ── Recipes 13-30: YouTube ──
+        {"13", "https://www.youtube.com/watch?v=xFzQdCIrgko"},       // Gà kho gừng
+        {"14", "https://www.youtube.com/watch?v=xySE3CCA1Kk"},       // Cà ri gà nước cốt dừa
+        {"15", "https://www.youtube.com/watch?v=dKtHsNNp9yk"},       // Mì Ý Bolognese
+        {"16", "https://www.youtube.com/watch?v=G20xUkA07zg"},       // Salad cá hồi áp chảo
+        {"17", "https://www.youtube.com/watch?v=oy51LjghjF0"},       // Bánh xèo miền Tây
+        {"18", "https://www.youtube.com/watch?v=LmAx9IOQRDc"},       // Lẩu Thái chua cay
+        {"19", "https://www.youtube.com/watch?v=sq5jderguuo"},       // Vịt nấu chao
+        {"20", "https://www.youtube.com/watch?v=teYZKrGxAYA"},       // Cháo gà đậu xanh
+        {"21", "https://www.youtube.com/watch?v=ybvj2BSnxkc"},       // Xôi lá dứa cốt dừa
+        {"22", "https://www.youtube.com/watch?v=OcdDAlRHcd4"},       // Chè bưởi sầu riêng
+        {"23", "https://www.youtube.com/watch?v=ivNC2-mRmPc"},       // Cơm chiên Dương Châu
+        {"24", "https://www.youtube.com/watch?v=OrhdeqVWI_4"},       // Thịt heo kho trứng cút
+        {"25", "https://www.youtube.com/watch?v=vOCncSXJOKE"},       // Sườn heo nướng mật ong
+        {"26", "https://www.youtube.com/watch?v=_l0_IGFr6LY"},       // Rau câu cốt dừa
+        {"27", "https://www.youtube.com/watch?v=WufzNnUgbEQ"},       // Sinh tố bơ truyền thống
+        {"28", "https://www.youtube.com/watch?v=KJhVBjqmLGQ"},       // Trà sữa trân châu đường đen
+        {"29", "https://www.youtube.com/watch?v=MRq6KIG-XQM"},       // Bò lúc lắc chảo gang
+        {"30", "https://www.youtube.com/watch?v=dS33kdUZQsM"},       // Miến măng gà rừng
     };
 
-    private static String getYoutubeId(int recipeId) {
+    private static String getVideoUrl(int recipeId) {
         for (String[] row : VIDEO_DATA) {
             if (Integer.parseInt(row[0]) == recipeId) return row[1];
         }
-        // fallback: video nấu ăn Việt Nam chung
-        return "3T9-8dlDkQc";
+        // fallback: video nấu ăn Việt Nam chung trên YouTube
+        return "https://www.youtube.com/watch?v=3T9-8dlDkQc";
+    }
+
+    /** Kiểm tra URL có phải YouTube không */
+    private static boolean isYouTubeUrlStatic(String url) {
+        return url != null && (url.contains("youtube.com") || url.contains("youtu.be"));
+    }
+
+    /** Trích xuất YouTube Video ID */
+    private static String extractYtId(String url) {
+        if (url == null) return "";
+        if (url.contains("v=")) {
+            String id = url.substring(url.indexOf("v=") + 2);
+            if (id.contains("&")) id = id.substring(0, id.indexOf("&"));
+            return id;
+        }
+        if (url.contains("youtu.be/")) {
+            String id = url.substring(url.indexOf("youtu.be/") + 9);
+            if (id.contains("?")) id = id.substring(0, id.indexOf("?"));
+            return id;
+        }
+        return url;
     }
 
     private static RecipeEntity makeR(int id, String title, String desc, String img,
@@ -857,11 +883,22 @@ public class DatabaseInitializer {
         e.category_id = catId;
         e.diet_type_id = dietId;
 
-        // Gán video YouTube thật cho TẤT CẢ công thức
-        String ytId = getYoutubeId(id);
-        e.video_url = "https://www.youtube.com/watch?v=" + ytId;
-        e.video_thumbnail_url = "https://img.youtube.com/vi/" + ytId + "/hqdefault.jpg";
+        // Gán video URL — hỗ trợ cả MP4 local và YouTube
+        String resolvedVideoUrl = getVideoUrl(id);
+        e.video_url = resolvedVideoUrl;
         e.video_title = "Hướng dẫn nấu: " + title;
+
+        if (isYouTubeUrlStatic(resolvedVideoUrl)) {
+            // YouTube → lấy thumbnail từ YouTube
+            String ytId = extractYtId(resolvedVideoUrl);
+            e.video_thumbnail_url = "https://img.youtube.com/vi/" + ytId + "/hqdefault.jpg";
+        } else {
+            // MP4 local → dùng ảnh thumbnail trích xuất từ video
+            // URL dạng: .../videos/xxx.mp4 → .../videos/thumbnails/xxx.jpg
+            String mp4Name = resolvedVideoUrl.substring(resolvedVideoUrl.lastIndexOf('/') + 1);
+            String jpgName = mp4Name.replace(".mp4", ".jpg");
+            e.video_thumbnail_url = SERVER_BASE + "/videos/thumbnails/" + jpgName;
+        }
 
         // --- Phase 1: Diet & Allergy Filters ---
         // dietId 1: Mặn, 2: Chay, 3: Keto, 4: Eat Clean...
@@ -877,17 +914,24 @@ public class DatabaseInitializer {
         e.isPeanutFree = true; // Assume all are peanut free for now unless modified
 
         // --- Semantic Resolving ---
-        String resolvedUrl = com.example.cookapp.utils.image.ImageResolver.resolveRecipeImage(title);
         e.normalizedName = com.example.cookapp.utils.image.StringUtils.normalizeName(title);
 
-        if (resolvedUrl != null) {
-            e.image_url = resolvedUrl;
+        // Nếu có video MP4 local → dùng ảnh thumbnail từ video làm ảnh đại diện
+        if (!isYouTubeUrlStatic(resolvedVideoUrl) && e.video_thumbnail_url != null) {
+            e.image_url = e.video_thumbnail_url;
             e.imageVerified = true;
-            e.imageSource = "curated_static";
+            e.imageSource = "video_thumbnail";
         } else {
-            e.image_url = null;
-            e.imageVerified = false;
-            e.imageSource = "unverified_fallback";
+            String resolvedUrl = com.example.cookapp.utils.image.ImageResolver.resolveRecipeImage(title);
+            if (resolvedUrl != null) {
+                e.image_url = resolvedUrl;
+                e.imageVerified = true;
+                e.imageSource = "curated_static";
+            } else {
+                e.image_url = null;
+                e.imageVerified = false;
+                e.imageSource = "unverified_fallback";
+            }
         }
 
         return e;

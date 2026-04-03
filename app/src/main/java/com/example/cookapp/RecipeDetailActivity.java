@@ -380,12 +380,20 @@ public class RecipeDetailActivity extends AppCompatActivity {
                     if (recipe.video_url != null && !recipe.video_url.isEmpty()) {
                         if (videoBlock != null) videoBlock.setVisibility(View.VISIBLE);
 
-                        // Load thumbnail YouTube
+                        // Load thumbnail cho video preview
                         ImageView ivMedia = findViewById(R.id.iv_media);
                         if (ivMedia != null) {
-                            String thumbUrl = (recipe.video_thumbnail_url != null && !recipe.video_thumbnail_url.isEmpty())
-                                ? recipe.video_thumbnail_url
-                                : "https://img.youtube.com/vi/" + extractYoutubeId(recipe.video_url) + "/hqdefault.jpg";
+                            String thumbUrl;
+                            if (recipe.video_thumbnail_url != null && !recipe.video_thumbnail_url.isEmpty()) {
+                                // Có thumbnail riêng (YouTube hoặc ảnh trích từ video MP4)
+                                thumbUrl = recipe.video_thumbnail_url;
+                            } else if (isYouTubeUrl(recipe.video_url)) {
+                                // YouTube nhưng chưa có thumbnail → lấy từ YouTube
+                                thumbUrl = "https://img.youtube.com/vi/" + extractYoutubeId(recipe.video_url) + "/hqdefault.jpg";
+                            } else {
+                                // MP4 local → dùng ảnh recipe làm thumbnail
+                                thumbUrl = recipe.image_url;
+                            }
                             Glide.with(RecipeDetailActivity.this).load(thumbUrl).into(ivMedia);
                         }
 

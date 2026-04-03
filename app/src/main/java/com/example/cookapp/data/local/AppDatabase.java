@@ -52,7 +52,7 @@ import com.example.cookapp.data.local.entity.ShoppingListItemEntity;
                 NutritionFactEntity.class,
                 NotificationEntity.class      // Phase 2: per-user notifications
         },
-        version = 27,   // Phase 4: thêm cancelReason + cancelledAt vào OrderEntity
+        version = 30,   // Phase 6: Ảnh danh mục từ backend
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
