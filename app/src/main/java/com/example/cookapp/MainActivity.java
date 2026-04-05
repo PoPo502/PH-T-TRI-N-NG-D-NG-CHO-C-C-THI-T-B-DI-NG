@@ -90,23 +90,6 @@ public class MainActivity extends AppCompatActivity {
         if (tvViewAll != null) tvViewAll.setOnClickListener(v ->
                 startActivity(new Intent(this, RecipeListActivity.class)));
 
-        // ── Quick actions ─────────────────────────────────────────────────
-        LinearLayout btnQuickShop = findViewById(R.id.btn_quick_shop);
-        if (btnQuickShop != null) btnQuickShop.setOnClickListener(v ->
-                startActivity(new Intent(this, ShopActivity.class)));
-
-        LinearLayout btnQuickFav = findViewById(R.id.btn_quick_fav);
-        if (btnQuickFav != null) btnQuickFav.setOnClickListener(v ->
-                startActivity(new Intent(this, FavoritesActivity.class)));
-
-        LinearLayout btnQuickCom = findViewById(R.id.btn_quick_com);
-        if (btnQuickCom != null) btnQuickCom.setOnClickListener(v ->
-                startActivity(new Intent(this, CommunityActivity.class)));
-                
-        LinearLayout btnQuickList = findViewById(R.id.btn_quick_list);
-        if (btnQuickList != null) btnQuickList.setOnClickListener(v ->
-                startActivity(new Intent(this, ShoppingListActivity.class)));
-
         // ── AI-1: Smart Recommendations (Hidden if not logged in) ─────────────────────────
         LinearLayout layoutRecommendations = findViewById(R.id.layout_recommendations);
         RecyclerView rvRecommendations = findViewById(R.id.rv_recommendations);

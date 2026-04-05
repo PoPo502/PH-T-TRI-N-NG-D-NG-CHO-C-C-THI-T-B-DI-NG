@@ -18,6 +18,8 @@ import com.example.cookapp.api.dto.SyncShoppingListRequest.ShoppingItem;
 import com.example.cookapp.api.dto.ToggleFavoriteRequest;
 import com.example.cookapp.api.dto.ToggleFavoriteResponse;
 import com.example.cookapp.api.dto.UserDto;
+import com.example.cookapp.api.dto.OrderDto;
+import com.example.cookapp.api.dto.CreateOrderRequest;
 
 import java.util.List;
 import java.util.Map;
@@ -30,6 +32,8 @@ import retrofit2.http.PATCH;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
+import retrofit2.http.Multipart;
+import retrofit2.http.Part;
 
 import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
@@ -164,4 +168,83 @@ public interface ApiService {
     // --- AI CHATBOT ---
     @POST("api/chat")
     Call<ResponseBody> sendChatMessage(@Body RequestBody body);
+
+    // --- ORDERS (Server-side) ---
+    @GET("api/orders")
+    Call<List<OrderDto>> getOrders();
+
+    @GET("api/orders/{id}")
+    Call<OrderDto> getOrderDetail(@Path("id") int orderId);
+
+    @POST("api/orders")
+    Call<OrderDto> createOrder(@Body CreateOrderRequest request);
+
+    @PATCH("api/orders/{id}/cancel")
+    Call<OrderDto> cancelOrder(@Path("id") int orderId, @Body java.util.Map<String, String> body);
+
+    // --- ADMIN ---
+    @GET("api/admin/stats")
+    Call<com.example.cookapp.api.dto.AdminStatsDto> getAdminStats();
+
+    @GET("api/admin/orders")
+    Call<com.example.cookapp.api.dto.AdminOrdersResponse> getAdminOrders(
+        @Query("page") int page,
+        @Query("limit") int limit,
+        @Query("status") String status
+    );
+
+    @PATCH("api/admin/orders/{id}/status")
+    Call<OrderDto> updateAdminOrderStatus(@Path("id") int orderId, @Body java.util.Map<String, String> body);
+
+    @GET("api/admin/users")
+    Call<com.example.cookapp.api.dto.AdminUsersResponse> getAdminUsers(
+        @Query("page") int page,
+        @Query("limit") int limit,
+        @Query("search") String search
+    );
+
+    @PATCH("api/admin/users/{id}/role")
+    Call<GenericResponse> updateUserRole(@Path("id") int userId, @Body java.util.Map<String, String> body);
+
+    @DELETE("api/admin/users/{id}")
+    Call<GenericResponse> deleteUser(@Path("id") int userId);
+
+    @GET("api/admin/recipes")
+    Call<com.example.cookapp.api.dto.AdminRecipesResponse> getAdminRecipes(
+        @Query("page") int page,
+        @Query("limit") int limit,
+        @Query("search") String search
+    );
+
+    @DELETE("api/admin/recipes/{id}")
+    Call<GenericResponse> deleteAdminRecipe(@Path("id") int recipeId);
+
+    @GET("api/admin/posts")
+    Call<com.example.cookapp.api.dto.AdminPostsResponse> getAdminPosts(
+        @Query("page") int page,
+        @Query("limit") int limit
+    );
+
+    @DELETE("api/admin/posts/{id}")
+    Call<GenericResponse> deleteAdminPost(@Path("id") int postId);
+
+    @GET("api/admin/reviews")
+    Call<com.example.cookapp.api.dto.AdminReviewsResponse> getAdminReviews(
+        @Query("page") int page,
+        @Query("limit") int limit
+    );
+
+    @DELETE("api/admin/reviews/{id}")
+    Call<GenericResponse> deleteAdminReview(@Path("id") int reviewId);
+
+    @GET("api/admin/recipe-metadata")
+    Call<com.example.cookapp.api.dto.RecipeMetadataResponse> getRecipeMetadata();
+
+    @Multipart
+    @POST("api/admin/recipes")
+    Call<GenericResponse> createRecipe(
+        @Part("data") okhttp3.RequestBody dtoData,
+        @Part okhttp3.MultipartBody.Part image,
+        @Part okhttp3.MultipartBody.Part video
+    );
 }

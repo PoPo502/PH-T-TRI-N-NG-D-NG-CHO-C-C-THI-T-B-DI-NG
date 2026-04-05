@@ -15,11 +15,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
-import com.example.cookapp.data.local.AppDatabase;
-import com.example.cookapp.data.local.entity.OrderEntity;
-
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+// Removed OrderEntity
 
 /**
  * Trang thanh toán chuyển khoản với đếm ngược 10 phút.
@@ -147,32 +143,48 @@ public class BankPaymentActivity extends AppCompatActivity {
         isPaid = true;
         if (countDownTimer != null) countDownTimer.cancel();
 
-        // Save order to DB and navigate to success
-        ExecutorService ex = Executors.newSingleThreadExecutor();
-        ex.execute(() -> {
-            AppDatabase db = AppDatabase.getDatabase(this);
-            OrderEntity order     = new OrderEntity();
-            order.user_id         = userId;
-            order.customerName    = customerName;
-            order.phone           = phone;
-            order.address         = address;
-            order.totalPrice      = subtotal;
-            order.shippingFee     = shippingFee;
-            order.itemsSummary    = (itemsSummary == null || itemsSummary.isEmpty()) ? "Không có" : itemsSummary;
-            order.status          = "Chờ xác nhận";
-            order.paymentMethod   = "Chuyển khoản";
-            order.note            = (note == null || note.isEmpty()) ? null : note;
-            order.createdAt       = System.currentTimeMillis();
+        new Thread(() -> {
 
-            long orderId = db.orderDao().insertOrder(order);
+            // Sync đơn hàng lên backend
+            long finalOrderId = 0;
+            boolean isRemote = false;
+            try {
+                com.example.cookapp.api.dto.CreateOrderRequest apiOrder =
+                    new com.example.cookapp.api.dto.CreateOrderRequest(
+                        customerName, phone, address,
+                        subtotal, shippingFee,
+                        (itemsSummary == null || itemsSummary.isEmpty()) ? "Không có" : itemsSummary,
+                        "Chuyển khoản",
+                        (note == null || note.isEmpty()) ? null : note
+                    );
+                retrofit2.Response<com.example.cookapp.api.dto.OrderDto> response = com.example.cookapp.api.RetrofitClient.getClient(this)
+                    .create(com.example.cookapp.api.ApiService.class)
+                    .createOrder(apiOrder)
+                    .execute();
+                    
+                if (response.isSuccessful() && response.body() != null) {
+                    finalOrderId = response.body().id;
+                    isRemote = true;
+                }
+            } catch (Exception ignored) {
+                // fallback to local ID
+            }
+
+            final long passedOrderId = finalOrderId;
+            final boolean passedIsRemote = isRemote;
 
             // Clear cart
-            CartManager.getInstance().clearCart();
+            CartManager.getInstance(this).clearCart();
 
             runOnUiThread(() -> {
+                if (!passedIsRemote) {
+                    Toast.makeText(BankPaymentActivity.this, "Không thể kết nối máy chủ. Vui lòng thử lại sau.", Toast.LENGTH_LONG).show();
+                    return;
+                }
                 long totalAmount = subtotal + shippingFee;
                 Intent intent = new Intent(BankPaymentActivity.this, OrderSuccessActivity.class);
-                intent.putExtra("order_id",       (int) orderId);
+                intent.putExtra("order_id",       (int) passedOrderId);
+                intent.putExtra("is_remote",      passedIsRemote);
                 intent.putExtra("order_total",    totalAmount);
                 intent.putExtra("payment_method", "Chuyển khoản");
                 intent.putExtra("customer_name",  customerName);
@@ -181,7 +193,7 @@ public class BankPaymentActivity extends AppCompatActivity {
                 startActivity(intent);
                 finish();
             });
-        });
+        }).start();
     }
 
     // ── Timer expired ────────────────────────────────────────────────────

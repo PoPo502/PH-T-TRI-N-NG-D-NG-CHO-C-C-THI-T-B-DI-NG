@@ -49,7 +49,7 @@ public interface RecipeDao {
     @Query("SELECT * FROM recipe_steps WHERE recipe_id = :recipeId ORDER BY step_number ASC")
     List<RecipeStepEntity> getStepsByRecipeId(int recipeId);
 
-    @Query("SELECT * FROM recipe_ingredients WHERE recipe_id = :recipeId")
+    @Query("SELECT * FROM recipe_ingredients WHERE recipe_id = :recipeId GROUP BY ingredient_id")
     List<RecipeIngredientEntity> getIngredientsByRecipeId(int recipeId);
 
     @Query("SELECT * FROM recipes WHERE category_id = :categoryId")

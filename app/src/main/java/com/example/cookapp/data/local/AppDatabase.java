@@ -10,7 +10,6 @@ import com.example.cookapp.data.local.dao.CommunityDao;
 import com.example.cookapp.data.local.dao.FavoriteReviewDao;
 import com.example.cookapp.data.local.dao.NotificationDao;
 import com.example.cookapp.data.local.dao.NutritionDao;
-import com.example.cookapp.data.local.dao.OrderDao;
 import com.example.cookapp.data.local.dao.RecipeDao;
 import com.example.cookapp.data.local.dao.ShoppingDao;
 import com.example.cookapp.data.local.dao.ShoppingListDao;
@@ -27,7 +26,6 @@ import com.example.cookapp.data.local.entity.RecipeEntity;
 import com.example.cookapp.data.local.entity.RecipeIngredientEntity;
 import com.example.cookapp.data.local.entity.RecipeStepEntity;
 import com.example.cookapp.data.local.entity.ReviewEntity;
-import com.example.cookapp.data.local.entity.OrderEntity;
 import com.example.cookapp.data.local.entity.UserEntity;
 import com.example.cookapp.data.local.entity.ShoppingListEntity;
 import com.example.cookapp.data.local.entity.ShoppingListItemEntity;
@@ -45,14 +43,13 @@ import com.example.cookapp.data.local.entity.ShoppingListItemEntity;
                 PostEntity.class,
                 PostLikeEntity.class,
                 PostCommentEntity.class,
-                OrderEntity.class,
                 FavoriteEntity.class,
                 ShoppingListEntity.class,
                 ShoppingListItemEntity.class,
                 NutritionFactEntity.class,
                 NotificationEntity.class      // Phase 2: per-user notifications
         },
-        version = 30,   // Phase 6: Ảnh danh mục từ backend
+        version = 31,   // Phase 6: Ảnh danh mục từ backend, v31: removed OrderEntity
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -64,7 +61,6 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract CommunityDao communityDao();
     public abstract NutritionDao nutritionDao();
     public abstract FavoriteReviewDao favoriteReviewDao();
-    public abstract OrderDao orderDao();
     public abstract ShoppingListDao shoppingListDao();
     public abstract NotificationDao notificationDao();
     public abstract com.example.cookapp.data.local.dao.UserDao userDao();

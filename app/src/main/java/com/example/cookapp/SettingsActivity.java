@@ -2,6 +2,7 @@ package com.example.cookapp;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -68,6 +69,13 @@ public class SettingsActivity extends AppCompatActivity {
             });
         }
 
+        // Admin Panel — mặc định ẩn, chỉ hiện khi role = 'admin'
+        LinearLayout btnAdmin = findViewById(R.id.btn_admin_panel);
+        if (btnAdmin != null) {
+            btnAdmin.setOnClickListener(v ->
+                    startActivity(new Intent(this, AdminActivity.class)));
+        }
+
         BottomNavigationView bottomNav = findViewById(R.id.bottom_nav);
         if (bottomNav != null) {
             bottomNav.setSelectedItemId(R.id.nav_settings);
@@ -129,6 +137,14 @@ public class SettingsActivity extends AppCompatActivity {
                         if (user.email != null) {
                             TextView tvEmail = findViewById(R.id.tv_settings_email);
                             if (tvEmail != null) tvEmail.setText(user.email);
+                        }
+
+                        // Hiện nút Admin Panel nếu có quyền admin
+                        if ("admin".equals(user.role)) {
+                            LinearLayout btnAdmin = findViewById(R.id.btn_admin_panel);
+                            View dividerAdmin = findViewById(R.id.divider_admin);
+                            if (btnAdmin != null) btnAdmin.setVisibility(View.VISIBLE);
+                            if (dividerAdmin != null) dividerAdmin.setVisibility(View.VISIBLE);
                         }
                     });
                 }

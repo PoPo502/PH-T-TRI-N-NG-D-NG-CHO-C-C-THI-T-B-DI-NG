@@ -5,9 +5,9 @@ const {
     Category, DietType, Recipe, RecipeStep, RecipeIngredient,
     Ingredient, NutritionFact, Review, Post, PostComment,
     Favorite, ShoppingList, ShoppingListItem, Notification, PostLike, User, RecipeCategory,
-    StoreProduct, SavedPost
+    StoreProduct, SavedPost, Order
 } = require('../models');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, optionalAuthenticateToken } = require('../middleware/auth');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 // ─────────────────────────────────────────────
@@ -458,19 +458,9 @@ router.delete('/recipes/:id/reviews/:reviewId', authenticateToken, async (req, r
 // ─────────────────────────────────────────────
 
 // GET /api/community/posts
-router.get('/community/posts', async (req, res) => {
+router.get('/community/posts', optionalAuthenticateToken, async (req, res) => {
     try {
-        // Optional auth — lấy userId nếu đã đăng nhập
-        let currentUserId = null;
-        const authHeader = req.headers['authorization'];
-        const token = authHeader && authHeader.split(' ')[1];
-        if (token) {
-            try {
-                const jwt = require('jsonwebtoken');
-                const { JWT_SECRET } = require('../middleware/auth');
-                currentUserId = jwt.verify(token, JWT_SECRET).id;
-            } catch (e) {}
-        }
+        const currentUserId = req.user ? req.user.id : null;
 
         const posts = await Post.findAll({
             include: [{ model: PostComment, as: 'comments' }],
@@ -522,18 +512,9 @@ router.get('/community/posts/mine', authenticateToken, async (req, res) => {
 });
 
 // GET /api/community/posts/:id
-router.get('/community/posts/:id', async (req, res) => {
+router.get('/community/posts/:id', optionalAuthenticateToken, async (req, res) => {
     try {
-        let currentUserId = null;
-        const authHeader = req.headers['authorization'];
-        const token = authHeader && authHeader.split(' ')[1];
-        if (token) {
-            try {
-                const jwt = require('jsonwebtoken');
-                const { JWT_SECRET } = require('../middleware/auth');
-                currentUserId = jwt.verify(token, JWT_SECRET).id;
-            } catch (e) {}
-        }
+        const currentUserId = req.user ? req.user.id : null;
         const post = await Post.findByPk(req.params.id, {
             include: [{ model: PostComment, as: 'comments', order: [['created_at', 'ASC']] }]
         });
@@ -711,7 +692,8 @@ router.post('/shopping-list/sync', authenticateToken, async (req, res) => {
                 ingredient_name: it.ingredient_name || 'Unknown',
                 quantity: it.quantity || 1,
                 unit: it.unit || '',
-                checked: it.checked || false
+                checked: it.checked || false,
+                price: it.price || 0
             }));
             await ShoppingListItem.bulkCreate(mappedItems);
         }
@@ -723,7 +705,7 @@ router.post('/shopping-list/sync', authenticateToken, async (req, res) => {
 // POST /api/shopping-list/items  — Thêm từng item (không xóa list cũ)
 router.post('/shopping-list/items', authenticateToken, async (req, res) => {
     try {
-        const { ingredient_name, quantity, unit } = req.body;
+        const { ingredient_name, quantity, unit, price } = req.body;
         if (!ingredient_name) return res.status(400).json({ error: 'ingredient_name is required' });
 
         let list = await ShoppingList.findOne({ where: { user_id: req.user.id } });
@@ -736,6 +718,7 @@ router.post('/shopping-list/items', authenticateToken, async (req, res) => {
 
         if (existing) {
             existing.quantity += (quantity || 1);
+            if (price !== undefined) existing.price = price;
             await existing.save();
             return res.json(existing);
         }
@@ -745,7 +728,8 @@ router.post('/shopping-list/items', authenticateToken, async (req, res) => {
             ingredient_name,
             quantity: quantity || 1,
             unit: unit || '',
-            checked: false
+            checked: false,
+            price: price || 0
         });
         res.status(201).json(item);
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -781,7 +765,7 @@ router.post('/notifications/:id/read', authenticateToken, async (req, res) => {
 // PATCH /api/shopping-list/items/:id  — Cập nhật 1 item (checked hoặc quantity)
 router.patch('/shopping-list/items/:id', authenticateToken, async (req, res) => {
     try {
-        const { quantity, checked } = req.body;
+        const { quantity, checked, price } = req.body;
         // Chỉ cho update item thuộc list của user hiện tại
         const list = await ShoppingList.findOne({ where: { user_id: req.user.id } });
         if (!list) return res.status(404).json({ error: 'Shopping list not found' });
@@ -793,6 +777,7 @@ router.patch('/shopping-list/items/:id', authenticateToken, async (req, res) => 
 
         if (quantity !== undefined) item.quantity = quantity;
         if (checked  !== undefined) item.checked  = checked;
+        if (price !== undefined)    item.price    = price;
         await item.save();
         res.json(item);
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -829,13 +814,87 @@ router.get('/profile/stats', authenticateToken, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
+// ORDERS (Server-side persistence)
+// ─────────────────────────────────────────────
+
+// GET /api/orders — Lấy danh sách đơn hàng của user
+router.get('/orders', authenticateToken, async (req, res) => {
+    try {
+        const orders = await Order.findAll({
+            where: { user_id: req.user.id },
+            order: [['created_at', 'DESC']]
+        });
+        res.json(orders);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// GET /api/orders/:id — Chi tiết 1 đơn hàng
+router.get('/orders/:id', authenticateToken, async (req, res) => {
+    try {
+        const order = await Order.findOne({
+            where: { id: req.params.id, user_id: req.user.id }
+        });
+        if (!order) return res.status(404).json({ error: 'Order not found' });
+        res.json(order);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// POST /api/orders — Tạo đơn hàng mới
+router.post('/orders', authenticateToken, async (req, res) => {
+    try {
+        const { customerName, phone, address, totalPrice, shippingFee, itemsSummary, paymentMethod, note } = req.body;
+
+        if (!customerName || !phone || !address) {
+            return res.status(400).json({ error: 'customerName, phone, address are required' });
+        }
+
+        const order = await Order.create({
+            user_id: req.user.id,
+            customerName,
+            phone,
+            address,
+            totalPrice: totalPrice || 0,
+            shippingFee: shippingFee || 0,
+            itemsSummary: itemsSummary || '',
+            status: 'Chờ xác nhận',
+            paymentMethod: paymentMethod || 'COD',
+            note: note || null
+        });
+
+        res.status(201).json(order);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// PATCH /api/orders/:id/cancel — Hủy đơn hàng
+router.patch('/orders/:id/cancel', authenticateToken, async (req, res) => {
+    try {
+        const order = await Order.findOne({
+            where: { id: req.params.id, user_id: req.user.id }
+        });
+        if (!order) return res.status(404).json({ error: 'Order not found' });
+
+        // Chỉ cho hủy khi ở trạng thái "Chờ xác nhận"
+        if (order.status !== 'Chờ xác nhận') {
+            return res.status(400).json({ error: 'Chỉ có thể hủy đơn ở trạng thái "Chờ xác nhận"' });
+        }
+
+        order.status = 'Đã hủy';
+        order.cancelReason = req.body.reason || null;
+        order.cancelledAt = new Date();
+        await order.save();
+
+        res.json(order);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─────────────────────────────────────────────
 // AI CHATBOT (Groq + Gemini Fallback) — Tích hợp AI-1, AI-2, AI-3
 // ─────────────────────────────────────────────
-const GEMINI_API_KEY = 'AIzaSyDYWAsGEt8fIjR3SJAKj9gW-4uiNETkTXw';
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
 
 const Groq = require('groq-sdk');
-const GROQ_API_KEY = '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';
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 const groq = new Groq({ apiKey: GROQ_API_KEY });
 
 async function buildSystemPrompt(userId) {
@@ -890,9 +949,9 @@ router.post('/chat', authenticateToken, async (req, res) => {
         let reply = '';
         // Try Groq first
         try {
-            if (GROQ_API_KEY !== 'GROQ_KEY_PLACEHOLDER') {
+            if (GROQ_API_KEY) {
                 reply = await chatWithGroq(systemPrompt, message, history);
-            } else { throw new Error('No Groq key'); }
+            } else { throw new Error('No Groq key configured'); }
         } catch (groqErr) {
             console.log('Groq failed:', groqErr.message, '-> trying Gemini');
             try { reply = await chatWithGemini(systemPrompt, message, history); }

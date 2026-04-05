@@ -226,6 +226,63 @@
                     android:backgroundTint="#F3EDE4"
                     android:orientation="vertical">
 
+                    <!-- Admin Panel (ẩn mặc định — chỉ hiện cho admin) -->
+                    <LinearLayout
+                        android:id="@+id/btn_admin_panel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp"
+                        android:visibility="gone">
+
+                        <FrameLayout
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_circle_outline"
+                            android:backgroundTint="#33FF7043">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🛡️" android:layout_gravity="center" android:textSize="20sp"/>
+                        </FrameLayout>
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:layout_weight="1"
+                            android:text="Admin Panel"
+                            android:textColor="#FF7043"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_ff7043"
+                            android:backgroundTint="#33FF7043"
+                            android:paddingStart="10dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="3dp"
+                            android:text="ADMIN"
+                            android:textColor="#FF7043"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="8dp"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="#FF7043" />
+                    </LinearLayout>
+                    <View
+                        android:id="@+id/divider_admin"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="#CAC4D0"
+                        android:layout_marginStart="72dp"
+                        android:visibility="gone" />
+
                     <LinearLayout
                         android:id="@+id/btn_profile_menu"
                         android:layout_width="match_parent"

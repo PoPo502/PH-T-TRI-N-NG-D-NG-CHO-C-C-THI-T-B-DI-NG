@@ -52,7 +52,7 @@
                     android:layout_marginEnd="16dp"
                     android:layout_marginBottom="16dp"
                     android:padding="8dp"
-                    android:src="@android:drawable/ic_menu_manage"
+                    android:src="@drawable/ic_nav_settings"
                     app:tint="#1A1A1A" />
             </FrameLayout>
 
@@ -158,42 +158,6 @@
                     android:textColor="#000000"
                     android:textSize="20sp"
                     android:textStyle="bold" />
-            </FrameLayout>
-
-            <!-- My Orders -->
-            <FrameLayout
-                android:id="@+id/btn_my_orders"
-                android:layout_width="match_parent"
-                android:layout_height="80dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginStart="20dp"
-                android:layout_marginEnd="20dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="#F0FFF8"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="📦  Đơn hàng của tôi"
-                        android:textColor="#1A1A1A"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="›"
-                        android:textColor="#8E8E93"
-                        android:textSize="24sp" />
-                </LinearLayout>
             </FrameLayout>
 
             <View

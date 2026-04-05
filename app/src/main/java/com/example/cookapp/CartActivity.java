@@ -39,7 +39,29 @@ public class CartActivity extends AppCompatActivity {
 
         // Bottom nav
         BottomNavigationView bottomNav = findViewById(R.id.bottom_nav);
-        if (bottomNav != null) bottomNav.setSelectedItemId(R.id.nav_shop);
+        if (bottomNav != null) {
+            bottomNav.setSelectedItemId(R.id.nav_shop);
+            bottomNav.setOnItemSelectedListener(item -> {
+                int id = item.getItemId();
+                if (id == R.id.nav_recipe) {
+                    startActivity(new Intent(this, MainActivity.class));
+                    overridePendingTransition(0, 0); finish(); return true;
+                } else if (id == R.id.nav_fav) {
+                    startActivity(new Intent(this, FavoritesActivity.class));
+                    overridePendingTransition(0, 0); finish(); return true;
+                } else if (id == R.id.nav_settings) {
+                    startActivity(new Intent(this, SettingsActivity.class));
+                    overridePendingTransition(0, 0); finish(); return true;
+                } else if (id == R.id.nav_shop) {
+                    // Current is Cart, but nav_shop usually points to ShopActivity
+                    // Do we navigate back to ShopActivity? Or do nothing?
+                    // Let's go to ShopActivity
+                    startActivity(new Intent(this, ShopActivity.class));
+                    overridePendingTransition(0, 0); finish(); return true;
+                }
+                return false;
+            });
+        }
 
         // Views
         rvCart         = findViewById(R.id.rv_cart);
@@ -51,7 +73,7 @@ public class CartActivity extends AppCompatActivity {
         rvCart.setLayoutManager(new LinearLayoutManager(this));
 
         // Sao chép danh sách để tránh ConcurrentModificationException khi xóa
-        List<CartItem> cartCopy = new ArrayList<>(CartManager.getInstance().getCartItems());
+        List<CartItem> cartCopy = new ArrayList<>(CartManager.getInstance(this).getCartItems());
 
         adapter = new CartAdapter(cartCopy, this::updateTotals);
         rvCart.setAdapter(adapter);
@@ -69,6 +91,10 @@ public class CartActivity extends AppCompatActivity {
     private void updateTotals() {
         if (adapter == null) return;
         List<CartItem> items = adapter.getItems();
+        
+        // Đồng bộ ngược lại vào Singleton Manager để lưu mảng mới nhất vào Local & Server DB
+        CartManager.getInstance(this).replaceEntireCart(items);
+
         long total = 0;
         for (CartItem item : items) {
             total += (long) item.getPrice() * item.getQty();

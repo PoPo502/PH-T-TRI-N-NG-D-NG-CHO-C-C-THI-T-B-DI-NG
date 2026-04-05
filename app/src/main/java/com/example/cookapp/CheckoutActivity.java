@@ -27,7 +27,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.cookapp.data.local.AppDatabase;
-import com.example.cookapp.data.local.entity.OrderEntity;
+    // Removed OrderEntity
 import com.example.cookapp.utils.ShippingHelper;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
@@ -88,7 +88,7 @@ public class CheckoutActivity extends AppCompatActivity {
         etNote          = findViewById(R.id.et_note);
 
         // ── 1. Giỏ hàng → render items ───────────────────────────────────
-        List<CartItem> cartItems = CartManager.getInstance().getCartItems();
+        List<CartItem> cartItems = CartManager.getInstance(this).getCartItems();
         StringBuilder itemsSummaryBuilder = new StringBuilder();
         for (CartItem item : cartItems) {
             subtotal += (long) item.getPrice() * item.getQty();
@@ -230,28 +230,45 @@ public class CheckoutActivity extends AppCompatActivity {
                 }
 
                 // ── COD → tạo đơn trực tiếp ─────────────────────────────────
-                ExecutorService ex = Executors.newSingleThreadExecutor();
-                ex.execute(() -> {
-                    AppDatabase db = AppDatabase.getDatabase(this);
-                    OrderEntity order   = new OrderEntity();
-                    order.user_id       = new SessionManager(this).getUserId();
-                    order.customerName  = name;
-                    order.phone         = phone;
-                    order.address       = address;
-                    order.totalPrice    = finalSubtotal;
-                    order.shippingFee   = shippingFee;
-                    order.itemsSummary  = itemsSummary.isEmpty() ? "Không có" : itemsSummary;
-                    order.status        = "Chờ xác nhận";
-                    order.paymentMethod = selectedPayment;
-                    order.note          = note.isEmpty() ? null : note;
-                    order.createdAt     = System.currentTimeMillis();
-                    long orderId        = db.orderDao().insertOrder(order);
+                new Thread(() -> {
+                    CartManager.getInstance(this).clearCart();
 
-                    CartManager.getInstance().clearCart();
+                    // ── Sync đơn hàng lên backend ───────────────
+                    long finalOrderId = 0;
+                    boolean isRemote = false;
+
+                    try {
+                        com.example.cookapp.api.dto.CreateOrderRequest apiOrder =
+                            new com.example.cookapp.api.dto.CreateOrderRequest(
+                                name, phone, address,
+                                finalSubtotal, shippingFee,
+                                itemsSummary.isEmpty() ? "Không có" : itemsSummary,
+                                selectedPayment,
+                                note.isEmpty() ? null : note
+                            );
+                        retrofit2.Response<com.example.cookapp.api.dto.OrderDto> response = com.example.cookapp.api.RetrofitClient.getClient(this)
+                            .create(com.example.cookapp.api.ApiService.class)
+                            .createOrder(apiOrder)
+                            .execute(); // synchronous — in background thread
+                            
+                        if (response.isSuccessful() && response.body() != null) {
+                            finalOrderId = response.body().id;
+                            isRemote = true;
+                        }
+                    } catch (Exception ignored) {
+                        // ignored
+                    }
+                    final long passedOrderId = finalOrderId;
+                    final boolean passedIsRemote = isRemote;
 
                     runOnUiThread(() -> {
+                        if (!passedIsRemote) {
+                            Toast.makeText(CheckoutActivity.this, "Không thể kết nối máy chủ. Vui lòng thử lại sau.", Toast.LENGTH_LONG).show();
+                            return; // App E-Commerce thực tế không lưu offline khi rớt mạng
+                        }
                         Intent intent = new Intent(CheckoutActivity.this, OrderSuccessActivity.class);
-                        intent.putExtra("order_id",       (int) orderId);
+                        intent.putExtra("order_id",       (int) passedOrderId);
+                        intent.putExtra("is_remote",      passedIsRemote);
                         intent.putExtra("order_total",    finalTotal);
                         intent.putExtra("payment_method", selectedPayment);
                         intent.putExtra("customer_name",  name);
@@ -260,7 +277,7 @@ public class CheckoutActivity extends AppCompatActivity {
                         startActivity(intent);
                         finish();
                     });
-                });
+                }).start();
             });
         }
 

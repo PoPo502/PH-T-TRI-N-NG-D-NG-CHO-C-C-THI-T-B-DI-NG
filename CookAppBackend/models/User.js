@@ -17,7 +17,11 @@ const User = sequelize.define('User', {
     },
     phoneNumber: DataTypes.STRING,
     address: DataTypes.STRING,
-    avatarUrl: DataTypes.STRING
+    avatarUrl: DataTypes.STRING,
+    role: {
+        type: DataTypes.STRING,
+        defaultValue: 'user'   // 'user' | 'admin'
+    }
 }, {
     timestamps: true,
     createdAt: 'created_at',

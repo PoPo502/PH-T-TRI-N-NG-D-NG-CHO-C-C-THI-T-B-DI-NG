@@ -33,7 +33,7 @@ router.post('/register', async (req, res) => {
         // Tự động tạo một ShoppingList trống cho User mới
         await ShoppingList.create({ user_id: newUser.id });
 
-        const token = jwt.sign({ id: newUser.id, email: newUser.email }, JWT_SECRET, { expiresIn: '30d' });
+        const token = jwt.sign({ id: newUser.id, email: newUser.email, role: newUser.role || 'user' }, JWT_SECRET, { expiresIn: '30d' });
 
         res.status(201).json({
             message: 'User registered successfully',
@@ -64,7 +64,7 @@ router.post('/login', async (req, res) => {
             return res.status(401).json({ error: 'Invalid password' });
         }
 
-        const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '30d' });
+        const token = jwt.sign({ id: user.id, email: user.email, role: user.role || 'user' }, JWT_SECRET, { expiresIn: '30d' });
 
         res.json({
             message: 'Login successful',

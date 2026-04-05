@@ -1,27 +1,77 @@
+require('dotenv').config();
+
 const express = require('express');
 const cors = require('cors');
+const rateLimit = require('express-rate-limit');
 const sequelize = require('./config/database');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 
 // Serve static files (videos, images, etc.) from public/
 app.use(express.static('public'));
 
-// Main API Routes
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api', require('./routes/api'));
+// ── Rate Limiting ────────────────────────────────────────────────────────────
+// Auth endpoints: 10 attempts per 15 minutes (chống brute force)
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: { error: 'Quá nhiều lần thử — vui lòng đợi 15 phút.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+// AI Chat endpoint: 30 requests per minute (chống spam, tiết kiệm API)
+const chatLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 30,
+    message: { error: 'Bạn chat quá nhiều — vui lòng chờ 1 phút.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+// General API: 200 requests per minute
+const apiLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 200,
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/chat', chatLimiter);
+app.use('/api', apiLimiter);
+
+// ── Modular API Routes ───────────────────────────────────────────────────────
+app.use('/api/auth',       require('./routes/auth'));
+app.use('/api',            require('./routes/recipes'));    // recipes, categories, ingredients, reviews
+app.use('/api/community',  require('./routes/community')); // posts, comments, likes, saves
+app.use('/api',            require('./routes/user'));       // favorites, shopping, notifications, orders, profile
+app.use('/api',            require('./routes/stores'));     // store-products
+app.use('/api',            require('./routes/chat'));       // AI chatbot + health check
+app.use('/api/admin',      require('./routes/admin'));      // Admin panel API
 
 // Basic test route
 app.get('/', (req, res) => {
     res.json({ message: 'Welcome to CookApp Backend API!' });
 });
 
+// ── Global Error Handler ─────────────────────────────────────────────────────
+app.use((err, req, res, next) => {
+    console.error(`[ERROR] ${req.method} ${req.url}:`, err.message);
+    res.status(err.status || 500).json({
+        error: process.env.NODE_ENV === 'production'
+            ? 'Internal Server Error'
+            : err.message
+    });
+});
+
 // Sync database and start server
-sequelize.sync({ force: false }).then(() => {
+sequelize.sync().then(() => {
     console.log('Database connected and synced.');
     app.listen(PORT, () => {
         console.log(`Server is running on http://localhost:${PORT}`);

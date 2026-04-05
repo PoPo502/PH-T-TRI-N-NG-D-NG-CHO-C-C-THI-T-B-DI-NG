@@ -38,6 +38,7 @@ public class ShoppingListActivity extends AppCompatActivity {
     // Dùng ShoppingListItemEntity làm model hiển thị (tương thích adapter hiện tại)
     private final List<ShoppingListItemEntity> items = new ArrayList<>();
     private ShoppingRepository shoppingRepo;
+    private boolean isFirstLoad = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -119,7 +120,7 @@ public class ShoppingListActivity extends AppCompatActivity {
             });
         }
 
-        loadShoppingList();
+        // loadShoppingList will be called by onResume()
     }
 
     @Override
@@ -137,10 +138,14 @@ public class ShoppingListActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     if (pbLoading != null) pbLoading.setVisibility(View.GONE);
                     items.clear();
-                    // Convert DTO → Entity for adaptor compatibility
+                    // Convert DTO → Entity for adaptor compatibility, with deduplication
                     if (resp.items != null) {
+                        java.util.Set<String> seen = new java.util.HashSet<>();
                         for (ShoppingListItemDto dto : resp.items) {
-                            items.add(dtoToEntity(dto));
+                            String key = dto.ingredient_name != null ? dto.ingredient_name.toLowerCase().trim() : "";
+                            if (!key.isEmpty() && seen.add(key)) {
+                                items.add(dtoToEntity(dto));
+                            }
                         }
                     }
                     adapter.notifyDataSetChanged();
@@ -194,7 +199,7 @@ public class ShoppingListActivity extends AppCompatActivity {
         List<SyncShoppingListRequest.ShoppingItem> dtoItems = new ArrayList<>();
         for (ShoppingListItemEntity e : items) {
             dtoItems.add(new SyncShoppingListRequest.ShoppingItem(
-                e.ingredient_name, e.quantity, e.unit, e.checked));
+                e.ingredient_name, e.quantity, e.unit, e.checked, 0));
         }
         shoppingRepo.syncShoppingList(new SyncShoppingListRequest(dtoItems), result -> {
             if (result.status == Resource.Status.ERROR) {

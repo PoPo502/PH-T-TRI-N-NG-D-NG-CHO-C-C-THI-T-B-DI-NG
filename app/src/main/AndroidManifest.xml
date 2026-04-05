@@ -107,6 +107,12 @@
         <activity
             android:name=".ChatActivity"
             android:exported="false" />
+        <activity
+            android:name=".AdminActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AdminAddRecipeActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

@@ -9,6 +9,9 @@ public class Review {
     @SerializedName("user_id")
     private int userId;
 
+    @SerializedName("recipe_id")
+    private int recipeId;
+
     @SerializedName("author")
     private String authorName;
 
@@ -22,6 +25,21 @@ public class Review {
     private String createdAt;
 
     private boolean isCurrentUser;
+
+    // Nested Recipe (from admin API include)
+    @SerializedName("Recipe")
+    private RecipeRef recipe;
+
+    public static class RecipeRef {
+        public int id;
+        public String title;
+    }
+
+    public int getRecipeId() { return recipeId; }
+    public String getRecipeName() {
+        return recipe != null ? recipe.title : null;
+    }
+
 
     // No-arg constructor for Gson
     public Review() {}

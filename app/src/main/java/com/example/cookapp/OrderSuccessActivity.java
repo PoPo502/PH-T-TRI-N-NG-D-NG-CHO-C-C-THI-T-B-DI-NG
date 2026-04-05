@@ -68,11 +68,14 @@ public class OrderSuccessActivity extends AppCompatActivity {
             });
         }
 
+        boolean isRemote = getIntent().getBooleanExtra("is_remote", false);
+
         LinearLayout btnTrackOrder = findViewById(R.id.btn_track_order);
         if (btnTrackOrder != null) {
             btnTrackOrder.setOnClickListener(v -> {
                 Intent intent = new Intent(OrderSuccessActivity.this, OrderDetailActivity.class);
                 intent.putExtra("order_id", orderId);
+                intent.putExtra("is_remote", isRemote);
                 startActivity(intent);
             });
         }

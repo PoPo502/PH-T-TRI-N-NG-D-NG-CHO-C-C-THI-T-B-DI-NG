@@ -13,7 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.cookapp.data.local.AppDatabase;
-import com.example.cookapp.data.local.entity.OrderEntity;
+
 import com.example.cookapp.SessionManager;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -44,35 +44,48 @@ public class MyOrdersActivity extends AppCompatActivity {
         TextView tvEmpty = findViewById(R.id.tv_empty_orders);
         if (rv == null) return;
 
-        SessionManager session = new SessionManager(this);
-        int userId = session.getUserId();
-
-        ExecutorService ex = Executors.newSingleThreadExecutor();
-        ex.execute(() -> {
-            AppDatabase db = AppDatabase.getDatabase(this);
-            List<OrderEntity> orders = userId != -1
-                    ? db.orderDao().getOrdersByUser(userId)
-                    : db.orderDao().getAllOrders(); // fallback
-
-            runOnUiThread(() -> {
-                if (orders.isEmpty()) {
-                    rv.setVisibility(View.GONE);
-                    if (tvEmpty != null) tvEmpty.setVisibility(View.VISIBLE);
+        com.example.cookapp.api.ApiService api = com.example.cookapp.api.RetrofitClient.getClient(this).create(com.example.cookapp.api.ApiService.class);
+        api.getOrders().enqueue(new retrofit2.Callback<List<com.example.cookapp.api.dto.OrderDto>>() {
+            @Override
+            public void onResponse(retrofit2.Call<List<com.example.cookapp.api.dto.OrderDto>> call, retrofit2.Response<List<com.example.cookapp.api.dto.OrderDto>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    List<com.example.cookapp.api.dto.OrderDto> orders = response.body();
+                    if (orders.isEmpty()) {
+                        rv.setVisibility(View.GONE);
+                        if (tvEmpty != null) {
+                            tvEmpty.setText("Chưa có đơn hàng nào.");
+                            tvEmpty.setVisibility(View.VISIBLE);
+                        }
+                    } else {
+                        if (tvEmpty != null) tvEmpty.setVisibility(View.GONE);
+                        rv.setVisibility(View.VISIBLE);
+                        rv.setLayoutManager(new LinearLayoutManager(MyOrdersActivity.this));
+                        rv.setAdapter(new OrderAdapter(orders));
+                    }
                 } else {
-                    if (tvEmpty != null) tvEmpty.setVisibility(View.GONE);
-                    rv.setVisibility(View.VISIBLE);
-                    rv.setLayoutManager(new LinearLayoutManager(this));
-                    rv.setAdapter(new OrderAdapter(orders));
+                    showError(rv, tvEmpty);
                 }
-            });
+            }
+            @Override
+            public void onFailure(retrofit2.Call<List<com.example.cookapp.api.dto.OrderDto>> call, Throwable t) {
+                showError(rv, tvEmpty);
+            }
         });
     }
 
-    // ── Inner Adapter ───────────────────────────────────────────────────────
-    private class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.VH> {
-        private final List<OrderEntity> list;
+    private void showError(RecyclerView rv, TextView tvEmpty) {
+        if (rv != null) rv.setVisibility(View.GONE);
+        if (tvEmpty != null) {
+            tvEmpty.setText("Không thể tải đơn hàng. Vui lòng kiểm tra kết nối mạng.");
+            tvEmpty.setVisibility(View.VISIBLE);
+        }
+    }
 
-        OrderAdapter(List<OrderEntity> list) {
+    // ── Remote Adapter ───────────────────────────────────────────────────────
+    private class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.VH> {
+        private final List<com.example.cookapp.api.dto.OrderDto> list;
+
+        OrderAdapter(List<com.example.cookapp.api.dto.OrderDto> list) {
             this.list = list;
         }
 
@@ -86,7 +99,7 @@ public class MyOrdersActivity extends AppCompatActivity {
 
         @Override
         public void onBindViewHolder(@NonNull VH h, int pos) {
-            OrderEntity o = list.get(pos);
+            com.example.cookapp.api.dto.OrderDto o = list.get(pos);
             h.tvOrderId.setText("Đơn #" + o.id);
 
             String status = o.status != null ? o.status : "Chờ xác nhận";
@@ -98,14 +111,21 @@ public class MyOrdersActivity extends AppCompatActivity {
             h.tvAddress.setText(o.address != null ? o.address : "–");
             long finalTotal = o.totalPrice + o.shippingFee;
             h.tvTotal.setText(formatPrice(finalTotal));
-            String dateStr = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-                    .format(new Date(o.createdAt));
+            
+            String dateStr;
+            try {
+                SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+                Date d = in.parse(o.createdAt.replace(".000Z", ""));
+                dateStr = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(d);
+            } catch (Exception e) {
+                dateStr = o.createdAt;
+            }
             h.tvDate.setText(dateStr);
 
-            // Click → OrderDetailActivity
             h.itemView.setOnClickListener(v -> {
                 Intent intent = new Intent(MyOrdersActivity.this, OrderDetailActivity.class);
                 intent.putExtra("order_id", o.id);
+                intent.putExtra("is_remote", true);
                 startActivity(intent);
             });
         }
@@ -138,10 +158,12 @@ public class MyOrdersActivity extends AppCompatActivity {
             switch (status) {
                 case "Chờ xác nhận":   return Color.parseColor("#FFA726"); // amber
                 case "Đang xử lý":    return Color.parseColor("#42A5F5"); // blue
+                case "Đang giao":      return Color.parseColor("#42A5F5"); // blue
                 case "Đang giao hàng": return Color.parseColor("#FF7043"); // orange
-                case "Đã giao":       return Color.parseColor("#66BB6A"); // green
-                case "Đã hủy":        return Color.parseColor("#9E9E9E"); // grey
-                default:              return Color.parseColor("#FFA726");
+                case "Đã giao":        return Color.parseColor("#66BB6A"); // green
+                case "Hoàn thành":     return Color.parseColor("#66BB6A"); // green
+                case "Đã hủy":         return Color.parseColor("#EF5350"); // grey
+                default:               return Color.parseColor("#FFA726");
             }
         }
     }

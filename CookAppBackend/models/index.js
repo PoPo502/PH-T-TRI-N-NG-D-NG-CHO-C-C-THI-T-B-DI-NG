@@ -20,6 +20,7 @@ const Notification = require('./Notification');
 const PostLike = require('./PostLike');
 const StoreProduct = require('./StoreProduct');
 const SavedPost = require('./SavedPost');
+const Order = require('./Order');
 
 // Define Relationships
 
@@ -112,10 +113,14 @@ SavedPost.belongsTo(User, { foreignKey: 'user_id' });
 Post.hasMany(SavedPost, { foreignKey: 'post_id' });
 SavedPost.belongsTo(Post, { foreignKey: 'post_id' });
 
+// User <-> Order (1-N)
+User.hasMany(Order, { foreignKey: 'user_id' });
+Order.belongsTo(User, { foreignKey: 'user_id' });
+
 module.exports = {
     sequelize,
     Category, DietType, Ingredient, Recipe, RecipeStep, RecipeIngredient,
     RecipeCategory, RecipeDietType, NutritionFact, Review, Post, PostComment, User,
     Favorite, ShoppingList, ShoppingListItem, Notification, PostLike, StoreProduct,
-    SavedPost
+    SavedPost, Order
 };

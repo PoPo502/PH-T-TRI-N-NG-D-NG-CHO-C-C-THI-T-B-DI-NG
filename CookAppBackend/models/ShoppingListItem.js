@@ -21,6 +21,10 @@ const ShoppingListItem = sequelize.define('ShoppingListItem', {
     checked: {
         type: DataTypes.BOOLEAN,
         defaultValue: false
+    },
+    price: {
+        type: DataTypes.INTEGER,
+        defaultValue: 0
     }
 }, {
     tableName: 'shopping_list_items',

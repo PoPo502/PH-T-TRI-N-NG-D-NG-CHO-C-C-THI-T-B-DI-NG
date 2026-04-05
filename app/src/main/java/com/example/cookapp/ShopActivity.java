@@ -86,7 +86,7 @@ public class ShopActivity extends AppCompatActivity {
                 try {
                     priceInt = Integer.parseInt(product.getPriceText().replaceAll("[^0-9]", ""));
                 } catch (NumberFormatException ignored) {}
-                CartManager.getInstance().addOrUpdateItem(
+                CartManager.getInstance(ShopActivity.this).addOrUpdateItem(
                         "store_" + product.getId(),
                         product.getName(),
                         product.getUnit(),
@@ -98,8 +98,7 @@ public class ShopActivity extends AppCompatActivity {
             rv.setAdapter(adapter);
         }
 
-        // Store filter chips (WinMart / Bách Hóa Xanh / Co.op Mart / Tất cả)
-        setupStoreFilters();
+        // Load từ siêu thị duy nhất: Bách Hóa Xanh
 
         // Live search
         EditText etSearch = findViewById(R.id.et_search);
@@ -113,43 +112,11 @@ public class ShopActivity extends AppCompatActivity {
             });
         }
 
-        // Load từ API store-products
-        loadStoreProducts(null);
+        // Load từ API store-products (chỉ WinMart)
+        loadStoreProducts("WinMart");
     }
 
-    /** Thiết lập filter chips theo từng siêu thị */
-    private void setupStoreFilters() {
-        LinearLayout chipContainer = findViewById(R.id.ll_store_chips);
-        if (chipContainer == null) return;
 
-        String[] stores = { "Tất cả", "WinMart", "Bách Hóa Xanh", "Co.op Mart" };
-        int[] chipIds   = { R.id.chip_all, R.id.chip_winmart, R.id.chip_bhx, R.id.chip_coop };
-
-        for (int i = 0; i < chipIds.length; i++) {
-            TextView chip = chipContainer.findViewById(chipIds[i]);
-            if (chip == null) continue;
-            final String storeName = i == 0 ? null : stores[i];
-            chip.setOnClickListener(v -> {
-                activeStore = storeName;
-                highlightChip(chipContainer, chipIds, chip);
-                loadStoreProducts(storeName);
-            });
-        }
-    }
-
-    private void highlightChip(LinearLayout container, int[] chipIds, TextView selected) {
-        for (int id : chipIds) {
-            TextView c = container.findViewById(id);
-            if (c == null) continue;
-            if (c == selected) {
-                c.setBackgroundResource(R.drawable.bg_pill_ff7043);
-                c.setTextColor(android.graphics.Color.WHITE);
-            } else {
-                c.setBackgroundResource(R.drawable.bg_chip_unselected);
-                c.setTextColor(android.graphics.Color.parseColor("#555555"));
-            }
-        }
-    }
 
     /** Load sản phẩm từ API /store-products?store=xxx */
     private void loadStoreProducts(String storeName) {

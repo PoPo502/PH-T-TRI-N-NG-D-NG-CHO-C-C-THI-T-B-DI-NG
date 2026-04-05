@@ -1,6 +1,9 @@
 const jwt = require('jsonwebtoken');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'cookapp_super_secret_key';
+if (!process.env.JWT_SECRET) {
+    console.warn('⚠ WARNING: JWT_SECRET not set in .env — using default (unsafe for production!)');
+}
 
 function authenticateToken(req, res, next) {
     const authHeader = req.headers['authorization'];

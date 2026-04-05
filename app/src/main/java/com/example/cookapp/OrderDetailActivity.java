@@ -17,7 +17,6 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.cookapp.data.local.AppDatabase;
-import com.example.cookapp.data.local.entity.OrderEntity;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.text.SimpleDateFormat;
@@ -29,7 +28,6 @@ import java.util.concurrent.Executors;
 public class OrderDetailActivity extends AppCompatActivity {
 
     private int orderId;
-    private OrderEntity currentOrder;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,24 +54,28 @@ public class OrderDetailActivity extends AppCompatActivity {
     }
 
     private void loadOrderDetail() {
-        ExecutorService ex = Executors.newSingleThreadExecutor();
-        ex.execute(() -> {
-            AppDatabase db = AppDatabase.getDatabase(this);
-            OrderEntity order = db.orderDao().getOrderById(orderId);
-            if (order == null) {
-                runOnUiThread(() -> {
-                    Toast.makeText(this, "Không tìm thấy đơn hàng", Toast.LENGTH_SHORT).show();
+        boolean isRemote = getIntent().getBooleanExtra("is_remote", true); // assume remote from now on by default
+
+        com.example.cookapp.api.ApiService api = com.example.cookapp.api.RetrofitClient.getClient(this).create(com.example.cookapp.api.ApiService.class);
+        api.getOrderDetail(orderId).enqueue(new retrofit2.Callback<com.example.cookapp.api.dto.OrderDto>() {
+            @Override
+            public void onResponse(retrofit2.Call<com.example.cookapp.api.dto.OrderDto> call, retrofit2.Response<com.example.cookapp.api.dto.OrderDto> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    bindRemoteUI(response.body());
+                } else {
+                    Toast.makeText(OrderDetailActivity.this, "Không tìm thấy đơn hàng", Toast.LENGTH_SHORT).show();
                     finish();
-                });
-                return;
+                }
             }
-            currentOrder = order;
-            runOnUiThread(() -> bindUI(order));
+            @Override
+            public void onFailure(retrofit2.Call<com.example.cookapp.api.dto.OrderDto> call, Throwable t) {
+                Toast.makeText(OrderDetailActivity.this, "Lỗi kết nối mạng", Toast.LENGTH_SHORT).show();
+                finish();
+            }
         });
     }
 
-    private void bindUI(OrderEntity o) {
-        // ── Order ID + Status ──
+    private void bindRemoteUI(com.example.cookapp.api.dto.OrderDto o) {
         TextView tvId = findViewById(R.id.tv_detail_order_id);
         if (tvId != null) tvId.setText("Đơn #" + o.id);
 
@@ -83,30 +85,30 @@ public class OrderDetailActivity extends AppCompatActivity {
             tvStatus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getStatusColor(o.status)));
         }
 
-        // ── Stepper ──
         updateStepper(o.status);
 
-        // ── Date ──
         TextView tvDate = findViewById(R.id.tv_detail_date);
         if (tvDate != null) {
-            String dateStr = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-                    .format(new Date(o.createdAt));
+            String dateStr;
+            try {
+                SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+                Date d = in.parse(o.createdAt.replace(".000Z", ""));
+                dateStr = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(d);
+            } catch (Exception e) {
+                dateStr = o.createdAt;
+            }
             tvDate.setText(dateStr);
         }
 
-        // ── Address ──
         TextView tvAddr = findViewById(R.id.tv_detail_address);
         if (tvAddr != null) tvAddr.setText(o.address != null ? o.address : "–");
 
-        // ── Payment ──
         TextView tvPay = findViewById(R.id.tv_detail_payment);
         if (tvPay != null) tvPay.setText(o.paymentMethod != null ? o.paymentMethod : "COD");
 
-        // ── Items ──
         TextView tvItems = findViewById(R.id.tv_detail_items);
         if (tvItems != null) tvItems.setText(o.itemsSummary != null ? o.itemsSummary : "–");
 
-        // ── Note ──
         LinearLayout llNote = findViewById(R.id.ll_note_row);
         TextView tvNote = findViewById(R.id.tv_detail_note);
         if (o.note != null && !o.note.isEmpty()) {
@@ -114,7 +116,6 @@ public class OrderDetailActivity extends AppCompatActivity {
             if (tvNote != null) tvNote.setText(o.note);
         }
 
-        // ── Prices ──
         TextView tvSub = findViewById(R.id.tv_detail_subtotal);
         TextView tvShip = findViewById(R.id.tv_detail_shipping);
         TextView tvTotal = findViewById(R.id.tv_detail_total);
@@ -122,7 +123,6 @@ public class OrderDetailActivity extends AppCompatActivity {
         if (tvShip != null) tvShip.setText("+" + formatPrice(o.shippingFee));
         if (tvTotal != null) tvTotal.setText(formatPrice(o.totalPrice + o.shippingFee));
 
-        // ── Cancel info ──
         LinearLayout llCancelInfo = findViewById(R.id.ll_cancel_info);
         LinearLayout llRefundPolicy = findViewById(R.id.ll_refund_policy);
         if ("Đã hủy".equals(o.status)) {
@@ -132,9 +132,15 @@ public class OrderDetailActivity extends AppCompatActivity {
                 TextView tvTime = findViewById(R.id.tv_cancel_time);
                 if (tvReason != null)
                     tvReason.setText(o.cancelReason != null ? o.cancelReason : "Không rõ");
-                if (tvTime != null && o.cancelledAt > 0)
-                    tvTime.setText(new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-                            .format(new Date(o.cancelledAt)));
+                if (tvTime != null && o.cancelledAt != null) {
+                    try {
+                        SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+                        Date d = in.parse(o.cancelledAt.replace(".000Z", ""));
+                        tvTime.setText(new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(d));
+                    } catch (Exception e) {
+                        tvTime.setText(o.cancelledAt);
+                    }
+                }
             }
             if (llRefundPolicy != null) {
                 llRefundPolicy.setVisibility(View.VISIBLE);
@@ -150,7 +156,6 @@ public class OrderDetailActivity extends AppCompatActivity {
             }
         }
 
-        // ── Cancel button ──
         LinearLayout btnCancel = findViewById(R.id.btn_cancel_order);
         if (btnCancel != null) {
             boolean canCancel = "Chờ xác nhận".equals(o.status) || "Đang xử lý".equals(o.status);
@@ -158,6 +163,8 @@ public class OrderDetailActivity extends AppCompatActivity {
             btnCancel.setOnClickListener(v -> showCancelDialog());
         }
     }
+
+
 
     // ── Status stepper ──────────────────────────────────────────────────
     private void updateStepper(String status) {
@@ -269,15 +276,26 @@ public class OrderDetailActivity extends AppCompatActivity {
     }
 
     private void executeCancelOrder(String reason) {
-        ExecutorService ex = Executors.newSingleThreadExecutor();
-        ex.execute(() -> {
-            AppDatabase db = AppDatabase.getDatabase(this);
-            db.orderDao().cancelOrder(orderId, reason, System.currentTimeMillis());
-            runOnUiThread(() -> {
-                Toast.makeText(this, "Đã hủy đơn hàng thành công", Toast.LENGTH_SHORT).show();
-                loadOrderDetail(); // Reload UI
+        java.util.Map<String, String> body = new java.util.HashMap<>();
+        body.put("reason", reason);
+        com.example.cookapp.api.RetrofitClient.getClient(this)
+            .create(com.example.cookapp.api.ApiService.class)
+            .cancelOrder(orderId, body)
+            .enqueue(new retrofit2.Callback<com.example.cookapp.api.dto.OrderDto>() {
+                @Override
+                public void onResponse(retrofit2.Call<com.example.cookapp.api.dto.OrderDto> call, retrofit2.Response<com.example.cookapp.api.dto.OrderDto> response) {
+                    if (response.isSuccessful()) {
+                        Toast.makeText(OrderDetailActivity.this, "Đã hủy đơn hàng thành công", Toast.LENGTH_SHORT).show();
+                        loadOrderDetail();
+                    } else {
+                        Toast.makeText(OrderDetailActivity.this, "Không thể hủy đơn hàng", Toast.LENGTH_SHORT).show();
+                    }
+                }
+                @Override
+                public void onFailure(retrofit2.Call<com.example.cookapp.api.dto.OrderDto> call, Throwable t) {
+                    Toast.makeText(OrderDetailActivity.this, "Lỗi kết nối", Toast.LENGTH_SHORT).show();
+                }
             });
-        });
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────

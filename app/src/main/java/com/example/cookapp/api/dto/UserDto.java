@@ -7,4 +7,5 @@ public class UserDto {
     public String phoneNumber;
     public String address;
     public String avatarUrl;
+    public String role;   // "user" | "admin"
 }

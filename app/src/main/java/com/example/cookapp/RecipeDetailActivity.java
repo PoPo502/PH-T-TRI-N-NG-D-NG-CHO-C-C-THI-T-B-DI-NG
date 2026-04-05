@@ -183,13 +183,12 @@ public class RecipeDetailActivity extends AppCompatActivity {
         llShoppingItems = findViewById(R.id.ll_shopping_items);
         if (btnConfirmShopping != null && llShoppingItems != null) {
             btnConfirmShopping.setOnClickListener(v -> {
-                // Thu thập checkbox đã check từ các row LinearLayout
-                // (cấu trúc mới: mỗi row là LinearLayout chứa CheckBox + TextView store)
-                List<ShoppingListItemEntity> toInsert = new ArrayList<>();
+                // Thu thập checkbox đã check
+                List<CartItem> newCartItems = new ArrayList<>();
+                int selectedCount = 0;
+                
                 for (int i = 0; i < llShoppingItems.getChildCount(); i++) {
                     View child = llShoppingItems.getChildAt(i);
-
-                    // Tìm CheckBox — có thể nằm trực tiếp hoặc trong LinearLayout
                     CheckBox cb = null;
                     if (child instanceof CheckBox) {
                         cb = (CheckBox) child;
@@ -206,31 +205,25 @@ public class RecipeDetailActivity extends AppCompatActivity {
 
                     if (cb == null || !cb.isEnabled() || !cb.isChecked()) continue;
 
-                    ShoppingListItemEntity item = new ShoppingListItemEntity();
-                    // Tag format: "ingredientId|name|qty|unit|priceDong[|storeProductId]"
                     Object tag = cb.getTag();
                     if (tag instanceof String) {
                         String[] parts = ((String) tag).split("\\|");
-                        item.ingredient_name = parts.length > 1 ? parts[1] : cb.getText().toString();
-                        try { item.quantity = parts.length > 2 ? Float.parseFloat(parts[2]) : 1; } catch (Exception ignored) { item.quantity = 1; }
-                        item.unit = parts.length > 3 ? parts[3] : "";
+                        String ingName = parts.length > 1 ? parts[1] : cb.getText().toString();
+                        int qty = 1;
+                        try { qty = parts.length > 2 ? (int) Float.parseFloat(parts[2]) : 1; } catch (Exception ignored) { }
+                        String unit = parts.length > 3 ? parts[3] : "";
                         int price = 0;
                         try { price = parts.length > 4 ? Integer.parseInt(parts[4]) : 0; } catch (Exception ignored) {}
 
-                        // Thêm vào giỏ hàng với giá từ siêu thị
                         String cartId = "ing_" + (parts.length > 0 ? parts[0] : i);
-                        String cartUnit = item.unit == null ? "" : item.unit;
-                        CartManager.getInstance().addOrUpdateItem(cartId, item.ingredient_name, cartUnit, price, 1);
+                        newCartItems.add(new CartItem(cartId, ingName, unit, price, qty));
                     } else {
-                        item.ingredient_name = cb.getText().toString();
-                        item.quantity = 1;
-                        item.unit = "";
-                        CartManager.getInstance().addOrUpdateItem("ing_" + i, item.ingredient_name, 0, 1);
+                        newCartItems.add(new CartItem("ing_" + i, cb.getText().toString(), "", 0, 1));
                     }
-                    item.checked = false;
-                    toInsert.add(item);
+                    selectedCount++;
                 }
-                if (toInsert.isEmpty()) {
+                
+                if (newCartItems.isEmpty()) {
                     Toast.makeText(this, "Chọn ít nhất một nguyên liệu", Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -246,20 +239,11 @@ public class RecipeDetailActivity extends AppCompatActivity {
                 if (llInlineShoppingList != null)
                     llInlineShoppingList.setVisibility(View.GONE);
 
-                // Gọi API lưu shopping list (background)
-                for (ShoppingListItemEntity item : toInsert) {
-                    SyncShoppingListRequest.ShoppingItem dto =
-                        new SyncShoppingListRequest.ShoppingItem(
-                            item.ingredient_name,
-                            item.quantity,
-                            item.unit != null ? item.unit : "",
-                            false
-                        );
-                    shoppingRepo.addShoppingItem(dto, result -> { /* silent sync */ });
-                }
+                // Add to Cart, which automatically syncs to Backend ShoppingList DB in bulk!
+                CartManager.getInstance(this).addMultipleItems(newCartItems);
 
                 Toast.makeText(this,
-                    "✓ Đã thêm " + toInsert.size() + " nguyên liệu vào giỏ hàng!",
+                    "✓ Đã thêm " + selectedCount + " nguyên liệu vào giỏ hàng!",
                     Toast.LENGTH_SHORT).show();
             });
         }
@@ -315,7 +299,15 @@ public class RecipeDetailActivity extends AppCompatActivity {
 
             RecipeEntity recipe = db.recipeDao().getRecipeById(recipeId);
             List<RecipeStepEntity> steps = db.recipeDao().getStepsByRecipeId(recipeId);
-            List<RecipeIngredientEntity> ings = db.recipeDao().getIngredientsByRecipeId(recipeId);
+            List<RecipeIngredientEntity> rawIngs = db.recipeDao().getIngredientsByRecipeId(recipeId);
+            // Dedup: loại bỏ nguyên liệu trùng ingredient_id
+            java.util.LinkedHashMap<Integer, RecipeIngredientEntity> dedupMap = new java.util.LinkedHashMap<>();
+            if (rawIngs != null) {
+                for (RecipeIngredientEntity ri : rawIngs) {
+                    dedupMap.putIfAbsent(ri.ingredient_id, ri);
+                }
+            }
+            List<RecipeIngredientEntity> ings = new ArrayList<>(dedupMap.values());
             NutritionFactEntity nutrition = db.nutritionDao().getNutritionByRecipe(recipeId);
             
             final double finalAvg = db.favoriteReviewDao().getAverageRating(recipeId);
@@ -728,7 +720,13 @@ public class RecipeDetailActivity extends AppCompatActivity {
     ) {
         container.removeAllViews();
 
+        // Dedup: tránh hiển thị trùng nguyên liệu
+        java.util.Set<Integer> renderedIds = new java.util.HashSet<>();
+
         for (com.example.cookapp.data.local.entity.RecipeIngredientEntity ing : ings) {
+            // Bỏ qua nếu nguyên liệu đã render
+            if (!renderedIds.add(ing.ingredient_id)) continue;
+
             String name = ingNames.getOrDefault(ing.ingredient_id, "Nguyên liệu #" + ing.ingredient_id);
             String qtyStr = (ing.quantity == (int) ing.quantity)
                 ? String.valueOf((int) ing.quantity)
@@ -748,7 +746,9 @@ public class RecipeDetailActivity extends AppCompatActivity {
 
             // ── Hàng 1: Checkbox tên nguyên liệu ──
             android.widget.CheckBox cb = new android.widget.CheckBox(this);
-            cb.setText(name + "  (" + qtyStr + " " + unit + ")");
+            String displayQty = hasStore ? "1" : qtyStr;
+            String displayUnit = hasStore && cheapest.unit != null ? cheapest.unit : unit;
+            cb.setText(name + "  (" + displayQty + (hasStore ? " x " : " ") + displayUnit + ")");
             cb.setTextColor(hasStore ? android.graphics.Color.parseColor("#1A1A1A") : android.graphics.Color.parseColor("#AAAAAA"));
             cb.setTextSize(14f);
             cb.setChecked(hasStore);              // chỉ check nếu có sản phẩm
@@ -757,7 +757,7 @@ public class RecipeDetailActivity extends AppCompatActivity {
             int prodId = cheapest != null ? cheapest.id : -1;
             int price  = cheapest != null ? cheapest.priceDong : 0;
             String storeUnit = cheapest != null && cheapest.unit != null ? cheapest.unit : unit;
-            cb.setTag(ing.ingredient_id + "|" + name + "|" + qtyStr + "|" + storeUnit + "|" + price + "|" + prodId);
+            cb.setTag(ing.ingredient_id + "|" + name + "|" + displayQty + "|" + storeUnit + "|" + price + "|" + prodId);
             row.addView(cb);
 
             // ── Hàng 2: Store badge ──
@@ -772,7 +772,7 @@ public class RecipeDetailActivity extends AppCompatActivity {
                     + "  ·  " + priceStr + " đ  " + stars);
                 tvStore.setTextColor(android.graphics.Color.parseColor("#FF7043"));
             } else {
-                tvStore.setText("⚠ Chưa tìm thấy ở siêu thị gần đây");
+                tvStore.setText("⚠ Chưa tìm thấy ở WinMart");
                 tvStore.setTextColor(android.graphics.Color.parseColor("#999999"));
             }
             row.addView(tvStore);

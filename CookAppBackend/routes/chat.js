@@ -1,0 +1,90 @@
+const express = require('express');
+const router = express.Router();
+const { GoogleGenerativeAI } = require('@google/generative-ai');
+const Groq = require('groq-sdk');
+const {
+    Recipe, Category, Ingredient, NutritionFact, Favorite
+} = require('../models');
+const { authenticateToken } = require('../middleware/auth');
+
+// ─────────────────────────────────────────────
+// AI CHATBOT (Groq primary + Gemini fallback)
+// ─────────────────────────────────────────────
+
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
+const groq = new Groq({ apiKey: GROQ_API_KEY });
+
+async function buildSystemPrompt(userId) {
+    const allRecipes = await Recipe.findAll({
+        include: [
+            { model: Category },
+            { model: Ingredient, as: 'ingredients', through: { attributes: ['quantity', 'unit'] } },
+            { model: NutritionFact, as: 'nutrition' }
+        ]
+    });
+    const recipeContext = allRecipes.map(r => {
+        const plain = r.get({ plain: true });
+        const ings = (plain.ingredients || []).map(i => `${i.name} (${i.RecipeIngredient?.quantity || ''} ${i.RecipeIngredient?.unit || ''})`).join(', ');
+        const nutri = plain.nutrition ? `Calo: ${plain.nutrition.calories || '?'}, Protein: ${plain.nutrition.protein || '?'}g, Fat: ${plain.nutrition.fat || '?'}g, Carb: ${plain.nutrition.carbs || '?'}g` : '';
+        return `- ${plain.title} (${plain.difficulty || '?'}, ${plain.cook_time || '?'} phut): [${ings}]. ${nutri}`;
+    }).join('\n');
+    let favContext = '';
+    try {
+        const favs = await Favorite.findAll({ where: { user_id: userId }, include: [{ model: Recipe }] });
+        if (favs.length > 0) favContext = '\nMon yeu thich: ' + favs.map(f => f.Recipe?.title).filter(Boolean).join(', ');
+    } catch(e) {}
+    return `Ban la "Chef AI" — tro ly dau bep thong minh trong ung dung CookApp. Ban noi tieng Viet, than thien, vui ve, dung emoji.
+Ban co 3 kha nang: 1) Goi y mon an theo so thich 2) Tim mon tu nguyen lieu co san 3) Phan tich dinh duong.
+Danh sach cong thuc:\n${recipeContext}${favContext}
+Quy tac: Tra loi tieng Viet, ngan gon, dung bullet points. Uu tien mon CO TRONG danh sach.`;
+}
+
+async function chatWithGroq(systemPrompt, message, history) {
+    const msgs = [{ role: 'system', content: systemPrompt }];
+    (history || []).forEach(h => msgs.push({ role: h.role === 'user' ? 'user' : 'assistant', content: h.content }));
+    msgs.push({ role: 'user', content: message });
+    const c = await groq.chat.completions.create({ messages: msgs, model: 'llama-3.3-70b-versatile', temperature: 0.7, max_tokens: 1024 });
+    return c.choices[0]?.message?.content || 'Xin loi, toi khong hieu.';
+}
+
+async function chatWithGemini(systemPrompt, message, history) {
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+    const h = (history || []).map(x => ({ role: x.role === 'user' ? 'user' : 'model', parts: [{ text: x.content }] }));
+    const chat = model.startChat({ history: [
+        { role: 'user', parts: [{ text: systemPrompt }] },
+        { role: 'model', parts: [{ text: 'Vang, toi la Chef AI! 🍳' }] }, ...h
+    ]});
+    const result = await chat.sendMessage(message);
+    return result.response.text();
+}
+
+router.post('/chat', authenticateToken, async (req, res) => {
+    try {
+        const { message, history } = req.body;
+        if (!message) return res.status(400).json({ error: 'Missing message' });
+        const systemPrompt = await buildSystemPrompt(req.user.id);
+        let reply = '';
+        try {
+            if (GROQ_API_KEY) {
+                reply = await chatWithGroq(systemPrompt, message, history);
+            } else { throw new Error('No Groq key configured'); }
+        } catch (groqErr) {
+            console.log('Groq failed:', groqErr.message, '-> trying Gemini');
+            try { reply = await chatWithGemini(systemPrompt, message, history); }
+            catch (geminiErr) { return res.status(500).json({ error: 'AI dang ban, vui long thu lai!' }); }
+        }
+        res.json({ reply });
+    } catch (e) { res.status(500).json({ error: 'Loi AI: ' + e.message }); }
+});
+
+// ─────────────────────────────────────────────
+// HEALTH CHECK
+// ─────────────────────────────────────────────
+router.get('/health', (req, res) => {
+    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+module.exports = router;

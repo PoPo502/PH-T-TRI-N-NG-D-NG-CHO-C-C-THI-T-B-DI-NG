@@ -16,12 +16,14 @@ public class SyncShoppingListRequest {
         public float  quantity;
         public String unit;
         public boolean checked;
+        public int price;
 
-        public ShoppingItem(String ingredient_name, float quantity, String unit, boolean checked) {
+        public ShoppingItem(String ingredient_name, float quantity, String unit, boolean checked, int price) {
             this.ingredient_name = ingredient_name;
             this.quantity = quantity;
             this.unit = unit;
             this.checked = checked;
+            this.price = price;
         }
     }
 }
