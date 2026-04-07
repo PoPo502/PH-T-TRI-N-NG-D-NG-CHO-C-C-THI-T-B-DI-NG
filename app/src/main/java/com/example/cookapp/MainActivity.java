@@ -57,6 +57,7 @@ public class MainActivity extends AppCompatActivity {
                 if (id == R.id.nav_shop) {
                     startActivityWithNoTransition(new Intent(this, ShopActivity.class)); return true;
                 } else if (id == R.id.nav_fav) {
+                    if (SessionManager.requireLogin(this)) return true;
                     startActivityWithNoTransition(new Intent(this, FavoritesActivity.class)); return true;
                 } else if (id == R.id.nav_settings) {
                     startActivityWithNoTransition(new Intent(this, SettingsActivity.class)); return true;

@@ -12,6 +12,7 @@
 
     <application
         android:allowBackup="true"
+        android:largeHeap="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -22,19 +23,31 @@
         android:theme="@style/Theme.Cookapp">
         <activity
             android:name=".MainActivity"
-            android:exported="false" />
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".RecipeListActivity"
             android:exported="false" />
         <activity
             android:name=".RecipeDetailActivity"
             android:hardwareAccelerated="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
         <activity
             android:name=".ShopActivity"
             android:exported="false" />
         <activity
             android:name=".CookingModeActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false" />
+        <activity
+            android:name=".VideoPlayerActivity"
+            android:hardwareAccelerated="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
         <activity
             android:name=".ShoppingListActivity"
@@ -52,7 +65,7 @@
             android:name=".CheckoutActivity"
             android:exported="false" />
         <activity
-            android:name=".BankPaymentActivity"
+            android:name=".VnpayPaymentActivity"
             android:exported="false" />
         <activity
             android:name=".OrderSuccessActivity"
@@ -86,12 +99,7 @@
             android:exported="false" />
         <activity
             android:name=".LoginActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false" />
         <activity
             android:name=".RegisterActivity"
             android:exported="false" />
@@ -112,6 +120,9 @@
             android:exported="false" />
         <activity
             android:name=".AdminAddRecipeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".admin.AdminEditTimeActivity"
             android:exported="false" />
     </application>
 

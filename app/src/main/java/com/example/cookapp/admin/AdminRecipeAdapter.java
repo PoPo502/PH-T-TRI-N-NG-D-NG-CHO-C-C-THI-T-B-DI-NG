@@ -18,11 +18,14 @@ import java.util.List;
 public class AdminRecipeAdapter extends RecyclerView.Adapter<AdminRecipeAdapter.VH> {
 
     private List<Recipe> items;
-    private final OnDeleteListener listener;
+    private final AdminRecipeListener listener;
 
-    public interface OnDeleteListener { void onDelete(Recipe recipe); }
+    public interface AdminRecipeListener { 
+        void onDelete(Recipe recipe); 
+        void onEditTime(Recipe recipe);
+    }
 
-    public AdminRecipeAdapter(List<Recipe> items, OnDeleteListener listener) {
+    public AdminRecipeAdapter(List<Recipe> items, AdminRecipeListener listener) {
         this.items = items;
         this.listener = listener;
     }
@@ -53,6 +56,7 @@ public class AdminRecipeAdapter extends RecyclerView.Adapter<AdminRecipeAdapter.
         }
 
         h.btnDelete.setOnClickListener(v -> { if (listener != null) listener.onDelete(r); });
+        h.btnEditTime.setOnClickListener(v -> { if (listener != null) listener.onEditTime(r); });
     }
 
     @Override
@@ -60,7 +64,7 @@ public class AdminRecipeAdapter extends RecyclerView.Adapter<AdminRecipeAdapter.
 
     static class VH extends RecyclerView.ViewHolder {
         ImageView ivThumb;
-        TextView tvTitle, tvCategory, tvTime, btnDelete;
+        TextView tvTitle, tvCategory, tvTime, btnDelete, btnEditTime;
         VH(View v) {
             super(v);
             ivThumb = v.findViewById(R.id.iv_thumb);
@@ -68,6 +72,7 @@ public class AdminRecipeAdapter extends RecyclerView.Adapter<AdminRecipeAdapter.
             tvCategory = v.findViewById(R.id.tv_category);
             tvTime = v.findViewById(R.id.tv_time);
             btnDelete = v.findViewById(R.id.btn_delete);
+            btnEditTime = v.findViewById(R.id.btn_edit_time);
         }
     }
 }

@@ -36,6 +36,15 @@ public class OrderDto {
     @SerializedName("cancelledAt")
     public String cancelledAt;
 
+    @SerializedName("paymentStatus")
+    public String paymentStatus;
+
+    @SerializedName("paymentCode")
+    public String paymentCode;
+
+    @SerializedName("paidAt")
+    public String paidAt;
+
     @SerializedName("created_at")
     public String createdAt;
 

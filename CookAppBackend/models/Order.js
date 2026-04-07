@@ -50,6 +50,23 @@ const Order = sequelize.define('Order', {
     },
     cancelledAt: {
         type: DataTypes.DATE
+    },
+    paymentStatus: {
+        type: DataTypes.STRING,
+        defaultValue: null  // null for COD, 'pending'/'paid'/'expired' for bank transfer
+    },
+    paymentCode: {
+        type: DataTypes.STRING,
+        unique: true,
+        defaultValue: null  // e.g. "COOKAPP42"
+    },
+    paidAt: {
+        type: DataTypes.DATE,
+        defaultValue: null
+    },
+    sepayTransactionId: {
+        type: DataTypes.STRING,
+        defaultValue: null  // SePay transaction ID to prevent duplicates
     }
 }, {
     timestamps: true,

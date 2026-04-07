@@ -294,13 +294,13 @@ async function seedDatabase() {
         // 5. RECIPE STEPS (65+ bước)
         // ────────────────────────────────────────────
         await RecipeStep.bulkCreate([
-            // R1 – Gà xào sả ớt
-            { recipe_id:r1.id, step_number:1, instruction:'Rửa sạch thịt gà, chặt miếng vừa ăn và để ráo nước.', timer_seconds:0 },
-            { recipe_id:r1.id, step_number:2, instruction:'Ướp gà cùng sả băm, ớt, muối, nước mắm và 1 muỗng đường. Để ngấm 15 phút.', timer_seconds:900 },
-            { recipe_id:r1.id, step_number:3, instruction:'Bắc chảo lên bếp, đổ dầu ăn, phi tỏi vàng thơm.', timer_seconds:60 },
-            { recipe_id:r1.id, step_number:4, instruction:'Xào gà trên lửa lớn khoảng 5 phút đến khi chín vàng đều.', timer_seconds:300 },
-            { recipe_id:r1.id, step_number:5, instruction:'Thêm sả cây đập dập vào xào cùng.', timer_seconds:60 },
-            { recipe_id:r1.id, step_number:6, instruction:'Nêm gia vị vừa miệng, tắt bếp, trang trí lá chanh và ớt.', timer_seconds:0 },
+            // R1 – Gà xào sả ớt (Thêm video_start_time mẫu để demo độ chính xác mili-giây)
+            { recipe_id:r1.id, step_number:1, instruction:'Rửa sạch thịt gà, chặt miếng vừa ăn và để ráo nước.', timer_seconds:0, video_start_time: 0 },
+            { recipe_id:r1.id, step_number:2, instruction:'Ướp gà cùng sả băm, ớt, muối, nước mắm và 1 muỗng đường. Để ngấm 15 phút.', timer_seconds:900, video_start_time: 5 },
+            { recipe_id:r1.id, step_number:3, instruction:'Bắc chảo lên bếp, đổ dầu ăn, phi tỏi vàng thơm.', timer_seconds:60, video_start_time: 12 },
+            { recipe_id:r1.id, step_number:4, instruction:'Xào gà trên lửa lớn khoảng 5 phút đến khi chín vàng đều.', timer_seconds:300, video_start_time: 18 },
+            { recipe_id:r1.id, step_number:5, instruction:'Thêm sả cây đập dập vào xào cùng.', timer_seconds:60, video_start_time: 25 },
+            { recipe_id:r1.id, step_number:6, instruction:'Nêm gia vị vừa miệng, tắt bếp, trang trí lá chanh và ớt.', timer_seconds:0, video_start_time: 32 },
 
             // R2 – Đậu phụ sốt cà chua
             { recipe_id:r2.id, step_number:1, instruction:'Cắt đậu phụ thành miếng vuông khoảng 2cm.', timer_seconds:0 },

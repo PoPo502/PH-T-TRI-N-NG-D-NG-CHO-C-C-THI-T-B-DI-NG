@@ -37,7 +37,6 @@ public class RecipeListActivity extends AppCompatActivity {
     // ── Unified Filter States ─────────────────────────────────────────────
     private String currentSearchText = "";
     private String currentDifficulty = "Tất cả";
-    private String includeIngredientText = "";
     private boolean isVeg, isKeto, isLowCarb, isEatClean, isGlutenFree, isDairyFree, isSeafoodFree, isPeanutFree;
 
     private RecipeAdapter adapter;
@@ -168,14 +167,25 @@ public class RecipeListActivity extends AppCompatActivity {
         String lowerSearch = currentSearchText.toLowerCase(java.util.Locale.ROOT);
 
         for (Recipe r : fullList) {
-            // 1. Search Query Check (title matches OR time <= searchTime)
+            // 1. Search Query Check (title OR ingredient name OR cook time)
             boolean matchesSearch = false;
             if (currentSearchText.isEmpty()) {
                 matchesSearch = true;
             } else {
+                // Tìm theo tên món
                 if (r.getTitle() != null && StringUtil.containsIgnoreCaseAndAccents(r.getTitle(), lowerSearch)) {
                     matchesSearch = true;
                 }
+                // Tìm theo nguyên liệu
+                if (!matchesSearch && r.getIngredients() != null) {
+                    for (Recipe.IngredientInfo ing : r.getIngredients()) {
+                        if (ing.name != null && StringUtil.containsIgnoreCaseAndAccents(ing.name, lowerSearch)) {
+                            matchesSearch = true;
+                            break;
+                        }
+                    }
+                }
+                // Tìm theo thời gian nấu (nhập số)
                 if (!matchesSearch && searchMaxTime != -1) {
                     try {
                         String t = r.getTime() != null ? r.getTime().replaceAll("[^0-9]", "") : "0";
@@ -194,40 +204,7 @@ public class RecipeListActivity extends AppCompatActivity {
                 }
             }
 
-            // 3. Ingredient Filter Check (checking actual ingredients inside Recipe)
-            if (!includeIngredientText.isEmpty()) {
-                String[] queries = includeIngredientText.split(",");
-                boolean hasAllRequestedIngredients = true;
-
-                for (String q : queries) {
-                    String cleanQ = q.trim();
-                    if (cleanQ.isEmpty()) continue;
-
-                    boolean hasThisIngredient = false;
-                    if (r.getIngredients() != null && !r.getIngredients().isEmpty()) {
-                        for (Recipe.IngredientInfo ing : r.getIngredients()) {
-                            if (ing.name != null && StringUtil.containsIgnoreCaseAndAccents(ing.name, cleanQ)) {
-                                hasThisIngredient = true;
-                                break;
-                            }
-                        }
-                    } else {
-                        // Fallback to title check if ingredients aren't loaded properly
-                        if (r.getTitle() != null && StringUtil.containsIgnoreCaseAndAccents(r.getTitle(), cleanQ)) {
-                            hasThisIngredient = true;
-                        }
-                    }
-
-                    if (!hasThisIngredient) {
-                        hasAllRequestedIngredients = false;
-                        break;
-                    }
-                }
-
-                if (!hasAllRequestedIngredients) continue;
-            }
-
-            // 4. Strict Diet & Exclusion Flags (DB-backed tags)
+            // 3. Strict Diet & Exclusion Flags (DB-backed tags)
             boolean skip = false;
 
             // 4A. Dietary Types (OR logic: if user checks any, recipe must match AT LEAST ONE selected diet)
@@ -306,8 +283,6 @@ public class RecipeListActivity extends AppCompatActivity {
             if (btnClose != null) btnClose.setOnClickListener(x -> dialog.dismiss());
 
             // Pre-fill previously selected values
-            android.widget.EditText etInclude = dialogView.findViewById(R.id.et_include);
-            if (etInclude != null) etInclude.setText(includeIngredientText);
             setCheckboxState(dialogView, R.id.cb_vegetarian, isVeg);
             setCheckboxState(dialogView, R.id.cb_keto, isKeto);
             setCheckboxState(dialogView, R.id.cb_lowcarb, isLowCarb);
@@ -320,8 +295,6 @@ public class RecipeListActivity extends AppCompatActivity {
             View btnApply = dialogView.findViewById(R.id.btn_apply_filter);
             if (btnApply != null) {
                 btnApply.setOnClickListener(x -> {
-                    if (etInclude != null) includeIngredientText = etInclude.getText().toString().trim().toLowerCase();
-
                     isVeg      = isChecked(dialogView, R.id.cb_vegetarian);
                     isKeto     = isChecked(dialogView, R.id.cb_keto);
                     isLowCarb  = isChecked(dialogView, R.id.cb_lowcarb);

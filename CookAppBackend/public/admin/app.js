@@ -439,7 +439,10 @@ async function loadRecipes(page = 1, search = '') {
                                 <td>${r.Category?.name || '—'}</td>
                                 <td>${r.cook_time || '—'}</td>
                                 <td>${r.difficulty || '—'}</td>
-                                <td><button class="btn btn-danger btn-sm" onclick="deleteRecipe(${r.id})">🗑</button></td>
+                                <td>
+                                    <button class="btn btn-outline btn-sm" onclick="editSteps(${r.id}, '${r.title.replace(/'/g, "\\'")}')">⏱️ Giờ</button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteRecipe(${r.id})">🗑</button>
+                                </td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -466,6 +469,108 @@ async function deleteRecipe(id) {
         toast('Đã xóa công thức', 'success');
         loadRecipes(pageData.recipes?.page || 1);
     } catch (e) { toast(e.message, 'error'); }
+}
+
+async function editSteps(id, title) {
+    try {
+        const steps = await apiFetch(`/api/admin/recipes/${id}/steps`);
+        let html = `<h3>Chỉnh thời gian Video - ${title}</h3>
+                    <p style="margin-bottom:15px; color:#666; font-size:14px;">Nhập số giây xuất hiện cảnh trong Video của từng bước nấu.</p>
+                    <div style="max-height:60vh; overflow-y:auto; padding-right:10px;">`;
+        if(steps.length === 0) {
+            html += `<p>Món ăn này chưa có bước nào!</p>`;
+        } else {
+            steps.forEach(s => {
+                html += `<div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; background:#f5f6f8; padding:10px; border-radius:6px;">
+                            <div style="width:30px; font-weight:bold;">\u00A0\u00A0Bước ${s.step_number}.</div>
+                            <div style="flex:1; font-size:13px; line-height:1.4;">${s.instruction}</div>
+                            <div style="width:80px;">
+                                <input type="number" id="step_time_${s.id}" class="form-input" style="padding:5px;" value="${s.video_start_time || 0}" min="0">
+                            </div>
+                            <div style="font-size:12px; color:#888; width: 40px">giây</div>
+                         </div>`;
+            });
+        }
+        html += `</div>
+                 <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        ${steps.length > 0 ? `<button class="btn btn-outline" id="btn_auto_sync" onclick="autoSyncVideo(${id})" style="border-color:#b91c1c; color:#b91c1c; font-weight:600;">✨ Tự động bằng AI (Gemini)</button>
+                        <span id="sync_status" style="margin-left:10px; font-size:13px; color:#666;"></span>` : ''}
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <button class="btn btn-outline" onclick="closeAdminModal()">Hủy</button>
+                        ${steps.length > 0 ? `<button class="btn btn-primary" onclick="saveSteps(${id}, [${steps.map(s => s.id).join(',')}])">Lưu mốc thời gian</button>` : ''}
+                    </div>
+                 </div>`;
+        showAdminModal(html);
+    } catch (e) { toast(e.message, 'error'); }
+}
+
+async function autoSyncVideo(recipeId) {
+    const btn = document.getElementById('btn_auto_sync');
+    const status = document.getElementById('sync_status');
+    btn.disabled = true;
+    btn.style.opacity = '0.5';
+    status.innerText = 'Đang phân tích video (có thể mất 1-2 phút)... Vui lòng không đóng cửa sổ!';
+    
+    try {
+        const res = await apiFetch(`/api/admin/recipes/${recipeId}/auto-sync-video`, {
+            method: 'POST'
+        });
+        
+        status.innerText = '✅ Phân tích hoàn tất!';
+        toast('Đồng bộ bằng AI thành công!', 'success');
+        
+        // Auto-fill inputs
+        if (res.data && Array.isArray(res.data)) {
+            res.data.forEach(item => {
+                const input = document.getElementById(`step_time_${item.id}`);
+                if (input) input.value = item.video_start_time;
+            });
+        }
+    } catch (e) {
+        status.innerText = '❌ Lỗi: ' + e.message;
+        toast('Trục trặc AI: ' + e.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+    }
+}
+
+async function saveSteps(recipeId, stepIds) {
+    const payloadSteps = stepIds.map(id => ({
+        id: id,
+        video_start_time: parseInt(document.getElementById(`step_time_${id}`).value) || 0
+    }));
+    try {
+        await apiFetch(`/api/admin/recipes/${recipeId}/steps`, {
+            method: 'PUT',
+            body: JSON.stringify({ steps: payloadSteps })
+        });
+        toast('Đã lưu mốc thời gian!', 'success');
+        closeAdminModal();
+    } catch (e) { toast(e.message, 'error'); }
+}
+
+function showAdminModal(html) {
+    let modal = document.getElementById('admin-modal');
+    if(!modal) {
+        modal = document.createElement('div');
+        modal.id = 'admin-modal';
+        modal.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; align-items:center; justify-content:center;';
+        const modalContent = document.createElement('div');
+        modalContent.id = 'admin-modal-content';
+        modalContent.style.cssText = 'background:white; padding:20px; border-radius:12px; width:90%; max-width:600px; box-shadow:0 10px 25px rgba(0,0,0,0.2);';
+        modal.appendChild(modalContent);
+        document.body.appendChild(modal);
+    }
+    document.getElementById('admin-modal-content').innerHTML = html;
+    modal.style.display = 'flex';
+}
+
+function closeAdminModal() {
+    const modal = document.getElementById('admin-modal');
+    if(modal) modal.style.display = 'none';
 }
 
 // ── USERS ─────────────────────────────────────────

@@ -238,6 +238,19 @@
                     android:textColor="#F58700"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <!-- Skip / Guest browse -->
+            <TextView
+                android:id="@+id/tv_skip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginTop="16dp"
+                android:paddingVertical="8dp"
+                android:paddingHorizontal="16dp"
+                android:text="Khám phá ngay →"
+                android:textColor="#79747E"
+                android:textSize="14sp" />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

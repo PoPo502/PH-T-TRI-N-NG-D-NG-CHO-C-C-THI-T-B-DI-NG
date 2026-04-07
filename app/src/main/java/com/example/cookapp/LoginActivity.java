@@ -31,10 +31,12 @@ public class LoginActivity extends AppCompatActivity {
             return insets;
         });
 
-        // Auto-login if session valid
         SessionManager session = new SessionManager(this);
+
+        // Nếu đã đăng nhập rồi thì quay lại luôn (không cần hiện form)
         if (session.isLoggedIn() && session.getUserId() != -1 && !session.getAuthToken().isEmpty()) {
-            navigateToMain();
+            setResult(RESULT_OK);
+            finish();
             return;
         }
 
@@ -64,7 +66,8 @@ public class LoginActivity extends AppCompatActivity {
                         AuthResponse res = result.data;
                         if (res != null && res.user != null) {
                             session.saveUserProfile(res.user.id, res.user.fullName, res.user.email, res.token);
-                            navigateToMain();
+                            setResult(RESULT_OK);
+                            finish();
                         }
                     } else if (result.status == Resource.Status.ERROR) {
                         btnLogin.setEnabled(true);
@@ -79,10 +82,11 @@ public class LoginActivity extends AppCompatActivity {
         if (tvRegister != null)
             tvRegister.setOnClickListener(v ->
                 startActivity(new Intent(LoginActivity.this, RegisterActivity.class)));
-    }
 
-    private void navigateToMain() {
-        startActivity(new Intent(LoginActivity.this, MainActivity.class));
-        finish();
+        // Nút "Khám phá ngay" cho guest — quay lại màn hình browse
+        TextView tvSkip = findViewById(R.id.tv_skip);
+        if (tvSkip != null) {
+            tvSkip.setOnClickListener(v -> finish());
+        }
     }
 }

@@ -80,7 +80,20 @@ public class AdminContentFragment extends Fragment {
 
         rvContent.setLayoutManager(new LinearLayoutManager(getContext()));
 
-        recipeAdapter = new AdminRecipeAdapter(new ArrayList<>(), this::confirmDeleteRecipe);
+        recipeAdapter = new AdminRecipeAdapter(new ArrayList<>(), new AdminRecipeAdapter.AdminRecipeListener() {
+            @Override
+            public void onDelete(Recipe recipe) {
+                confirmDeleteRecipe(recipe);
+            }
+
+            @Override
+            public void onEditTime(Recipe recipe) {
+                Intent intent = new Intent(requireContext(), AdminEditTimeActivity.class);
+                intent.putExtra("recipe_id", recipe.getId());
+                intent.putExtra("recipe_title", recipe.getTitle());
+                startActivity(intent);
+            }
+        });
         postAdapter = new AdminPostAdapter(new ArrayList<>(), this::confirmDeletePost);
         reviewAdapter = new AdminReviewAdapter(new ArrayList<>(), this::confirmDeleteReview);
 

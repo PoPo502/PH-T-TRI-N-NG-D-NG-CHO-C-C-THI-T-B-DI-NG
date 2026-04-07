@@ -45,6 +45,7 @@ public class ShoppingListActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_shopping_list);
+        if (SessionManager.requireLogin(this)) { finish(); return; }
 
         // Login-gate
         SessionManager session = new SessionManager(this);

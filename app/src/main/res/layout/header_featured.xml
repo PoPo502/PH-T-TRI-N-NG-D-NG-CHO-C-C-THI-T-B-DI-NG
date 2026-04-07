@@ -102,7 +102,7 @@
         android:drawablePadding="12dp"
         android:elevation="1dp"
         android:gravity="center_vertical"
-        android:text="Tìm món ăn, nguyên liệu..."
+        android:text="Tìm tên món hoặc nguyên liệu..."
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:textColor="#49454F"

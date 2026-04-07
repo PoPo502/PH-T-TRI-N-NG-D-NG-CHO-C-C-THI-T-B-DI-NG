@@ -7,37 +7,7 @@
     android:background="#FFFFFF"
     tools:context=".RecipeDetailActivity">
 
-    <!-- ── STICKY LET'S COOK BUTTON ── -->
-    <LinearLayout
-        android:id="@+id/btn_lets_cook"
-        android:layout_width="wrap_content"
-        android:layout_height="50dp"
-        app:layout_constraintBottom_toTopOf="@id/bottom_nav"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="16dp"
-        android:background="@drawable/bg_btn_orange_pill"
-        android:backgroundTint="#BF6A02"
-        android:gravity="center"
-        android:paddingHorizontal="24dp"
-        android:orientation="horizontal"
-        android:elevation="8dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Let's cook"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_marginStart="8dp"
-            android:src="@drawable/ic_play_triangle"
-            app:tint="#FFFFFF" />
-    </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"
@@ -50,7 +20,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="24dp">
+            android:paddingBottom="120dp">
 
             <!-- Back Arrow -->
             <ImageView
@@ -155,13 +125,6 @@
                     android:layout_height="22dp"
                     android:layout_marginStart="16dp"
                     android:src="@drawable/ic_share_outline" />
-
-                <!-- Chat/Comment Icon -->
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_marginStart="16dp"
-                    android:src="@drawable/ic_message" />
             </LinearLayout>
 
             <!-- Description Box -->
@@ -276,13 +239,35 @@
                     app:show_timeout="3000"
                     app:resize_mode="fill" />
 
+                <!-- VideoView — Android native player (backup cho audio) -->
+                <VideoView
+                    android:id="@+id/native_video_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
+
+                <!-- Fullscreen toggle button overlay -->
+                <ImageView
+                    android:id="@+id/btn_video_fullscreen"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="8dp"
+                    android:layout_marginBottom="48dp"
+                    android:padding="10dp"
+                    android:src="@android:drawable/ic_menu_view"
+                    android:background="#88000000"
+                    android:scaleType="fitCenter"
+                    android:visibility="gone"
+                    android:elevation="20dp"
+                    app:tint="#FFFFFF" />
+
                 <!-- WebView — YouTube IFrame Player API (không cần thư viện ngoài) -->
                 <WebView
                     android:id="@+id/web_view_video"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:visibility="gone" />
-
 
             </FrameLayout>
 
@@ -754,17 +739,51 @@
                 </LinearLayout>
 
             </LinearLayout>
-        </LinearLayout>
+
+        </LinearLayout>
     </ScrollView>
 
     <!-- ── BOTTOM NAVIGATION ── -->
     <!-- Bottom Navigation Bar (Include) -->
     <include
+        android:id="@+id/bottom_nav"
         layout="@layout/layout_bottom_nav"
         android:layout_width="0dp"
         android:layout_height="99dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- ── STICKY LET'S COOK BUTTON (after nav so it floats on top) ── -->
+    <LinearLayout
+        android:id="@+id/btn_lets_cook"
+        android:layout_width="wrap_content"
+        android:layout_height="50dp"
+        app:layout_constraintBottom_toTopOf="@id/bottom_nav"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_btn_orange_pill"
+        android:backgroundTint="#BF6A02"
+        android:gravity="center"
+        android:paddingHorizontal="24dp"
+        android:orientation="horizontal"
+        android:elevation="8dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Let's cook"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="8dp"
+            android:src="@drawable/ic_play_triangle"
+            app:tint="#FFFFFF" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

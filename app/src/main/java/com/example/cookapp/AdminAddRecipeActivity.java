@@ -248,8 +248,14 @@ public class AdminAddRecipeActivity extends AppCompatActivity {
 
     private void addStepRow() {
         LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setOrientation(LinearLayout.VERTICAL);
         row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setPadding(0, 8, 0, 16);
+
+        LinearLayout rowTop = new LinearLayout(this);
+        rowTop.setOrientation(LinearLayout.HORIZONTAL);
+        rowTop.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        rowTop.setGravity(android.view.Gravity.CENTER_VERTICAL);
         row.setPadding(0, 8, 0, 8);
 
         TextView tvIndex = new TextView(this);
@@ -257,11 +263,19 @@ public class AdminAddRecipeActivity extends AppCompatActivity {
         tvIndex.setTextColor(android.graphics.Color.WHITE);
         tvIndex.setTextSize(16);
 
+        EditText etTitle = new EditText(this);
+        etTitle.setHint("Tóm tắt (Ví dụ: Sơ chế gà)");
+        etTitle.setTextColor(android.graphics.Color.WHITE);
+        etTitle.setHintTextColor(android.graphics.Color.GRAY);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        etTitle.setLayoutParams(titleParams);
+        
         EditText etInstruction = new EditText(this);
-        etInstruction.setHint("Làm gì đó...");
+        etInstruction.setHint("Chi tiết (Khoảng 700g gà...)");
         etInstruction.setTextColor(android.graphics.Color.WHITE);
         etInstruction.setHintTextColor(android.graphics.Color.GRAY);
-        LinearLayout.LayoutParams txtParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams txtParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        txtParams.leftMargin = (int) (tvIndex.getPaint().measureText("B10: ") > 0 ? tvIndex.getPaint().measureText("B10: ") : 80);
         etInstruction.setLayoutParams(txtParams);
 
         ImageView ivDelete = new ImageView(this);
@@ -271,12 +285,59 @@ public class AdminAddRecipeActivity extends AppCompatActivity {
         ivDelete.setOnClickListener(v -> {
             containerSteps.removeView(row);
             stepRows.remove(row);
-            // Optional: Recalculate step numbers
         });
 
-        row.addView(tvIndex);
-        row.addView(etInstruction);
-        row.addView(ivDelete);
+        rowTop.addView(tvIndex);
+        rowTop.addView(etTitle);
+        rowTop.addView(ivDelete);
+
+        LinearLayout rowMid = new LinearLayout(this);
+        rowMid.setOrientation(LinearLayout.HORIZONTAL);
+        rowMid.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        rowMid.addView(etInstruction);
+
+        LinearLayout rowBottom = new LinearLayout(this);
+        rowBottom.setOrientation(LinearLayout.HORIZONTAL);
+        rowBottom.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Add a spacer to align with instruction
+        View spacer = new View(this);
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(tvIndex.getPaint().measureText("B10: ") > 0 ? (int)tvIndex.getPaint().measureText("B10: ") : 100, 10));
+        
+        EditText etTimer = new EditText(this);
+        etTimer.setHint("Hẹn Giờ (Phút)");
+        etTimer.setTextColor(android.graphics.Color.WHITE);
+        etTimer.setHintTextColor(android.graphics.Color.GRAY);
+        etTimer.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        etTimer.setBackgroundResource(R.drawable.bg_rounded_8dp_d9d9d9);
+        etTimer.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF242838));
+        etTimer.setGravity(android.view.Gravity.CENTER);
+        etTimer.setTextSize(12);
+        LinearLayout.LayoutParams timerParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        timerParams.leftMargin = 4;
+        timerParams.rightMargin = 8;
+        etTimer.setLayoutParams(timerParams);
+
+        EditText etVideoStart = new EditText(this);
+        etVideoStart.setHint("Giây Video");
+        etVideoStart.setTextColor(android.graphics.Color.WHITE);
+        etVideoStart.setHintTextColor(android.graphics.Color.GRAY);
+        etVideoStart.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        etVideoStart.setBackgroundResource(R.drawable.bg_rounded_8dp_d9d9d9);
+        etVideoStart.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF242838));
+        etVideoStart.setGravity(android.view.Gravity.CENTER);
+        etVideoStart.setTextSize(12);
+        LinearLayout.LayoutParams videoParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        videoParams.leftMargin = 8;
+        videoParams.rightMargin = 4;
+        etVideoStart.setLayoutParams(videoParams);
+
+        rowBottom.addView(spacer);
+        rowBottom.addView(etTimer);
+        rowBottom.addView(etVideoStart);
+
+        row.addView(rowTop);
+        row.addView(rowMid);
+        row.addView(rowBottom);
 
         containerSteps.addView(row);
         stepRows.add(row);
@@ -333,12 +394,24 @@ public class AdminAddRecipeActivity extends AppCompatActivity {
         dto.steps = new ArrayList<>();
         for (View row : stepRows) {
             if (row instanceof LinearLayout) {
-                EditText et = (EditText) ((LinearLayout) row).getChildAt(1);
-                String ins = et.getText().toString().trim();
-                if (!ins.isEmpty()) {
+                LinearLayout parentLinear = (LinearLayout) row;
+                LinearLayout rowTop = (LinearLayout) parentLinear.getChildAt(0);
+                LinearLayout rowMid = (LinearLayout) parentLinear.getChildAt(1);
+                LinearLayout rowBottom = (LinearLayout) parentLinear.getChildAt(2);
+                
+                EditText etStepTitle = (EditText) rowTop.getChildAt(1);
+                EditText etInst = (EditText) rowMid.getChildAt(0);
+                EditText etTimer = (EditText) rowBottom.getChildAt(1);
+                EditText etVideoStart = (EditText) rowBottom.getChildAt(2);
+                
+                String stepTitle = etStepTitle.getText().toString().trim();
+                String ins = etInst.getText().toString().trim();
+                if (!ins.isEmpty() || !stepTitle.isEmpty()) {
                     AdminRecipeCreateDto.StepDto s = new AdminRecipeCreateDto.StepDto();
+                    s.title = stepTitle;
                     s.instruction = ins;
-                    s.timerSeconds = 0;
+                    s.timerSeconds = parseIntSafe(etTimer) * 60;
+                    s.videoStartTime = parseIntSafe(etVideoStart);
                     dto.steps.add(s);
                 }
             }

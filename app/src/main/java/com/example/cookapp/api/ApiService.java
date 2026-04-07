@@ -30,6 +30,7 @@ import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.PATCH;
 import retrofit2.http.POST;
+import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
 import retrofit2.http.Multipart;
@@ -182,6 +183,14 @@ public interface ApiService {
     @PATCH("api/orders/{id}/cancel")
     Call<OrderDto> cancelOrder(@Path("id") int orderId, @Body java.util.Map<String, String> body);
 
+    // --- PAYMENT STATUS (SePay) ---
+    @GET("api/payment/status/{orderId}")
+    Call<com.example.cookapp.api.dto.PaymentStatusResponse> getPaymentStatus(@Path("orderId") int orderId);
+
+    // --- VNPAY ---
+    @POST("api/payment/vnpay/create_url")
+    Call<com.example.cookapp.api.dto.VnpayUrlResponse> createVnpayUrl(@Body java.util.Map<String, Object> body);
+
     // --- ADMIN ---
     @GET("api/admin/stats")
     Call<com.example.cookapp.api.dto.AdminStatsDto> getAdminStats();
@@ -240,9 +249,18 @@ public interface ApiService {
     @GET("api/admin/recipe-metadata")
     Call<com.example.cookapp.api.dto.RecipeMetadataResponse> getRecipeMetadata();
 
+    @POST("api/admin/recipes/{id}/auto-sync-video")
+    Call<com.example.cookapp.api.dto.GenericResponse> autoSyncVideo(@Path("id") int recipeId);
+
+    @PUT("api/admin/recipes/{id}/steps")
+    Call<com.example.cookapp.api.dto.GenericResponse> updateRecipeSteps(
+        @Path("id") int recipeId, 
+        @Body com.example.cookapp.api.dto.AdminStepsUpdateRequest request
+    );
+
     @Multipart
     @POST("api/admin/recipes")
-    Call<GenericResponse> createRecipe(
+    Call<com.example.cookapp.api.dto.GenericResponse> createRecipe(
         @Part("data") okhttp3.RequestBody dtoData,
         @Part okhttp3.MultipartBody.Part image,
         @Part okhttp3.MultipartBody.Part video

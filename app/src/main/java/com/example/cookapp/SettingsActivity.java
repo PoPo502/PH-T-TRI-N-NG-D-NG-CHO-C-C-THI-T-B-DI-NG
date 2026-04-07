@@ -3,6 +3,7 @@ package com.example.cookapp;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -34,6 +35,72 @@ public class SettingsActivity extends AppCompatActivity {
             return insets;
         });
 
+        BottomNavigationView bottomNav = findViewById(R.id.bottom_nav);
+        if (bottomNav != null) {
+            bottomNav.setSelectedItemId(R.id.nav_settings);
+            bottomNav.setOnItemSelectedListener(item -> {
+                int id = item.getItemId();
+                if (id == R.id.nav_recipe) {
+                    startActivity(new Intent(this, MainActivity.class));
+                    overridePendingTransition(0, 0); finish(); return true;
+                } else if (id == R.id.nav_shop) {
+                    startActivity(new Intent(this, ShopActivity.class));
+                    overridePendingTransition(0, 0); finish(); return true;
+                } else if (id == R.id.nav_fav) {
+                    if (SessionManager.requireLogin(this)) return true;
+                    startActivity(new Intent(this, FavoritesActivity.class));
+                    overridePendingTransition(0, 0); finish(); return true;
+                } else if (id == R.id.nav_settings) return true;
+                return false;
+            });
+        }
+
+        // ── Guest mode: ẩn các mục cần đăng nhập ──
+        SessionManager session = new SessionManager(this);
+        if (!session.isLoggedIn()) {
+            // Ẩn user profile section, đổi thành nút Đăng nhập
+            TextView tvName = findViewById(R.id.tv_settings_name);
+            if (tvName != null) tvName.setText("Khách");
+            TextView tvEmail = findViewById(R.id.tv_settings_email);
+            if (tvEmail != null) tvEmail.setText("Đăng nhập để sử dụng đầy đủ tính năng");
+
+            // Profile click → Login
+            LinearLayout btnProfile = findViewById(R.id.btn_profile);
+            if (btnProfile != null)
+                btnProfile.setOnClickListener(v -> startActivity(new Intent(this, LoginActivity.class)));
+            LinearLayout btnProfileMenu = findViewById(R.id.btn_profile_menu);
+            if (btnProfileMenu != null)
+                btnProfileMenu.setOnClickListener(v -> startActivity(new Intent(this, LoginActivity.class)));
+
+            // Ẩn các mục cần login
+            hideViewById(R.id.btn_my_orders);
+            hideViewById(R.id.btn_saved_posts);
+            hideViewById(R.id.btn_notifications_menu);
+
+            // Đổi nút Logout thành nút Đăng nhập
+            LinearLayout btnLogout = findViewById(R.id.btn_logout);
+            if (btnLogout != null) {
+                // Đổi background sang màu xanh
+                btnLogout.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    android.graphics.Color.parseColor("#332AD2C1")));
+                // Đổi text và icon
+                for (int i = 0; i < btnLogout.getChildCount(); i++) {
+                    View child = btnLogout.getChildAt(i);
+                    if (child instanceof TextView) {
+                        ((TextView) child).setText("ĐĂNG NHẬP");
+                        ((TextView) child).setTextColor(android.graphics.Color.parseColor("#2AD2C1"));
+                    } else if (child instanceof ImageView) {
+                        ((ImageView) child).setImageResource(android.R.drawable.ic_menu_agenda);
+                        ((ImageView) child).setColorFilter(android.graphics.Color.parseColor("#2AD2C1"));
+                    }
+                }
+                btnLogout.setOnClickListener(v ->
+                    startActivity(new Intent(this, LoginActivity.class)));
+            }
+            return; // Không load user info
+        }
+
+        // ── Logged-in mode (giữ nguyên logic cũ) ──
         LinearLayout btnProfile = findViewById(R.id.btn_profile);
         if (btnProfile != null)
             btnProfile.setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
@@ -62,7 +129,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (btnLogout != null) {
             btnLogout.setOnClickListener(v -> {
                 new SessionManager(this).logout();
-                Intent intent = new Intent(this, LoginActivity.class);
+                Intent intent = new Intent(this, MainActivity.class);
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(intent);
                 finish();
@@ -76,26 +143,12 @@ public class SettingsActivity extends AppCompatActivity {
                     startActivity(new Intent(this, AdminActivity.class)));
         }
 
-        BottomNavigationView bottomNav = findViewById(R.id.bottom_nav);
-        if (bottomNav != null) {
-            bottomNav.setSelectedItemId(R.id.nav_settings);
-            bottomNav.setOnItemSelectedListener(item -> {
-                int id = item.getItemId();
-                if (id == R.id.nav_recipe) {
-                    startActivity(new Intent(this, MainActivity.class));
-                    overridePendingTransition(0, 0); finish(); return true;
-                } else if (id == R.id.nav_shop) {
-                    startActivity(new Intent(this, ShopActivity.class));
-                    overridePendingTransition(0, 0); finish(); return true;
-                } else if (id == R.id.nav_fav) {
-                    startActivity(new Intent(this, FavoritesActivity.class));
-                    overridePendingTransition(0, 0); finish(); return true;
-                } else if (id == R.id.nav_settings) return true;
-                return false;
-            });
-        }
-
         loadUserInfo();
+    }
+
+    private void hideViewById(int id) {
+        View v = findViewById(id);
+        if (v != null) v.setVisibility(View.GONE);
     }
 
     /**

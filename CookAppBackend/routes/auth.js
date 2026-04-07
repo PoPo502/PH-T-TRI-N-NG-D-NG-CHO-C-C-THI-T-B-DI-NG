@@ -14,6 +14,14 @@ router.post('/register', async (req, res) => {
             return res.status(400).json({ error: 'Email, password, and fullName are required.' });
         }
 
+        // Password strength validation
+        if (password.length < 6) {
+            return res.status(400).json({ error: 'Mật khẩu phải có ít nhất 6 ký tự.' });
+        }
+        if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+            return res.status(400).json({ error: 'Mật khẩu phải có ít nhất 1 chữ cái và 1 chữ số.' });
+        }
+
         const existingUser = await User.findOne({ where: { email } });
         if (existingUser) {
             return res.status(400).json({ error: 'Email is already registered.' });
@@ -56,12 +64,12 @@ router.post('/login', async (req, res) => {
 
         const user = await User.findOne({ where: { email } });
         if (!user) {
-            return res.status(404).json({ error: 'User not found' });
+            return res.status(401).json({ error: 'Email hoặc mật khẩu không đúng.' });
         }
 
         const isValidPassword = await bcrypt.compare(password, user.password);
         if (!isValidPassword) {
-            return res.status(401).json({ error: 'Invalid password' });
+            return res.status(401).json({ error: 'Email hoặc mật khẩu không đúng.' });
         }
 
         const token = jwt.sign({ id: user.id, email: user.email, role: user.role || 'user' }, JWT_SECRET, { expiresIn: '30d' });

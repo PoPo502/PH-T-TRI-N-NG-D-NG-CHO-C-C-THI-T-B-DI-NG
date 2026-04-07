@@ -177,8 +177,7 @@ router.post('/recipes/smart-fridge', async (req, res) => {
 
         const userIngs = ingredients.map(i => i.toLowerCase().trim()).filter(i => i);
 
-        // OPTIMIZED: Use WHERE clause to pre-filter recipes that have at least one matching ingredient
-        // instead of loading ALL recipes into memory
+        // OPTIMIZED: Use RecipeIngredient to pre-filter recipes with matching ingredients
         const matchConditions = userIngs.map(ing => ({ name: { [Op.like]: `%${ing}%` } }));
 
         const matchingIngredientIds = await Ingredient.findAll({
@@ -188,29 +187,27 @@ router.post('/recipes/smart-fridge', async (req, res) => {
 
         const ingIds = matchingIngredientIds.map(i => i.id);
 
-        let candidateRecipes;
-        if (ingIds.length > 0) {
-            // Only load recipes that have at least one matching ingredient
-            candidateRecipes = await Recipe.findAll({
-                include: [
-                    ...recipeIncludes,
-                    // This inner join ensures we only get recipes with at least one matching ingredient
-                ],
-                // We still need to load ingredients for scoring, but at least we filter by category
-            });
-        } else {
-            candidateRecipes = [];
-        }
-
-        // If no ingredient IDs matched, return empty
-        if (candidateRecipes.length === 0 && ingIds.length === 0) {
+        // If no matching ingredients found at all, return empty
+        if (ingIds.length === 0) {
             return res.json([]);
         }
 
-        // Fallback: still load all for accurate scoring (but limit to 200 for perf)
-        if (candidateRecipes.length === 0) {
-            candidateRecipes = await Recipe.findAll({ include: recipeIncludes, limit: 200 });
+        // Only load recipes that have at least one matching ingredient via join
+        const { RecipeIngredient } = require('../models');
+        const matchingRecipeIds = await RecipeIngredient.findAll({
+            attributes: [[Sequelize.fn('DISTINCT', Sequelize.col('recipe_id')), 'recipe_id']],
+            where: { ingredient_id: { [Op.in]: ingIds } }
+        });
+
+        const recipeIds = matchingRecipeIds.map(r => r.recipe_id);
+        if (recipeIds.length === 0) {
+            return res.json([]);
         }
+
+        const candidateRecipes = await Recipe.findAll({
+            where: { id: { [Op.in]: recipeIds } },
+            include: recipeIncludes
+        });
 
         const scoredRecipes = [];
         for (let recipe of candidateRecipes) {
@@ -271,11 +268,13 @@ router.get('/recipes/:id', async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// POST /api/recipes — tạo công thức mới
-router.post('/recipes', async (req, res) => {
+// POST /api/recipes — tạo công thức mới (yêu cầu đăng nhập)
+router.post('/recipes', authenticateToken, async (req, res) => {
     try {
         const { title, description, image_url, cook_time, difficulty, servings, calories, category_id, diet_type_id } = req.body;
         if (!title) return res.status(400).json({ error: 'title is required' });
+        if (cook_time && (isNaN(cook_time) || cook_time < 0)) return res.status(400).json({ error: 'cook_time must be a positive number' });
+        if (servings && (isNaN(servings) || servings < 1)) return res.status(400).json({ error: 'servings must be at least 1' });
         const recipe = await Recipe.create({ title, description, image_url, cook_time, difficulty, servings, calories, category_id, diet_type_id });
         res.status(201).json(recipe);
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -294,9 +293,13 @@ router.get('/recipes/:id/steps', async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/recipes/:id/steps', async (req, res) => {
+router.post('/recipes/:id/steps', authenticateToken, async (req, res) => {
     try {
+        const recipe = await Recipe.findByPk(req.params.id);
+        if (!recipe) return res.status(404).json({ error: 'Recipe not found' });
+
         const { step_number, instruction, timer_seconds } = req.body;
+        if (!instruction) return res.status(400).json({ error: 'instruction is required' });
         const step = await RecipeStep.create({
             recipe_id: req.params.id, step_number, instruction, timer_seconds: timer_seconds || 0
         });

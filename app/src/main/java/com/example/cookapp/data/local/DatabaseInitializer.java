@@ -29,9 +29,10 @@ public class DatabaseInitializer {
     }
 
     private static void populateDB(final AppDatabase db) {
-        // Seed lại khi DB trống hoặc thiếu dữ liệu (version bump sẽ xóa toàn bộ)
-        if (db.recipeDao().countRecipes() >= 30)
-            return;
+        synchronized (AppDatabase.class) {
+            // Seed lại khi DB trống hoặc thiếu dữ liệu (version bump sẽ xóa toàn bộ)
+            if (db.recipeDao().countRecipes() >= 30)
+                return;
 
         // Xóa sạch toàn bộ dữ liệu cũ ở TẤT CẢ bảng trước khi seed lại
         db.recipeDao().deleteAllRecipes();
@@ -286,28 +287,29 @@ public class DatabaseInitializer {
             // ================================================================
             // 5. RECIPE STEPS
             // ================================================================
-            // R1: Gà xào sả ớt
-            insertStep(db, 1, 1, "Rửa sạch thịt gà, chặt miếng vừa ăn và để ráo nước.", 0);
-            insertStep(db, 1, 2, "Ướp gà cùng sả băm, ớt, muối, nước mắm và 1 muỗng đường. Để ngấm 15 phút.", 900);
-            insertStep(db, 1, 3, "Bắc chảo lên bếp, đổ dầu ăn, phi tỏi vàng thơm.", 60);
-            insertStep(db, 1, 4, "Xào gà trên lửa lớn khoảng 5 phút đến khi chín vàng đều.", 300);
-            insertStep(db, 1, 5, "Thêm sả cây đập dập vào xào cùng.", 60);
-            insertStep(db, 1, 6, "Nêm gia vị vừa miệng, tắt bếp, trang trí lá chanh và ớt.", 0);
+            // R1: Gà xào sả ớt - NEW DATA
+            insertStepFull(db, 1, 1, "Sơ chế và chần thịt gà", "Thịt gà (khoảng 700g đã lọc xương) đem rửa sạch.\n\nChần thịt gà qua nước sôi trong khoảng 20 giây để định hình miếng da gà, giúp việc thái sau đó dễ dàng và đẹp mắt hơn.", 20, 37);
+            insertStepFull(db, 1, 2, "Thái thịt gà", "Thái thịt gà thành từng miếng mỏng vừa ăn.", 0, 53);
+            insertStepFull(db, 1, 3, "Ướp gia vị", "Ướp thịt gà trong khoảng 10 - 15 phút với các gia vị sau:\n- 1 thìa canh nước mắm.\n- 1 thìa canh dầu hào.\n- 1/2 thìa đường.\n- Một chút hạt tiêu xay.\n- 1 thìa canh dầu ăn (để thịt không bị khô).", 900, 63);
+            insertStepFull(db, 1, 4, "Sơ chế các nguyên liệu phụ", "Sả: Phần gốc đập dập, băm nhỏ; phần giữa thái lát mỏng.\n\nTỏi & Ớt cay: Băm nhỏ (lượng ớt tùy thuộc độ ăn cay của bạn).\n\nỚt xanh & Ớt đỏ: Thái sợi mỏng để tạo màu sắc và độ tươi.", 0, 98);
+            insertStepFull(db, 1, 5, "Xào săn thịt gà", "Cho một ít dầu ăn vào chảo, để dầu nóng rồi cho thịt gà vào xào.\n\nĐể thịt gà ra nước tự nhiên và săn lại. Tiếp tục đảo cho đến khi phần nước cạn và thịt gà cháy cạnh vàng đều, phần da tiết ra mỡ. Sau đó trút thịt ra đĩa riêng.", 0, 126);
+            insertStepFull(db, 1, 6, "Phi thơm gia vị", "Sử dụng chính phần mỡ gà vừa tiết ra (chừa lại một lượng vừa đủ), cho hỗn hợp sả băm, tỏi và ớt băm vào phi thơm trong khoảng 30 giây.\n\nThêm một chút bột ngũ vị hương (chỉ một ít để không bị nồng) và phần sả thái lát vào đảo đều.", 30, 169);
+            insertStepFull(db, 1, 7, "Kết hợp và hoàn thiện", "Cho thịt gà đã xào vào lại chảo, đảo nhanh tay trên lửa lớn trong khoảng 1 phút. Bạn có thể nêm nếm lại cho vừa miệng.\n\nCuối cùng, cho ớt thái sợi vào đảo thêm khoảng 15 giây rồi tắt bếp.", 60, 199);
 
             // R2: Đậu phụ sốt cà chua
-            insertStep(db, 2, 1, "Cắt đậu phụ thành miếng vuông khoảng 2cm.", 0);
-            insertStep(db, 2, 2, "Chiên đậu phụ trong dầu nóng đến vàng đều hai mặt.", 240);
-            insertStep(db, 2, 3, "Xào cà chua thái múi cau với hành tím đến khi nhuyễn, ra màu đỏ.", 120);
-            insertStep(db, 2, 4, "Cho đậu phụ chiên vào sốt, đảo nhẹ tay.", 60);
-            insertStep(db, 2, 5, "Nêm nước mắm, đường vừa miệng và rắc hành lá.", 30);
+            insertStepFull(db, 2, 1, "Sơ chế đậu phụ", "Sử dụng khoảng 5 miếng đậu phụ trắng (600g).\n\nCắt mỗi miếng làm 4 phần đều nhau.\n\nKhứa sâu khoảng 1/2 độ dày miếng đậu theo hình chữ X để khi kho đậu sẽ bừng đẹp và thấm vị.", 0, 9);
+            insertStepFull(db, 2, 2, "Chuẩn bị rau củ và gia vị", "Cà chua (4 trái, 300g): Xắt nhỏ. Nên chọn cà chua chín đỏ để món ăn có màu đẹp.\n\nHành lá, ngò rí, ớt: Xắt nhỏ.\n\nHành tím, tỏi: Mỗi loại khoảng 10g, đem xay hoặc băm nhỏ.", 0, 25);
+            insertStepFull(db, 2, 3, "Chiên đậu phụ", "Làm nóng chảo và cho dầu vào đun sôi.\n\nChiên đậu ở lửa vừa cho đến khi vàng đều các mặt. Sau đó vớt ra để ráo dầu.", 300, 54);
+            insertStepFull(db, 2, 4, "Làm nước sốt cà chua", "Chắt bớt dầu trong chảo, chỉ chừa lại khoảng 3 muỗng canh.\n\nPhi thơm hành tím và tỏi băm.\n\nCho cà chua vào xào đều. Nêm gia vị:\n- 2 muỗng canh nước tương.\n- 1 muỗng canh dầu hào.\n- 1/2 muỗng canh hạt nêm chay.\n- 1 muỗng canh đường.\n- 2 muỗng canh tương ớt.\n- Có thể thêm một chút dầu màu điều nếu thích màu đỏ sậm hơn.", 60, 87);
+            insertStepFull(db, 2, 5, "Rim đậu phụ với sốt", "Cho đậu phụ đã chiên vào chảo sốt.\n\nThêm một chút nước nhỏ ngập 1/2 đậu để đậu thấm gia vị mà không bị khô.\n\nĐậy nắp và rim (kho) ở lửa vừa trong khoảng 10 phút.", 600, 135);
+            insertStepFull(db, 2, 6, "Hoàn thiện món ăn", "Khi nước sốt đã sệt lại, cho hành lá, ngò rí, tiêu và một vài lát ớt vào.\n\nMùi thơm của rau thơm hòa quyện với vị chua ngọt hài hòa, ăn cùng cơm nóng là tuyệt nhất.", 0, 177);
 
             // R3: Bún bò Huế
-            insertStep(db, 3, 1, "Hầm xương heo và xương bò với gừng, hành khô trong 2 tiếng để lấy nước trong.", 7200);
-            insertStep(db, 3, 2, "Phi sả băm cùng dầu màu điều cho thơm, ra màu đỏ đẹp.", 300);
-            insertStep(db, 3, 3, "Cho hỗn hợp sả vào nồi nước dùng, thêm mắm ruốc, nêm nước mắm và muối.", 0);
-            insertStep(db, 3, 4, "Luộc thịt bò, chả Huế vừa chín tới rồi thái lát.", 600);
-            insertStep(db, 3, 5, "Trần bún qua nước sôi, xếp vào tô, để thịt lên trên.", 0);
-            insertStep(db, 3, 6, "Chan nước dùng đang sôi vào tô, thêm hành lá, ớt và chanh.", 0);
+            insertStepFull(db, 3, 1, "Sơ chế và trụng xương, thịt", "Rửa sạch xương bò và các loại thịt (nạm, bắp).\n\nCho vào nồi nước sôi có gừng và muối để trụng sơ, loại bỏ hết bọt bẩn và mùi hôi. Sau đó vớt ra, rửa lại với nước lạnh cho thật sạch.", 120, 0);
+            insertStepFull(db, 3, 2, "Nấu nước dùng (hầm xương & thịt)", "Cho xương và thịt đã sạch vào nồi nước mới.\n\nThêm sả đập dập, hành tây và gừng (đã nướng thơm) vào nồi để tạo mùi hương đặc trưng cho bún bò Huế. Hầm ở lửa vừa để thịt chín mềm và xương tiết ra vị ngọt.", 3000, 201);
+            insertStepFull(db, 3, 3, "Làm sa tế ớt", "Băm nhỏ sả, tỏi và ớt.\n\nPhi thơm hành tím, tỏi, sả trên chảo dầu, sau đó cho thêm ớt bột và dầu màu điều vào để tạo nên lớp váng dầu đỏ rực, cay nồng cho nồi nước lèo.", 300, 426);
+            insertStepFull(db, 3, 4, "Nêm mắm ruốc và hoàn thiện nước dùng", "Hòa mắm ruốc với nước lạnh, đun sôi rồi lọc lấy phần nước trong.\n\nCho nước mắm ruốc đã lọc và phần sa tế vào nồi nước dùng. Nêm nếm thêm muối, đường phèn, hạt nêm cho vừa vị đậm đà kiểu Huế.", 180, 556);
+            insertStepFull(db, 3, 5, "Trình bày và thưởng thức", "Thịt bắp và nạm sau khi chín mềm thì vớt ra, để nguội rồi thái lát mỏng.\n\nSắp bún vào tô, xếp thịt, chả, hành ngò lên trên rồi chan nước lèo nóng hổi. Ăn kèm rau sống, bắp chuối và giá đỗ.", 0, 706);
 
             // R4: Phở Bò
             insertStep(db, 4, 1, "Nướng gừng và hành tím trong lửa hoặc trên bếp gas đến khi thơm.", 0);
@@ -760,6 +762,7 @@ public class DatabaseInitializer {
             insertNotif(db, 1, "Hôm nay nấu món gì? Xem ngay gợi ý mới!", "system", 86400000L); // 1 ngày trước
             insertNotif(db, 1, "Đức Quân đã bình luận về bài viết của bạn.", "comment", 172800000L); // 2 ngày trước
         });
+        }
     }
 
     // ================================================================
@@ -944,11 +947,17 @@ public class DatabaseInitializer {
     }
 
     private static void insertStep(AppDatabase db, int rid, int num, String inst, int timer) {
+        insertStepFull(db, rid, num, null, inst, timer, 0);
+    }
+
+    private static void insertStepFull(AppDatabase db, int rid, int num, String title, String inst, int timer, int videoStartTime) {
         RecipeStepEntity e = new RecipeStepEntity();
         e.recipe_id = rid;
         e.step_number = num;
+        e.title = title;
         e.instruction = inst;
         e.timer_seconds = timer;
+        e.video_start_time = videoStartTime;
         db.recipeDao().insertStep(e);
     }
 

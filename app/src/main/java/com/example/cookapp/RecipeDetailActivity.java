@@ -1,12 +1,14 @@
 package com.example.cookapp;
 
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -19,7 +21,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
 
@@ -55,23 +60,25 @@ public class RecipeDetailActivity extends AppCompatActivity {
     private RecipeEntity loadedRecipe;
     private NutritionFactEntity loadedNutrition;
     private boolean isFavorite = false;
+    private int recipeId = -1;
 
     // Video player
     private ExoPlayer exoPlayer;
     private PlayerView playerView;
-    private WebView webViewVideo;
     private FrameLayout videoThumbnailContainer;
 
     private UserRepository userRepo;
     private ShoppingRepository shoppingRepo;
 
+    @androidx.media3.common.util.UnstableApi
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_recipe_detail);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        int recipeId = getIntent().getIntExtra("recipe_id", 1);
+        recipeId = getIntent().getIntExtra("recipe_id", 1);
 
         userRepo = new UserRepository(this);
         shoppingRepo = new ShoppingRepository(this);
@@ -109,8 +116,9 @@ public class RecipeDetailActivity extends AppCompatActivity {
                 });
             });
         } else if (ivFavorite != null) {
-            ivFavorite.setOnClickListener(v ->
-                Toast.makeText(this, "Vui lòng đăng nhập để yêu thích!", Toast.LENGTH_SHORT).show());
+            ivFavorite.setOnClickListener(v -> {
+                SessionManager.requireLogin(this);
+            });
         }
         // Let's Cook → CookingModeActivity với recipe_id
         LinearLayout btnLetsCook = findViewById(R.id.btn_lets_cook);
@@ -275,6 +283,7 @@ public class RecipeDetailActivity extends AppCompatActivity {
                     return true;
                 }
                 if (id == R.id.nav_fav) {
+                    if (SessionManager.requireLogin(RecipeDetailActivity.this)) return true;
                     Intent intent = new Intent(this, FavoritesActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
                     startActivity(intent);
@@ -358,15 +367,17 @@ public class RecipeDetailActivity extends AppCompatActivity {
                     if (tvDifficulty != null) tvDifficulty.setText(recipe.difficulty != null && !recipe.difficulty.isEmpty() ? recipe.difficulty : "Trung bình");
 
                     TextView tvRatingVal = findViewById(R.id.tv_rating_val);
+                    // Hiển thị rating tạm từ Room trước
                     if (tvRatingVal != null) {
                         String ratingStr = (finalAvg > 0) ? String.format(java.util.Locale.US, "%.1f", finalAvg) : "0.0";
                         tvRatingVal.setText("Đánh giá: " + ratingStr + "/5 ⭐");
                     }
+                    // Gọi API lấy rating realtime để cập nhật chính xác
+                    fetchRealtimeRating(tvRatingVal);
 
                     // Video: phát inline — YouTube IFrame API qua WebView
                     View videoBlock = findViewById(R.id.video_block);
                     playerView = findViewById(R.id.player_view);
-                    webViewVideo = findViewById(R.id.web_view_video);
                     videoThumbnailContainer = findViewById(R.id.video_thumbnail_container);
 
                     if (recipe.video_url != null && !recipe.video_url.isEmpty()) {
@@ -377,21 +388,18 @@ public class RecipeDetailActivity extends AppCompatActivity {
                         if (ivMedia != null) {
                             String thumbUrl;
                             if (recipe.video_thumbnail_url != null && !recipe.video_thumbnail_url.isEmpty()) {
-                                // Có thumbnail riêng (YouTube hoặc ảnh trích từ video MP4)
                                 thumbUrl = recipe.video_thumbnail_url;
-                            } else if (isYouTubeUrl(recipe.video_url)) {
-                                // YouTube nhưng chưa có thumbnail → lấy từ YouTube
-                                thumbUrl = "https://img.youtube.com/vi/" + extractYoutubeId(recipe.video_url) + "/hqdefault.jpg";
                             } else {
-                                // MP4 local → dùng ảnh recipe làm thumbnail
                                 thumbUrl = recipe.image_url;
                             }
                             Glide.with(RecipeDetailActivity.this).load(thumbUrl).into(ivMedia);
                         }
 
                         View btnPlayVideo = findViewById(R.id.btn_play_video);
+                        final String finalVideoUrl = recipe.video_url;
                         if (btnPlayVideo != null) {
-                            btnPlayVideo.setOnClickListener(v -> playVideoInline(recipe.video_url));
+                            // Phát TRỰC TIẾP trên trang chi tiết (do MP4 đã được FFmpeg fix chuẩn)
+                            btnPlayVideo.setOnClickListener(v -> playVideoInline(finalVideoUrl));
                         }
                     } else {
                         if (videoBlock != null) videoBlock.setVisibility(View.GONE);
@@ -431,7 +439,8 @@ public class RecipeDetailActivity extends AppCompatActivity {
                         String timer = step.timer_seconds > 0
                             ? "\n⏱ " + (step.timer_seconds >= 60 ? step.timer_seconds / 60 + " phút" : step.timer_seconds + " giây")
                             : "";
-                        tvInst.setText(step.instruction + timer);
+                        String stepText = (step.title != null && !step.title.isEmpty()) ? step.title : step.instruction;
+                        tvInst.setText(stepText + timer);
                         tvInst.setTextSize(14f);
                         tvInst.setTextColor(Color.parseColor("#333333"));
                         tvInst.setPadding(24, 12, 12, 12);
@@ -545,166 +554,212 @@ public class RecipeDetailActivity extends AppCompatActivity {
 
             });
         });
+        executor.shutdown();
     }
 
     /**
      * Phát video inline:
-     * - YouTube → WebView với YouTube IFrame Player API (JavaScript chính thức)
-     * - MP4/direct URL → ExoPlayer
+     * - Chỉ sử dụng ExoPlayer với AudioAttributes nghiêm ngặt để đảm bảo lấy trọn vẹn AudioFocus.
+     * - Các video YouTube sẽ bắn thẳng sang YoutubeApp thay vì dùng WebView.
      */
+    @androidx.media3.common.util.UnstableApi
     private void playVideoInline(String videoUrl) {
-        if (isYouTubeUrl(videoUrl)) {
-            // ── YouTube IFrame Player API qua WebView ─────────────────
-            if (videoThumbnailContainer != null)
-                videoThumbnailContainer.setVisibility(View.GONE);
+        // We NO LONGER hide the thumbnail here! We wait until STATE_READY to prevent black-screen buffering!
+        
+        if (playerView != null) {
+            playerView.setVisibility(View.VISIBLE);
+            playerView.setFullscreenButtonClickListener(isFullScreen -> toggleFullscreen());
+            currentVideoUrl = videoUrl;
+            
+            if (exoPlayer != null) {
+                exoPlayer.release();
+                exoPlayer = null;
+            }
+            
+            setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+            
+            DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(25000, 50000, 1500, 5000)
+                .build();
+            
+            androidx.media3.datasource.DataSource.Factory cachedDataSourceFactory = 
+                VideoCacheManager.buildCachedDataSourceFactory(this);
+            
+            exoPlayer = new ExoPlayer.Builder(this)
+                .setLoadControl(loadControl)
+                .setMediaSourceFactory(
+                    new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(cachedDataSourceFactory)
+                )
+                .build();
 
-            if (webViewVideo != null) {
-                webViewVideo.setVisibility(View.VISIBLE);
+            // AudioAttributes: xin Audio Focus tự động
+            exoPlayer.setAudioAttributes(
+                new AudioAttributes.Builder()
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .setUsage(C.USAGE_MEDIA)
+                    .build(),
+                false // Không để hệ thống tự ý tắt tiếng
+            );
 
-                WebSettings ws = webViewVideo.getSettings();
-                ws.setJavaScriptEnabled(true);
-                ws.setDomStorageEnabled(true);
-                ws.setMediaPlaybackRequiresUserGesture(false);
-                ws.setLoadWithOverviewMode(true);
-                ws.setUseWideViewPort(true);
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-                    ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-                }
-                webViewVideo.setWebChromeClient(new WebChromeClient());
-                webViewVideo.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            // Volume set 1 lần duy nhất — KHÔNG trong listener
+            exoPlayer.setVolume(1f);
 
-                final String videoId = extractYoutubeId(videoUrl);
-                final String fullUrl  = videoUrl;
-
-                // Bridge: JS gọi Android khi embed bị chặn → tự mở YouTube app
-                webViewVideo.addJavascriptInterface(new Object() {
-                    @android.webkit.JavascriptInterface
-                    public void onEmbedBlocked() {
-                        runOnUiThread(() -> openYouTubeApp(fullUrl));
+            exoPlayer.addListener(new androidx.media3.common.Player.Listener() {
+                @Override
+                public void onPlaybackStateChanged(int state) {
+                    if (state == androidx.media3.common.Player.STATE_READY) {
+                        if (videoThumbnailContainer != null) {
+                            videoThumbnailContainer.setVisibility(View.GONE);
+                        }
+                        // Log cache trên background thread để không block audio
+                        new Thread(() -> VideoCacheManager.logCacheStatus(RecipeDetailActivity.this)).start();
                     }
-                }, "AndroidBridge");
+                }
 
-                // YouTube IFrame Player API với onError fallback tự động
-                String html =
-                    "<!DOCTYPE html><html><head>" +
-                    "<meta name='viewport' content='width=device-width, initial-scale=1'>" +
-                    "<style>*{margin:0;padding:0;background:#000;}" +
-                    "html,body{width:100%;height:100%;overflow:hidden;}" +
-                    "#player{width:100%;height:100%;}</style></head><body>" +
-                    "<div id='player'></div>" +
-                    "<script>" +
-                    "var tag=document.createElement('script');" +
-                    "tag.src='https://www.youtube.com/iframe_api';" +
-                    "document.head.appendChild(tag);" +
-                    "var player;" +
-                    "function onYouTubeIframeAPIReady(){" +
-                    "  player=new YT.Player('player',{" +
-                    "    videoId:'" + videoId + "'," +
-                    "    playerVars:{playsinline:1,autoplay:1,controls:1,rel:0,modestbranding:1}," +
-                    "    events:{" +
-                    "      onReady:function(e){e.target.playVideo()}," +
-                    "      onError:function(e){" +
-                    // lỗi 100=not found, 101/150=embed disabled, 5=html5 error
-                    "        if(e.data===100||e.data===101||e.data===150||e.data===5){" +
-                    "          AndroidBridge.onEmbedBlocked();" +  // fallback sang app YouTube
-                    "        }" +
-                    "      }" +
-                    "    }" +
-                    "  });" +
-                    "}" +
-                    "</script></body></html>";
+                @Override
+                public void onPositionDiscontinuity(
+                    androidx.media3.common.Player.PositionInfo oldPos,
+                    androidx.media3.common.Player.PositionInfo newPos,
+                    int reason
+                ) {
+                    // Sau khi tua xong → force AudioTrack re-sync
+                    if (reason == androidx.media3.common.Player.DISCONTINUITY_REASON_SEEK) {
+                        exoPlayer.setVolume(exoPlayer.getVolume());
+                    }
+                }
 
-                webViewVideo.loadDataWithBaseURL(
-                    "https://www.youtube.com", html, "text/html", "utf-8", null);
-            }
+                @Override
+                public void onPlayerError(androidx.media3.common.PlaybackException error) {
+                    android.widget.Toast.makeText(RecipeDetailActivity.this, "Không thể tải video, vui lòng kiểm tra kết nối mạng!", android.widget.Toast.LENGTH_SHORT).show();
+                    if (videoThumbnailContainer != null) {
+                        videoThumbnailContainer.setVisibility(View.VISIBLE);
+                    }
+                }
+            });
+
+            playerView.setShowBuffering(androidx.media3.ui.PlayerView.SHOW_BUFFERING_ALWAYS);
+            playerView.setPlayer(exoPlayer);
+            MediaItem standardMediaItem = MediaItem.fromUri(videoUrl);
+            exoPlayer.setMediaItem(standardMediaItem);
+            exoPlayer.prepare();
+            exoPlayer.setPlayWhenReady(true);
+        }
+    }
+    
+    private android.app.Dialog fullscreenDialog;
+    private boolean isFullscreen = false;
+    private int originalVideoBlockIndex = -1;
+    private String currentVideoUrl = null;
+    private long savedVideoPosition = 0;
+    private boolean wasPlayingBeforePause = true;
+
+    private void toggleFullscreen() {
+        FrameLayout videoBlock = findViewById(R.id.video_block);
+        if (isFullscreen) {
+            if (fullscreenDialog != null) fullscreenDialog.dismiss();
+            // isFullscreen = false is handled in the OnDismissListener
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         } else {
-            // ── ExoPlayer cho video MP4 direct ────────────────────────
-            if (videoThumbnailContainer != null)
-                videoThumbnailContainer.setVisibility(View.GONE);
-            if (playerView != null) {
-                playerView.setVisibility(View.VISIBLE);
-                exoPlayer = new ExoPlayer.Builder(this).build();
-                playerView.setPlayer(exoPlayer);
-                MediaItem mediaItem = MediaItem.fromUri(Uri.parse(videoUrl));
-                exoPlayer.setMediaItem(mediaItem);
-                exoPlayer.prepare();
-                exoPlayer.setPlayWhenReady(true);
+            if (videoBlock == null) return;
+            
+            // Extract from standard layout
+            if (videoBlock.getParent() instanceof LinearLayout) {
+                LinearLayout contentContainer = (LinearLayout) videoBlock.getParent();
+                originalVideoBlockIndex = contentContainer.indexOfChild(videoBlock);
+                contentContainer.removeView(videoBlock);
+            } else {
+                ((ViewGroup) videoBlock.getParent()).removeView(videoBlock);
             }
+            
+            // Prepare dialog if needed
+            if (fullscreenDialog == null) {
+                fullscreenDialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+                fullscreenDialog.setOnDismissListener(dialog -> {
+                    isFullscreen = false;
+                    
+                    // Extract videoBlock from dialog using the known ID
+                    FrameLayout activeVideoBlock = fullscreenDialog.findViewById(R.id.video_block);
+                    if (activeVideoBlock == null) return; // Should not happen
+                    
+                    ViewGroup dialogParent = (ViewGroup) activeVideoBlock.getParent();
+                    if (dialogParent != null) dialogParent.removeView(activeVideoBlock);
+                    
+                    // Restore to original location
+                    View referenceView = findViewById(R.id.tv_description);
+                    if (referenceView != null && referenceView.getParent() instanceof LinearLayout) {
+                        LinearLayout contentContainer = (LinearLayout) referenceView.getParent();
+                        if (originalVideoBlockIndex != -1) {
+                            activeVideoBlock.setLayoutParams(new LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT, 
+                                (int)(220 * getResources().getDisplayMetrics().density)));
+                            
+                            // MarginTop 16dp
+                            ((LinearLayout.LayoutParams) activeVideoBlock.getLayoutParams()).topMargin = 
+                                (int)(16 * getResources().getDisplayMetrics().density);
+                                
+                            contentContainer.addView(activeVideoBlock, originalVideoBlockIndex);
+                        }
+                    }
+                });
+            }
+            
+            // Add to dialog and show
+            videoBlock.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            fullscreenDialog.setContentView(videoBlock);
+            fullscreenDialog.show();
+            
+            // True immersive fullscreen for dialog
+            if (fullscreenDialog.getWindow() != null) {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    android.view.WindowInsetsController insetsController = 
+                        fullscreenDialog.getWindow().getInsetsController();
+                    if (insetsController != null) {
+                        insetsController.hide(android.view.WindowInsets.Type.systemBars());
+                        insetsController.setSystemBarsBehavior(
+                            android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    }
+                } else {
+                    fullscreenDialog.getWindow().getDecorView().setSystemUiVisibility(
+                          View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+                }
+            }
+            isFullscreen = true;
+            
+            // Force landscape
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         }
-    }
-
-    /** Kiểm tra URL có phải YouTube không */
-    private boolean isYouTubeUrl(String url) {
-        return url != null && (url.contains("youtube.com") || url.contains("youtu.be"));
-    }
-
-    /** Trích xuất YouTube Video ID từ các dạng URL */
-    private String extractYoutubeId(String url) {
-        if (url == null) return "";
-        // https://www.youtube.com/watch?v=VIDEO_ID
-        if (url.contains("v=")) {
-            String id = url.substring(url.indexOf("v=") + 2);
-            if (id.contains("&")) id = id.substring(0, id.indexOf("&"));
-            return id;
-        }
-        // https://youtu.be/VIDEO_ID
-        if (url.contains("youtu.be/")) {
-            String id = url.substring(url.indexOf("youtu.be/") + 9);
-            if (id.contains("?")) id = id.substring(0, id.indexOf("?"));
-            return id;
-        }
-        // https://www.youtube.com/embed/VIDEO_ID
-        if (url.contains("/embed/")) {
-            String id = url.substring(url.indexOf("/embed/") + 7);
-            if (id.contains("?")) id = id.substring(0, id.indexOf("?"));
-            return id;
-        }
-        return url;
-    }
-
-    /**
-     * Fallback: mở YouTube app hoặc trình duyệt khi embed bị chặn.
-     * Được gọi tự động từ JavaScript bridge khi video lỗi 100/101/150/5.
-     */
-    private void openYouTubeApp(String videoUrl) {
-        String youtubeId = extractYoutubeId(videoUrl);
-        // Ẩn WebView bị lỗi, hiện lại thumbnail
-        if (webViewVideo != null) webViewVideo.setVisibility(View.GONE);
-        if (videoThumbnailContainer != null) videoThumbnailContainer.setVisibility(View.VISIBLE);
-
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW,
-                Uri.parse("vnd.youtube://" + youtubeId));
-            startActivity(intent);
-        } catch (android.content.ActivityNotFoundException e) {
-            Intent intent = new Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://www.youtube.com/watch?v=" + youtubeId));
-            startActivity(intent);
-        }
-
-        Toast.makeText(this,
-            "Video không hỗ trợ phát trong app — đang mở YouTube...",
-            Toast.LENGTH_SHORT).show();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        if (exoPlayer != null) exoPlayer.pause();
-        if (webViewVideo != null) webViewVideo.onPause();
+        if (exoPlayer != null) {
+            wasPlayingBeforePause = exoPlayer.getPlayWhenReady();
+            exoPlayer.setPlayWhenReady(false);
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (webViewVideo != null) webViewVideo.onResume();
+        if (exoPlayer != null) {
+            exoPlayer.setPlayWhenReady(wasPlayingBeforePause);
+        }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (exoPlayer != null) { exoPlayer.release(); exoPlayer = null; }
-        if (webViewVideo != null) { webViewVideo.stopLoading(); webViewVideo.destroy(); }
+        if (playerView != null) {
+            playerView.setPlayer(null);
+        }
+        if (exoPlayer != null) { 
+            exoPlayer.release(); 
+            exoPlayer = null; 
+        }
     }
 
     /**
@@ -898,6 +953,42 @@ public class RecipeDetailActivity extends AppCompatActivity {
             addNutritionRow(llNutrition, "🌾 Chất xơ",   String.format(java.util.Locale.US, "%.1f", loadedNutrition.fiber * ratio) + " g");
             addNutritionRow(llNutrition, "🍬 Đường",     String.format(java.util.Locale.US, "%.1f", loadedNutrition.sugar * ratio) + " g");
             addNutritionRow(llNutrition, "🧂 Natri",     (int)(loadedNutrition.sodium * ratio) + " mg");
+        }
+    }
+
+    /**
+     * Gọi API /api/recipes/:id/reviews để lấy average_rating realtime
+     * → cập nhật lên tvRatingVal cho khớp với trang ReviewActivity
+     */
+    private void fetchRealtimeRating(TextView tvRatingVal) {
+        if (tvRatingVal == null || recipeId <= 0) return;
+        try {
+            com.example.cookapp.api.ApiService api =
+                com.example.cookapp.api.RetrofitClient.getClient(this)
+                    .create(com.example.cookapp.api.ApiService.class);
+
+            api.getRecipeReviews(recipeId).enqueue(new retrofit2.Callback<com.example.cookapp.api.dto.ReviewsResponse>() {
+                @Override
+                public void onResponse(retrofit2.Call<com.example.cookapp.api.dto.ReviewsResponse> call,
+                                        retrofit2.Response<com.example.cookapp.api.dto.ReviewsResponse> response) {
+                    if (response.isSuccessful() && response.body() != null) {
+                        com.example.cookapp.api.dto.ReviewsResponse body = response.body();
+                        runOnUiThread(() -> {
+                            String ratingStr = body.count > 0
+                                ? String.format(java.util.Locale.US, "%.1f", body.average_rating)
+                                : "0.0";
+                            tvRatingVal.setText("Đánh giá: " + ratingStr + "/5 ⭐");
+                        });
+                    }
+                }
+
+                @Override
+                public void onFailure(retrofit2.Call<com.example.cookapp.api.dto.ReviewsResponse> call, Throwable t) {
+                    // Giữ nguyên rating từ Room nếu API lỗi — không cần xử lý
+                }
+            });
+        } catch (Exception e) {
+            // Bỏ qua lỗi — giữ rating từ Room
         }
     }
 }

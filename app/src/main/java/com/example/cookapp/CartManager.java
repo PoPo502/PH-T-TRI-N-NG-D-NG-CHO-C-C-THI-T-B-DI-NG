@@ -143,9 +143,15 @@ public class CartManager {
             apiService.syncShoppingList(new SyncShoppingListRequest(dtos))
                     .enqueue(new Callback<GenericResponse>() {
                         @Override
-                        public void onResponse(Call<GenericResponse> call, Response<GenericResponse> res) {}
+                        public void onResponse(Call<GenericResponse> call, Response<GenericResponse> res) {
+                            if (!res.isSuccessful()) {
+                                android.util.Log.w("CartManager", "Sync failed: HTTP " + res.code());
+                            }
+                        }
                         @Override
-                        public void onFailure(Call<GenericResponse> call, Throwable t) {}
+                        public void onFailure(Call<GenericResponse> call, Throwable t) {
+                            android.util.Log.w("CartManager", "Sync failed: " + t.getMessage());
+                        }
                     });
         }
     }

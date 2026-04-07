@@ -15,11 +15,19 @@ const RecipeStep = sequelize.define('RecipeStep', {
         type: DataTypes.INTEGER,
         allowNull: false
     },
+    title: {
+        type: DataTypes.STRING,
+        allowNull: true
+    },
     instruction: {
         type: DataTypes.TEXT,
         allowNull: false
     },
     timer_seconds: {
+        type: DataTypes.INTEGER,
+        defaultValue: 0
+    },
+    video_start_time: {
         type: DataTypes.INTEGER,
         defaultValue: 0
     }

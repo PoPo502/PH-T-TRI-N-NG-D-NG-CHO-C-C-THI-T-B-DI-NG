@@ -43,6 +43,7 @@ public class NewPostActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_new_post);
+        if (SessionManager.requireLogin(this)) { finish(); return; }
 
         communityRepo = new CommunityRepository(this);
 

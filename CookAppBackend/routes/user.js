@@ -78,7 +78,8 @@ router.post('/shopping-list/sync', authenticateToken, async (req, res) => {
                 ingredient_name: it.ingredient_name || 'Unknown',
                 quantity: it.quantity || 1,
                 unit: it.unit || '',
-                checked: it.checked || false
+                checked: it.checked || false,
+                price: it.price || 0
             }));
             await ShoppingListItem.bulkCreate(mappedItems);
         }
@@ -220,6 +221,8 @@ router.post('/orders', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'customerName, phone, address are required' });
         }
 
+        const isBankTransfer = paymentMethod === 'Chuyển khoản';
+
         const order = await Order.create({
             user_id: req.user.id,
             customerName,
@@ -228,10 +231,17 @@ router.post('/orders', authenticateToken, async (req, res) => {
             totalPrice: totalPrice || 0,
             shippingFee: shippingFee || 0,
             itemsSummary: itemsSummary || '',
-            status: 'Chờ xác nhận',
+            status: isBankTransfer ? 'Chờ thanh toán' : 'Chờ xác nhận',
             paymentMethod: paymentMethod || 'COD',
+            paymentStatus: isBankTransfer ? 'pending' : null,
             note: note || null
         });
+
+        // Generate paymentCode after creation (uses order.id)
+        if (isBankTransfer) {
+            order.paymentCode = 'COOKAPP' + order.id;
+            await order.save();
+        }
 
         res.status(201).json(order);
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -244,13 +254,19 @@ router.patch('/orders/:id/cancel', authenticateToken, async (req, res) => {
         });
         if (!order) return res.status(404).json({ error: 'Order not found' });
 
-        if (order.status !== 'Chờ xác nhận') {
-            return res.status(400).json({ error: 'Chỉ có thể hủy đơn ở trạng thái "Chờ xác nhận"' });
+        // Allow cancel for both "Chờ xác nhận" (COD) and "Chờ thanh toán" (bank transfer)
+        const cancellableStatuses = ['Chờ xác nhận', 'Chờ thanh toán'];
+        if (!cancellableStatuses.includes(order.status)) {
+            return res.status(400).json({ error: 'Chỉ có thể hủy đơn ở trạng thái "Chờ xác nhận" hoặc "Chờ thanh toán"' });
         }
 
         order.status = 'Đã hủy';
         order.cancelReason = req.body.reason || null;
         order.cancelledAt = new Date();
+        // Mark payment as expired if it was pending
+        if (order.paymentStatus === 'pending') {
+            order.paymentStatus = 'expired';
+        }
         await order.save();
 
         res.json(order);

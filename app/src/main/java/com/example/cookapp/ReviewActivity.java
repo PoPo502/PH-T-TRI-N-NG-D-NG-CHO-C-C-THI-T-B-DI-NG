@@ -44,6 +44,7 @@ public class ReviewActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_review);
+        if (SessionManager.requireLogin(this)) { finish(); return; }
 
         currentRecipeId = getIntent().getIntExtra("recipe_id", -1);
 

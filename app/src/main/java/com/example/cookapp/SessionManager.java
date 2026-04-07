@@ -62,4 +62,20 @@ public class SessionManager {
         editor.clear();
         editor.commit(); // synchronous — must finish before next Activity opens
     }
+
+    /**
+     * Kiểm tra đăng nhập — nếu chưa login, tự động chuyển sang LoginActivity.
+     * @return true nếu CHƯA đăng nhập (caller nên return/finish)
+     */
+    public static boolean requireLogin(android.app.Activity activity) {
+        SessionManager session = new SessionManager(activity);
+        if (!session.isLoggedIn()) {
+            android.widget.Toast.makeText(activity,
+                "Vui lòng đăng nhập để sử dụng tính năng này!",
+                android.widget.Toast.LENGTH_SHORT).show();
+            activity.startActivity(new android.content.Intent(activity, LoginActivity.class));
+            return true;
+        }
+        return false;
+    }
 }

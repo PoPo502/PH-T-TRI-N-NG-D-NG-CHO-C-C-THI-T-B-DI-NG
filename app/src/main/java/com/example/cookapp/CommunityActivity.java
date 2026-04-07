@@ -80,7 +80,7 @@ public class CommunityActivity extends AppCompatActivity {
                 int id = item.getItemId();
                 if (id == R.id.nav_recipe) { startActivityNoAnim(new Intent(this, MainActivity.class)); return true; }
                 else if (id == R.id.nav_shop)     { startActivityNoAnim(new Intent(this, ShopActivity.class)); return true; }
-                else if (id == R.id.nav_fav)      { startActivityNoAnim(new Intent(this, FavoritesActivity.class)); return true; }
+                else if (id == R.id.nav_fav)      { if (SessionManager.requireLogin(this)) return true; startActivityNoAnim(new Intent(this, FavoritesActivity.class)); return true; }
                 else if (id == R.id.nav_settings) { startActivityNoAnim(new Intent(this, SettingsActivity.class)); return true; }
                 return false;
             });

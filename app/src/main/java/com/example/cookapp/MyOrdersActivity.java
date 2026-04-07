@@ -24,13 +24,87 @@ import java.util.concurrent.Executors;
 
 public class MyOrdersActivity extends AppCompatActivity {
 
+    private List<com.example.cookapp.api.dto.OrderDto> allOrders;
+    private TextView[] tabs;
+    private String[] tabStatuses = {"Tất cả", "Chờ xác nhận", "Đang giao", "Hoàn thành", "Đã hủy"};
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_my_orders);
+        if (SessionManager.requireLogin(this)) { finish(); return; }
 
         ImageView ivBack = findViewById(R.id.iv_back);
         if (ivBack != null) ivBack.setOnClickListener(v -> finish());
+        
+        setupTabs();
+    }
+
+    private void setupTabs() {
+        tabs = new TextView[]{
+            findViewById(R.id.tab_all),
+            findViewById(R.id.tab_pending),
+            findViewById(R.id.tab_delivering),
+            findViewById(R.id.tab_completed),
+            findViewById(R.id.tab_cancelled)
+        };
+
+        for (int i = 0; i < tabs.length; i++) {
+            int finalI = i;
+            if (tabs[i] != null) {
+                tabs[i].setOnClickListener(v -> selectTab(finalI));
+            }
+        }
+    }
+
+    private void selectTab(int index) {
+        for (int i = 0; i < tabs.length; i++) {
+            if (tabs[i] == null) continue;
+            if (i == index) {
+                tabs[i].setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#FF383C")));
+                tabs[i].setTextColor(Color.WHITE);
+                tabs[i].setTypeface(null, android.graphics.Typeface.BOLD);
+            } else {
+                tabs[i].setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#F0F0F0")));
+                tabs[i].setTextColor(Color.parseColor("#1A1A1A"));
+                tabs[i].setTypeface(null, android.graphics.Typeface.NORMAL);
+            }
+        }
+        
+        if (allOrders == null) return;
+        
+        String filter = tabStatuses[index];
+        List<com.example.cookapp.api.dto.OrderDto> filtered = new java.util.ArrayList<>();
+        
+        for (com.example.cookapp.api.dto.OrderDto o : allOrders) {
+            String s = o.status != null ? o.status : "Chờ xác nhận";
+            if (filter.equals("Tất cả")) {
+                filtered.add(o);
+            } else if (filter.equals("Đang giao") && (s.equals("Đang giao") || s.equals("Đang giao hàng") || s.equals("Đang xử lý"))) {
+                filtered.add(o);
+            } else if (filter.equals("Hoàn thành") && (s.equals("Đã giao") || s.equals("Hoàn thành"))) {
+                filtered.add(o);
+            } else if (filter.equals(s)) {
+                filtered.add(o);
+            }
+        }
+
+        RecyclerView rv = findViewById(R.id.rv_orders);
+        TextView tvEmpty = findViewById(R.id.tv_empty_orders);
+        
+        if (filtered.isEmpty()) {
+            if (rv != null) rv.setVisibility(View.GONE);
+            if (tvEmpty != null) {
+                tvEmpty.setText("Chưa có đơn hàng nào.");
+                tvEmpty.setVisibility(View.VISIBLE);
+            }
+        } else {
+            if (tvEmpty != null) tvEmpty.setVisibility(View.GONE);
+            if (rv != null) {
+                rv.setVisibility(View.VISIBLE);
+                rv.setAdapter(new OrderAdapter(filtered));
+            }
+        }
     }
 
     @Override
@@ -49,19 +123,27 @@ public class MyOrdersActivity extends AppCompatActivity {
             @Override
             public void onResponse(retrofit2.Call<List<com.example.cookapp.api.dto.OrderDto>> call, retrofit2.Response<List<com.example.cookapp.api.dto.OrderDto>> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    List<com.example.cookapp.api.dto.OrderDto> orders = response.body();
-                    if (orders.isEmpty()) {
-                        rv.setVisibility(View.GONE);
-                        if (tvEmpty != null) {
-                            tvEmpty.setText("Chưa có đơn hàng nào.");
-                            tvEmpty.setVisibility(View.VISIBLE);
-                        }
-                    } else {
-                        if (tvEmpty != null) tvEmpty.setVisibility(View.GONE);
-                        rv.setVisibility(View.VISIBLE);
+                    allOrders = response.body();
+                    java.util.Collections.sort(allOrders, (o1, o2) -> {
+                        int r1 = getStatusRank(o1.status);
+                        int r2 = getStatusRank(o2.status);
+                        if (r1 != r2) return Integer.compare(r1, r2);
+                        return Integer.compare(o2.id, o1.id);
+                    });
+                    
+                    if (rv.getLayoutManager() == null) {
                         rv.setLayoutManager(new LinearLayoutManager(MyOrdersActivity.this));
-                        rv.setAdapter(new OrderAdapter(orders));
                     }
+                    
+                    // Kích hoạt lại tab đang chọn (mặc định tab 0 - Tất cả)
+                    int selectedTab = 0;
+                    for (int i = 0; i < tabs.length; i++) {
+                        if (tabs[i] != null && tabs[i].getCurrentTextColor() == Color.WHITE) {
+                            selectedTab = i;
+                            break;
+                        }
+                    }
+                    selectTab(selectedTab);
                 } else {
                     showError(rv, tvEmpty);
                 }
@@ -78,6 +160,20 @@ public class MyOrdersActivity extends AppCompatActivity {
         if (tvEmpty != null) {
             tvEmpty.setText("Không thể tải đơn hàng. Vui lòng kiểm tra kết nối mạng.");
             tvEmpty.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private int getStatusRank(String status) {
+        if (status == null) return 1;
+        switch (status) {
+            case "Chờ xác nhận": return 0;
+            case "Đang xử lý": return 1;
+            case "Đang giao": return 2;
+            case "Đang giao hàng": return 2;
+            case "Đã giao": return 3;
+            case "Hoàn thành": return 3;
+            case "Đã hủy": return 4;
+            default: return 5;
         }
     }
 

@@ -2,12 +2,14 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const sequelize = require('./config/database');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.use(helmet());
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
@@ -54,6 +56,8 @@ app.use('/api',            require('./routes/user'));       // favorites, shoppi
 app.use('/api',            require('./routes/stores'));     // store-products
 app.use('/api',            require('./routes/chat'));       // AI chatbot + health check
 app.use('/api/admin',      require('./routes/admin'));      // Admin panel API
+app.use('/api/payment/vnpay', require('./routes/vnpay'));    // VNPay sandbox webhook & return
+app.use('/api/payment',    require('./routes/payment'));    // SePay webhook + payment status
 
 // Basic test route
 app.get('/', (req, res) => {

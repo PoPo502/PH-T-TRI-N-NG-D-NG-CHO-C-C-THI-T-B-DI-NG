@@ -33,6 +33,9 @@ public class CartActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_cart);
 
+        // Giỏ hàng cần đăng nhập
+        if (SessionManager.requireLogin(this)) { finish(); return; }
+
         // Back button
         ImageView ivBack = findViewById(R.id.iv_back);
         if (ivBack != null) ivBack.setOnClickListener(v -> finish());
@@ -47,6 +50,7 @@ public class CartActivity extends AppCompatActivity {
                     startActivity(new Intent(this, MainActivity.class));
                     overridePendingTransition(0, 0); finish(); return true;
                 } else if (id == R.id.nav_fav) {
+                    if (SessionManager.requireLogin(this)) return true;
                     startActivity(new Intent(this, FavoritesActivity.class));
                     overridePendingTransition(0, 0); finish(); return true;
                 } else if (id == R.id.nav_settings) {

@@ -17,13 +17,27 @@ const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 const groq = new Groq({ apiKey: GROQ_API_KEY });
 
+// ── System prompt cache (5-minute TTL) to avoid loading all recipes per message ──
+let cachedPrompt = null;
+let cachedPromptTime = 0;
+let cachedPromptUserId = null;
+const PROMPT_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
 async function buildSystemPrompt(userId) {
+    const now = Date.now();
+    // Return cached prompt if same user and within TTL
+    if (cachedPrompt && cachedPromptUserId === userId && (now - cachedPromptTime) < PROMPT_CACHE_TTL) {
+        return cachedPrompt;
+    }
+
     const allRecipes = await Recipe.findAll({
+        attributes: ['id', 'title', 'difficulty', 'cook_time'],
         include: [
-            { model: Category },
-            { model: Ingredient, as: 'ingredients', through: { attributes: ['quantity', 'unit'] } },
-            { model: NutritionFact, as: 'nutrition' }
-        ]
+            { model: Category, attributes: ['name'] },
+            { model: Ingredient, as: 'ingredients', through: { attributes: ['quantity', 'unit'] }, attributes: ['name'] },
+            { model: NutritionFact, as: 'nutrition', attributes: ['calories', 'protein', 'fat', 'carbs'] }
+        ],
+        limit: 100 // Cap at 100 most recent recipes for prompt size
     });
     const recipeContext = allRecipes.map(r => {
         const plain = r.get({ plain: true });
@@ -33,13 +47,17 @@ async function buildSystemPrompt(userId) {
     }).join('\n');
     let favContext = '';
     try {
-        const favs = await Favorite.findAll({ where: { user_id: userId }, include: [{ model: Recipe }] });
+        const favs = await Favorite.findAll({ where: { user_id: userId }, include: [{ model: Recipe, attributes: ['title'] }] });
         if (favs.length > 0) favContext = '\nMon yeu thich: ' + favs.map(f => f.Recipe?.title).filter(Boolean).join(', ');
     } catch(e) {}
-    return `Ban la "Chef AI" — tro ly dau bep thong minh trong ung dung CookApp. Ban noi tieng Viet, than thien, vui ve, dung emoji.
+    
+    cachedPrompt = `Ban la "Chef AI" — tro ly dau bep thong minh trong ung dung CookApp. Ban noi tieng Viet, than thien, vui ve, dung emoji.
 Ban co 3 kha nang: 1) Goi y mon an theo so thich 2) Tim mon tu nguyen lieu co san 3) Phan tich dinh duong.
 Danh sach cong thuc:\n${recipeContext}${favContext}
 Quy tac: Tra loi tieng Viet, ngan gon, dung bullet points. Uu tien mon CO TRONG danh sach.`;
+    cachedPromptTime = now;
+    cachedPromptUserId = userId;
+    return cachedPrompt;
 }
 
 async function chatWithGroq(systemPrompt, message, history) {

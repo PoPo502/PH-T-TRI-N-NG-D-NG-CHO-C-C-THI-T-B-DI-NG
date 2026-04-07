@@ -27,6 +27,7 @@ public class ProfileActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_profile);
+        if (SessionManager.requireLogin(this)) { finish(); return; }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             androidx.core.graphics.Insets sb = insets.getInsets(WindowInsetsCompat.Type.systemBars());

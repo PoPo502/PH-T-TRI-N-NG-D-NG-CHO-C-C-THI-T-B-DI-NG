@@ -57,6 +57,7 @@ public class ShopActivity extends AppCompatActivity {
                     startActivity(new Intent(this, MainActivity.class));
                     overridePendingTransition(0, 0); finish(); return true;
                 } else if (id == R.id.nav_fav) {
+                    if (SessionManager.requireLogin(this)) return true;
                     startActivity(new Intent(this, FavoritesActivity.class));
                     overridePendingTransition(0, 0); finish(); return true;
                 } else if (id == R.id.nav_settings) {
@@ -69,8 +70,10 @@ public class ShopActivity extends AppCompatActivity {
 
         // Cart button
         FrameLayout btnCart = findViewById(R.id.btn_cart);
-        if (btnCart != null) btnCart.setOnClickListener(v ->
-                startActivity(new Intent(this, CartActivity.class)));
+        if (btnCart != null) btnCart.setOnClickListener(v -> {
+                if (SessionManager.requireLogin(this)) return;
+                startActivity(new Intent(this, CartActivity.class));
+        });
 
         // Nearby stores
         LinearLayout btnNearbyStores = findViewById(R.id.btn_nearby_stores);

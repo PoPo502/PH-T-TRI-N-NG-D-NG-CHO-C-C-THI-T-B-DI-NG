@@ -48,6 +48,9 @@ public class ChatActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_chat);
 
+        // AI Chat yêu cầu đăng nhập
+        if (SessionManager.requireLogin(this)) { finish(); return; }
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.header), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(16, systemBars.top + 16, 16, 16);

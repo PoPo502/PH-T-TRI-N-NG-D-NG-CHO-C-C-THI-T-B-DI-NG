@@ -64,6 +64,7 @@ public class CheckoutActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_checkout);
+        if (SessionManager.requireLogin(this)) { finish(); return; }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             androidx.core.graphics.Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -213,27 +214,12 @@ public class CheckoutActivity extends AppCompatActivity {
 
                 final long finalTotal = finalSubtotal + shippingFee;
 
-                // ── Chuyển khoản → trang thanh toán riêng với đếm ngược 10 phút ──
-                if ("Chuyển khoản".equals(selectedPayment)) {
-                    Intent bankIntent = new Intent(CheckoutActivity.this, BankPaymentActivity.class);
-                    bankIntent.putExtra("user_id",       new SessionManager(this).getUserId());
-                    bankIntent.putExtra("customer_name", name);
-                    bankIntent.putExtra("phone",         phone);
-                    bankIntent.putExtra("address",       address);
-                    bankIntent.putExtra("note",          note);
-                    bankIntent.putExtra("items_summary", itemsSummary);
-                    bankIntent.putExtra("subtotal",      finalSubtotal);
-                    bankIntent.putExtra("shipping_fee",  shippingFee);
-                    startActivity(bankIntent);
-                    finish();
-                    return;
-                }
+                // Disable button
+                btnConfirm.setClickable(false);
+                btnConfirm.setAlpha(0.5f);
 
-                // ── COD → tạo đơn trực tiếp ─────────────────────────────────
+                // ── Tạo đơn trực tiếp trên Thread ─────────────────────────────────
                 new Thread(() -> {
-                    CartManager.getInstance(this).clearCart();
-
-                    // ── Sync đơn hàng lên backend ───────────────
                     long finalOrderId = 0;
                     boolean isRemote = false;
 
@@ -249,32 +235,49 @@ public class CheckoutActivity extends AppCompatActivity {
                         retrofit2.Response<com.example.cookapp.api.dto.OrderDto> response = com.example.cookapp.api.RetrofitClient.getClient(this)
                             .create(com.example.cookapp.api.ApiService.class)
                             .createOrder(apiOrder)
-                            .execute(); // synchronous — in background thread
+                            .execute(); 
                             
                         if (response.isSuccessful() && response.body() != null) {
                             finalOrderId = response.body().id;
                             isRemote = true;
                         }
-                    } catch (Exception ignored) {
-                        // ignored
+                    } catch (Exception e) {
+                        android.util.Log.e("Checkout", "Failed to create order", e);
                     }
+                    
                     final long passedOrderId = finalOrderId;
                     final boolean passedIsRemote = isRemote;
 
                     runOnUiThread(() -> {
+                        btnConfirm.setClickable(true);
+                        btnConfirm.setAlpha(1.0f);
+
                         if (!passedIsRemote) {
                             Toast.makeText(CheckoutActivity.this, "Không thể kết nối máy chủ. Vui lòng thử lại sau.", Toast.LENGTH_LONG).show();
-                            return; // App E-Commerce thực tế không lưu offline khi rớt mạng
+                            return; 
                         }
-                        Intent intent = new Intent(CheckoutActivity.this, OrderSuccessActivity.class);
-                        intent.putExtra("order_id",       (int) passedOrderId);
-                        intent.putExtra("is_remote",      passedIsRemote);
-                        intent.putExtra("order_total",    finalTotal);
-                        intent.putExtra("payment_method", selectedPayment);
-                        intent.putExtra("customer_name",  name);
-                        intent.putExtra("address",        address);
-                        intent.putExtra("items_summary",  itemsSummary);
-                        startActivity(intent);
+                        
+                        CartManager.getInstance(this).clearCart();
+
+                        if ("Chuyển khoản".equals(selectedPayment)) {
+                            Intent vnpayIntent = new Intent(CheckoutActivity.this, VnpayPaymentActivity.class);
+                            vnpayIntent.putExtra("order_id", (int) passedOrderId);
+                            vnpayIntent.putExtra("order_total", finalTotal);
+                            vnpayIntent.putExtra("customer_name", name);
+                            vnpayIntent.putExtra("address", address);
+                            vnpayIntent.putExtra("items_summary", itemsSummary);
+                            startActivity(vnpayIntent);
+                        } else {
+                            Intent intent = new Intent(CheckoutActivity.this, OrderSuccessActivity.class);
+                            intent.putExtra("order_id",       (int) passedOrderId);
+                            intent.putExtra("is_remote",      true);
+                            intent.putExtra("order_total",    finalTotal);
+                            intent.putExtra("payment_method", selectedPayment);
+                            intent.putExtra("customer_name",  name);
+                            intent.putExtra("address",        address);
+                            intent.putExtra("items_summary",  itemsSummary);
+                            startActivity(intent);
+                        }
                         finish();
                     });
                 }).start();
@@ -384,12 +387,13 @@ public class CheckoutActivity extends AppCompatActivity {
                                         String selected) {
         int activeColor  = Color.parseColor("#FFF0F0");
         int defaultColor = Color.parseColor("#F0F0F0");
+        boolean isCod = "COD".equals(selected);
         if (optCod   != null) optCod.setBackgroundTintList(
-            android.content.res.ColorStateList.valueOf("COD".equals(selected) ? activeColor : defaultColor));
+            android.content.res.ColorStateList.valueOf(isCod ? activeColor : defaultColor));
         if (optBank  != null) optBank.setBackgroundTintList(
-            android.content.res.ColorStateList.valueOf("Chuyển khoản".equals(selected) ? activeColor : defaultColor));
-        if (rbCod   != null) rbCod.setChecked("COD".equals(selected));
-        if (rbBank  != null) rbBank.setChecked("Chuyển khoản".equals(selected));
+            android.content.res.ColorStateList.valueOf(!isCod ? activeColor : defaultColor));
+        if (rbCod   != null) rbCod.setChecked(isCod);
+        if (rbBank  != null) rbBank.setChecked(!isCod);
     }
 
     private String formatPrice(long amount) {

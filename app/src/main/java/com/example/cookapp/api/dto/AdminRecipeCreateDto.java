@@ -30,8 +30,10 @@ public class AdminRecipeCreateDto {
     }
 
     public static class StepDto {
+        public String title;
         public String instruction;
         public int timerSeconds;
+        public int videoStartTime;
     }
 
     public static class IngredientDto {

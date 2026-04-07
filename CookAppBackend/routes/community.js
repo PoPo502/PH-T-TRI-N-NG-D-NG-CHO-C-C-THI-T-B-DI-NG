@@ -134,6 +134,10 @@ router.post('/posts/:id/comments', authenticateToken, async (req, res) => {
     try {
         const { content } = req.body;
         if (!content) return res.status(400).json({ error: 'content is required' });
+
+        const post = await Post.findByPk(req.params.id);
+        if (!post) return res.status(404).json({ error: 'Post not found' });
+
         const user = await User.findByPk(req.user.id, { attributes: ['fullName', 'email'] });
         const authorName = (user && user.fullName) ? user.fullName : req.user.email;
         const comment = await PostComment.create({

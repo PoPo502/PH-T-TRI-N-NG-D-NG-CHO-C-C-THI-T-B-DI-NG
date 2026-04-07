@@ -29,6 +29,7 @@ public class FavoritesActivity extends AppCompatActivity {
     private ProgressBar pbLoading;
     private FavoriteAdapter adapter;
     private final List<FavoriteRecipe> favoriteRecipes = new ArrayList<>();
+    private final List<FavoriteRecipe> allFavorites = new ArrayList<>();
     private UserRepository userRepo;
 
     @Override
@@ -82,6 +83,30 @@ public class FavoritesActivity extends AppCompatActivity {
             rvFavorites.setAdapter(adapter);
         }
 
+        // Search box — filter as you type + Enter to search
+        android.widget.EditText etSearch = findViewById(R.id.et_search);
+        if (etSearch != null) {
+            etSearch.addTextChangedListener(new android.text.TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                @Override
+                public void afterTextChanged(android.text.Editable s) {
+                    filterFavorites(s.toString());
+                }
+            });
+            etSearch.setOnEditorActionListener((v, actionId, event) -> {
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
+                    filterFavorites(etSearch.getText().toString());
+                    // Ẩn bàn phím
+                    android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                    if (imm != null) imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
+                    return true;
+                }
+                return false;
+            });
+        }
+
         BottomNavigationView bottomNav = findViewById(R.id.bottom_nav);
         if (bottomNav != null) {
             bottomNav.setSelectedItemId(R.id.nav_fav);
@@ -112,7 +137,7 @@ public class FavoritesActivity extends AppCompatActivity {
         userRepo.getFavorites(result -> {
             if (result.status == Resource.Status.LOADING) {
                 runOnUiThread(() -> { if (pbLoading != null) pbLoading.setVisibility(View.VISIBLE); });
-            } else if (result.status == Resource.Status.SUCCESS && result.data != null) {
+            } else if (result.status == Resource.Status.SUCCESS && result   .data != null) {
                 Log.d("FAV", "Loaded " + result.data.size() + " favorites from API");
                 List<FavoriteRecipe> loaded = new ArrayList<>();
                 for (FavoriteDto fav : result.data) {
@@ -136,6 +161,8 @@ public class FavoritesActivity extends AppCompatActivity {
                     if (pbLoading != null) pbLoading.setVisibility(View.GONE);
                     favoriteRecipes.clear();
                     favoriteRecipes.addAll(loaded);
+                    allFavorites.clear();
+                    allFavorites.addAll(loaded);
                     adapter.notifyDataSetChanged();
                     updateEmptyState();
                 });
@@ -148,6 +175,24 @@ public class FavoritesActivity extends AppCompatActivity {
                 });
             }
         });
+    }
+
+    private void filterFavorites(String query) {
+        favoriteRecipes.clear();
+        if (query == null || query.trim().isEmpty()) {
+            favoriteRecipes.addAll(allFavorites);
+        } else {
+            String lowerQuery = query.toLowerCase().trim();
+            for (FavoriteRecipe recipe : allFavorites) {
+                if (recipe.getTitle() != null && recipe.getTitle().toLowerCase().contains(lowerQuery)) {
+                    favoriteRecipes.add(recipe);
+                }
+            }
+        }
+        if (adapter != null) {
+            adapter.notifyDataSetChanged();
+        }
+        updateEmptyState();
     }
 
     private void showDeleteConfirmDialog(FavoriteRecipe recipe) {

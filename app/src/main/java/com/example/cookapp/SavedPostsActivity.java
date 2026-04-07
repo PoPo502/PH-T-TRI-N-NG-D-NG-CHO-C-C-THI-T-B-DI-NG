@@ -38,6 +38,7 @@ public class SavedPostsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_saved_posts);
+        if (SessionManager.requireLogin(this)) { finish(); return; }
 
         View header = findViewById(R.id.header);
         if (header != null) {

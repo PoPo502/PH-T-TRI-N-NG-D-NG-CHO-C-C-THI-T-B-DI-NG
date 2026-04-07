@@ -31,6 +31,7 @@ public class NotificationActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_notification);
+        if (SessionManager.requireLogin(this)) { finish(); return; }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.bg_header), (v, insets) -> {
             androidx.core.graphics.Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());

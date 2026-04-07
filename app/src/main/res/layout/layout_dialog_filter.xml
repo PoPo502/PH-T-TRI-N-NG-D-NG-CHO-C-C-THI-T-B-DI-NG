@@ -37,41 +37,6 @@
                 android:textStyle="bold" />
         </RelativeLayout>
 
-        <!-- Search Input -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="Từ khóa nguyên liệu / tên món:"
-            android:textColor="#000000"
-            android:textSize="16sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_search_border"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp">
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:src="@drawable/ic_search_md3"
-                android:tint="#1E1E1E" />
-
-            <EditText
-                android:id="@+id/et_include"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_marginStart="8dp"
-                android:background="@null"
-                android:hint="Ví dụ: gà, bò, nấm..."
-                android:textColor="#000000"
-                android:textSize="16sp" />
-        </LinearLayout>
-
         <!-- Advanced Filter: Diet -->
         <TextView
             android:layout_width="wrap_content"
