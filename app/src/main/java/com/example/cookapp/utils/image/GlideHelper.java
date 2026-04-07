@@ -64,9 +64,22 @@ public class GlideHelper {
             return;
         }
 
+        // Rewrite URL to match current environment (MÁY THẬT / MÁY ẢO)
+        String finalUrl = imageUrl;
+        if (finalUrl != null) {
+            String base = com.example.cookapp.utils.NetworkConfig.getBaseUrl();
+            if (finalUrl.startsWith("/")) {
+                finalUrl = base + finalUrl;
+            } else if (finalUrl.startsWith("http://10.0.2.2:3000")) {
+                finalUrl = finalUrl.replace("http://10.0.2.2:3000", base);
+            } else if (finalUrl.startsWith("http://192.168.42.121:3000")) {
+                finalUrl = finalUrl.replace("http://192.168.42.121:3000", base);
+            }
+        }
+
         // URL thông thường
         Glide.with(context)
-                .load(imageUrl)
+                .load(finalUrl)
                 .transition(DrawableTransitionOptions.withCrossFade())
                 .placeholder(placeholderRes)
                 .error(placeholderRes)

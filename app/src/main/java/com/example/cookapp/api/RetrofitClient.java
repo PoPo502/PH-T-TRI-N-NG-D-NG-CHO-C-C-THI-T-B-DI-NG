@@ -11,8 +11,8 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public class RetrofitClient {
-    // 10.0.2.2 là mã Localhost dành riêng cho máy ảo Android Emulator
-    private static final String BASE_URL = "http://10.0.2.2:3000/";
+    // Sử dụng IP tự động phát hiện (Emulator vs Real Device)
+    private static final String BASE_URL = com.example.cookapp.utils.NetworkConfig.getBaseUrl() + "/";
     private static Retrofit retrofit = null;
     private static Context appContext = null;
 

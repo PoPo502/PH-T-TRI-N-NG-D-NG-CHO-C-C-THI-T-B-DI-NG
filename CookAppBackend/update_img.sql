@@ -1,0 +1,11 @@
+﻿UPDATE store_products SET image_url='https://cdn.tgdd.vn/Products/Images/3218/192275/bhx/banh-pho-kho-acecook-goi-400g-202306240954571932.jpg' WHERE ingredient_name='Bánh phở';
+UPDATE store_products SET image_url='https://cdn.tgdd.vn/Products/Images/2942/76366/bhx/bot-mi-da-dung-meizan-goi-1kg-202206230833156641.jpg' WHERE ingredient_name='Bột mì';
+UPDATE store_products SET image_url='https://cdn.tgdd.vn/Products/Images/8788/282759/bhx/dui-ga-goc-tu-cp-khay-500g-202206170940388277.jpg' WHERE ingredient_name='Thịt gà';
+UPDATE store_products SET image_url='https://cdn.tgdd.vn/Products/Images/8788/287425/bhx/dau-hu-non-icl-food-hop-300g-202210080838038891.jpg' WHERE ingredient_name='Đậu phụ';
+UPDATE store_products SET image_url='https://cdn.tgdd.vn/Products/Images/8788/223790/bhx/hop-10-trung-ga-sach-ba-huan-sz-l-large-12-10-org.jpg' WHERE ingredient_name='Trứng gà';
+UPDATE store_products SET image_url='https://cdn.tgdd.vn/Products/Images/8788/282771/bhx/thit-bo-uc-dong-lanh-kpac-250g-202206171010344449.jpg' WHERE ingredient_name='Thịt bò';
+UPDATE store_products SET image_url='https://cdn.tgdd.vn/Products/Images/10543/288673/bhx/thit-heo-xay-cp-hop-250g-202308191024317180.jpg' WHERE ingredient_name='Thịt heo';
+UPDATE store_products SET image_url='https://cdn.tgdd.vn/Products/Images/8788/301323/bhx/tom-the-cat-dau-cp-goi-250g-202302211756540306.jpg' WHERE ingredient_name='Tôm';
+UPDATE store_products SET image_url='https://cdn.tgdd.vn/Products/Images/8781/256942/bhx/cai-bo-xoi-tui-300g-4-org.jpg' WHERE ingredient_name='Rau cải';
+UPDATE store_products SET image_url='https://cdn.tgdd.vn/Products/Images/2386/145402/bhx/thung-48-hop-sua-tuoi-vinamilk-co-duong-180ml-202304191637508493.jpg' WHERE ingredient_name='Sữa tươi';
+UPDATE store_products SET image_url='https://cdn.tgdd.vn/Products/Images/2288/159494/bhx/nuoc-mam-nam-ngu-750ml-202312061031346294.jpg' WHERE ingredient_name='Nước mắm';

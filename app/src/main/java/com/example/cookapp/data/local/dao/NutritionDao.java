@@ -13,6 +13,9 @@ public interface NutritionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertNutritionFact(NutritionFactEntity fact);
 
+    @Query("DELETE FROM nutrition_facts WHERE recipe_id = :recipeId")
+    void deleteNutritionFactByRecipe(int recipeId);
+
     @Query("SELECT * FROM nutrition_facts WHERE recipe_id = :recipeId LIMIT 1")
     NutritionFactEntity getNutritionByRecipe(int recipeId);
 

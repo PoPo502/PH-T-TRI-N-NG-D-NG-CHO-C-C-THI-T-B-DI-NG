@@ -118,16 +118,28 @@
                 android:layout_marginBottom="12dp" />
 
             <EditText
+                android:id="@+id/et_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@null"
+                android:hint="Tiêu đề bài viết..."
+                android:textColor="#1A1A1A"
+                android:textColorHint="#BDBDBD"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="12dp" />
+
+            <EditText
                 android:id="@+id/et_content"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:background="@null"
                 android:gravity="top|start"
-                android:hint="Viết gì đó thú vị..."
+                android:hint="Viết nội dung gì đó thú vị..."
                 android:textColor="#1A1A1A"
                 android:textColorHint="#BDBDBD"
-                android:textSize="16sp"
+                android:textSize="14sp"
                 android:minHeight="140dp" />
                 
             <ImageView

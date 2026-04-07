@@ -66,11 +66,15 @@ public class VnpayPaymentActivity extends AppCompatActivity {
 
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
+        webView.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        webView.getSettings().setUserAgentString("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
+        webView.setWebChromeClient(new android.webkit.WebChromeClient());
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 super.onPageStarted(view, url, favicon);
+                Log.d("VNPay", "Loading: " + url);
                 if (url.contains("/api/payment/vnpay/return")) {
                     handleReturnUrl(url);
                 }
@@ -85,6 +89,18 @@ public class VnpayPaymentActivity extends AppCompatActivity {
                 } else {
                     btnFillTest.setVisibility(View.GONE);
                 }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+                Log.e("VNPay", "WebView error: " + errorCode + " - " + description + " URL: " + failingUrl);
+                Toast.makeText(VnpayPaymentActivity.this, "Lỗi tải trang: " + description, Toast.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, android.webkit.SslErrorHandler handler, android.net.http.SslError error) {
+                Log.e("VNPay", "SSL error: " + error.toString());
+                handler.proceed(); // Cho phép SSL sandbox
             }
 
             @Override
@@ -147,6 +163,19 @@ public class VnpayPaymentActivity extends AppCompatActivity {
         Uri uri = Uri.parse(url);
         String vnpResponseCode = uri.getQueryParameter("vnp_ResponseCode");
 
+        // Báo cho backend biết kết quả bằng cách tự động call URL return dưới nền.
+        // Vì WebView bị chặn (intercept) và đóng lại ngay lập tức nên request chưa kịp tới backend.
+        new Thread(() -> {
+            try {
+                java.net.URL backendUrl = new java.net.URL(url);
+                java.net.HttpURLConnection conn = (java.net.HttpURLConnection) backendUrl.openConnection();
+                conn.setRequestMethod("GET");
+                conn.getResponseCode(); // Gọi để backend chạy code xử lý đổi trạng thái
+            } catch (Exception e) {
+                Log.e("VNPay", "Error triggering backend return URL", e);
+            }
+        }).start();
+
         if ("00".equals(vnpResponseCode)) {
             // Thanh toán thành công
             Intent intent = new Intent(VnpayPaymentActivity.this, OrderSuccessActivity.class);
@@ -161,18 +190,7 @@ public class VnpayPaymentActivity extends AppCompatActivity {
             finish();
         } else {
             // Lỗi hoặc người dùng hủy
-            Toast.makeText(this, "Thanh toán bị hủy hoặc có lỗi (Mã: " + vnpResponseCode + ")", Toast.LENGTH_LONG).show();
-            // Cancel order on backend
-            new Thread(() -> {
-                try {
-                    Map<String, String> body = new HashMap<>();
-                    body.put("reason", "Người dùng hủy thanh toán VNPay");
-                    RetrofitClient.getClient(this)
-                        .create(ApiService.class)
-                        .cancelOrder(orderId, body)
-                        .execute();
-                } catch (Exception e) { Log.w("VnpayPayment", "Failed to cancel order", e); }
-            }).start();
+            Toast.makeText(this, "Thanh toán bị hủy hoặc lỗi (Mã: " + vnpResponseCode + ")", Toast.LENGTH_LONG).show();
             finish();
         }
     }

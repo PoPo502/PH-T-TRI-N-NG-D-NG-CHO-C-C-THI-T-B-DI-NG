@@ -1,4 +1,6 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const router = express.Router();
 const {
     Post, PostComment, PostLike, User, SavedPost
@@ -91,13 +93,29 @@ router.post('/posts', authenticateToken, async (req, res) => {
     try {
         const { title, content, image_url } = req.body;
         if (!title || !content) return res.status(400).json({ error: 'title and content are required' });
+
+        let final_image_url = image_url || null;
+        if (image_url && image_url.startsWith('data:image')) {
+            const matches = image_url.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+            if (matches && matches.length === 3) {
+                const ext = matches[1].split('/')[1] === 'png' ? 'png' : 'jpg';
+                const buffer = Buffer.from(matches[2], 'base64');
+                const filename = 'post_' + Date.now() + '.' + ext;
+                const uploadPath = path.join(__dirname, '../public/videos/thumbnails', filename);
+                fs.writeFileSync(uploadPath, buffer);
+                final_image_url = '/videos/thumbnails/' + filename;
+            }
+        } else if (image_url && image_url.startsWith('content://')) {
+            final_image_url = null; // Drop invalid Android specific local URI mappings
+        }
+
         const user = await User.findByPk(req.user.id, { attributes: ['fullName', 'email'] });
         const authorName = (user && user.fullName) ? user.fullName : req.user.email;
         const post = await Post.create({
             title, content,
             author: authorName,
-            image_url: image_url || null,
-            created_at: new Date(),
+            image_url: final_image_url,
+            created_at: Math.floor(Date.now() / 1000),
             likes: 0,
             user_id: req.user.id
         });

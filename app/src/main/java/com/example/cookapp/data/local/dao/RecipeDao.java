@@ -61,6 +61,12 @@ public interface RecipeDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertRecipe(RecipeEntity recipe);
 
+    @Query("DELETE FROM recipe_steps WHERE recipe_id = :recipeId")
+    void deleteStepsByRecipe(int recipeId);
+
+    @Query("DELETE FROM recipe_ingredients WHERE recipe_id = :recipeId")
+    void deleteIngredientsByRecipe(int recipeId);
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertStep(RecipeStepEntity step);
 

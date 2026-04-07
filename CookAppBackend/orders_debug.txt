@@ -1,0 +1,46 @@
+COLUMNS: id, user_id, customerName, phone, address, totalPrice, shippingFee, itemsSummary, status, paymentMethod, note, cancelReason, cancelledAt, paymentStatus, paymentCode, paidAt, sepayTransactionId, created_at, updated_at
+
+{
+  "id": 2,
+  "user_id": 1,
+  "customerName": "Nguyễn Khắc Trí",
+  "phone": "+15551234567",
+  "address": "Số 310/3, Ngọc Đại, Xã Đại Mỗ, Huyện Từ Liêm, Đai Mễ, Đại Mỗ, Hà Nội, Việt Nam",
+  "totalPrice": 291000,
+  "shippingFee": 22000,
+  "itemsSummary": "Bánh phở khô Acecook (400g) x1, Tỏi Đà Lạt nguyên củ (500g) x1, Thịt gà x1, Sả x1, Ớt x1, Nước mắm x1, Đường x1, Tỏi x1",
+  "status": "Đã hủy",
+  "paymentMethod": "Chuyển khoản",
+  "note": null,
+  "cancelReason": "Người dùng hủy thanh toán VNPay",
+  "cancelledAt": "2026-04-07 15:43:14.100 +00:00",
+  "paymentStatus": "expired",
+  "paymentCode": "COOKAPP2",
+  "paidAt": null,
+  "sepayTransactionId": null,
+  "created_at": "2026-04-07 15:42:57.107 +00:00",
+  "updated_at": "2026-04-07 15:43:14.100 +00:00"
+}
+
+{
+  "id": 1,
+  "user_id": 1,
+  "customerName": "Nguyễn Khắc Trí",
+  "phone": "+15551234567",
+  "address": "Số 310/3, Ngọc Đại, Xã Đại Mỗ, Huyện Từ Liêm, Đai Mễ, Đại Mỗ, Hà Nội, Việt Nam",
+  "totalPrice": 134000,
+  "shippingFee": 22000,
+  "itemsSummary": "Sả tươi rang cắ (hộp 100g) x2, Bánh phở khô Acecook (400g) x1, Cà chua x1, Hành tây x1, Nước mắm x1",
+  "status": "Đã hủy",
+  "paymentMethod": "Chuyển khoản",
+  "note": null,
+  "cancelReason": "Người dùng hủy thanh toán VNPay",
+  "cancelledAt": "2026-04-07 12:03:36.038 +00:00",
+  "paymentStatus": "expired",
+  "paymentCode": "COOKAPP1",
+  "paidAt": null,
+  "sepayTransactionId": null,
+  "created_at": "2026-04-07 11:59:14.663 +00:00",
+  "updated_at": "2026-04-07 12:03:36.038 +00:00"
+}
+

@@ -51,39 +51,19 @@ public class RecipeRepository {
                     });
                     callback.onResult(Resource.success(remoteRecipes));
                 } else {
-                    fallbackToLocal(callback);
+                    fallbackToLocal(callback, null);
                 }
             }
 
             @Override
             public void onFailure(Call<List<Recipe>> call, Throwable t) {
                 Log.e("API_ERR", "Fetch recipes failed. Fallback to Local", t);
-                fallbackToLocal(callback);
+                fallbackToLocal(callback, t);
             }
         });
     }
 
-    public void getRecipesByCategory(int categoryId, RecipeListCallback callback) {
-        callback.onResult(Resource.loading(null));
-
-        apiService.getRecipesByCategory(categoryId).enqueue(new Callback<List<Recipe>>() {
-            @Override
-            public void onResponse(Call<List<Recipe>> call, Response<List<Recipe>> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    callback.onResult(Resource.success(response.body()));
-                } else {
-                    fallbackToLocalByCategory(categoryId, callback);
-                }
-            }
-
-            @Override
-            public void onFailure(Call<List<Recipe>> call, Throwable t) {
-                fallbackToLocalByCategory(categoryId, callback);
-            }
-        });
-    }
-
-    private void fallbackToLocal(RecipeListCallback callback) {
+    private void fallbackToLocal(RecipeListCallback callback, Throwable t) {
         Executors.newSingleThreadExecutor().execute(() -> {
             List<com.example.cookapp.data.local.entity.RecipeEntity> entities = localDb.recipeDao().getAllRecipes();
             List<Recipe> mappedList = new ArrayList<>();
@@ -104,12 +84,32 @@ public class RecipeRepository {
             if (!mappedList.isEmpty()) {
                 callback.onResult(Resource.success(mappedList));
             } else {
-                callback.onResult(Resource.error("Mất kết nối và không có dữ liệu ngoại tuyến.", null));
+                callback.onResult(Resource.error("Lỗi: " + (t != null ? t.getMessage() : "Offline"), null));
             }
         });
     }
 
-    private void fallbackToLocalByCategory(int categoryId, RecipeListCallback callback) {
+    public void getRecipesByCategory(int categoryId, RecipeListCallback callback) {
+        callback.onResult(Resource.loading(null));
+
+        apiService.getRecipesByCategory(categoryId).enqueue(new Callback<List<Recipe>>() {
+            @Override
+            public void onResponse(Call<List<Recipe>> call, Response<List<Recipe>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    callback.onResult(Resource.success(response.body()));
+                } else {
+                    fallbackToLocalByCategory(categoryId, callback, null);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Recipe>> call, Throwable t) {
+                fallbackToLocalByCategory(categoryId, callback, t);
+            }
+        });
+    }
+
+    private void fallbackToLocalByCategory(int categoryId, RecipeListCallback callback, Throwable t) {
         Executors.newSingleThreadExecutor().execute(() -> {
             List<com.example.cookapp.data.local.entity.RecipeEntity> entities = localDb.recipeDao().getRecipesByCategory(categoryId);
             List<Recipe> mappedList = new ArrayList<>();
@@ -130,7 +130,7 @@ public class RecipeRepository {
             if (!mappedList.isEmpty()) {
                 callback.onResult(Resource.success(mappedList));
             } else {
-                callback.onResult(Resource.error("Mất kết nối và không có dữ liệu ngoại tuyến.", null));
+                callback.onResult(Resource.error("Lỗi: " + (t != null ? t.getMessage() : "Offline"), null));
             }
         });
     }

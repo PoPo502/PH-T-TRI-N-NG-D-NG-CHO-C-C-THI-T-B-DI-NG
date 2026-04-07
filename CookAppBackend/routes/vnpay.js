@@ -44,6 +44,13 @@ router.post('/create_url', async (req, res) => {
              return res.status(404).json({ error: 'Order not found' });
         }
 
+        // ✅ Build return URL dynamically from request host
+        // Lấy IP từ request để return URL luôn đúng dù IP thay đổi
+        const requestHost = req.headers['x-forwarded-host'] || req.headers['host'] || `localhost:3000`;
+        const protocol = req.headers['x-forwarded-proto'] || 'http';
+        const dynamicReturnUrl = `${protocol}://${requestHost}/api/payment/vnpay/return`;
+        console.log(`[VNPay] Dynamic return URL: ${dynamicReturnUrl}`);
+
         const date = new Date();
         const createDate = date.getFullYear() +
             ('0' + (date.getMonth() + 1)).slice(-2) +
@@ -71,7 +78,7 @@ router.post('/create_url', async (req, res) => {
         vnp_Params['vnp_OrderInfo'] = 'Thanh toan don hang COOKAPP' + orderId;
         vnp_Params['vnp_OrderType'] = 'other';
         vnp_Params['vnp_Amount'] = amount * 100; // VNPay requires multiplying by 100
-        vnp_Params['vnp_ReturnUrl'] = vnp_ReturnUrl;
+        vnp_Params['vnp_ReturnUrl'] = dynamicReturnUrl;
         vnp_Params['vnp_IpAddr'] = ipAddr;
         vnp_Params['vnp_CreateDate'] = createDate;
         vnp_Params['vnp_ExpireDate'] = expireDate;
@@ -125,7 +132,27 @@ router.get('/return', async (req, res) => {
 
         // Prepare simple HTML response for the WebView
         if(secureHash === signed){
+            // Extract orderId from txnRef (format: orderId_timestamp)
+            let orderId = vnp_Params['vnp_TxnRef'] ? vnp_Params['vnp_TxnRef'].split('_')[0] : null;
+
             if (vnp_Params['vnp_ResponseCode'] === '00') { // success
+                // ✅ Cập nhật đơn hàng ngay tại /return (hỗ trợ dev local khi IPN không tới được)
+                if (orderId) {
+                    try {
+                        const order = await Order.findByPk(orderId);
+                        if (order && order.paymentStatus !== 'paid') {
+                            order.paymentStatus = 'paid';
+                            order.status = 'Chờ xác nhận';
+                            order.paidAt = new Date();
+                            order.sepayTransactionId = vnp_Params['vnp_TransactionNo'] || null;
+                            await order.save();
+                            console.log(`[VNPay Return] ✅ Order #${orderId} marked as PAID`);
+                        }
+                    } catch (err) {
+                        console.error('[VNPay Return] Error updating order:', err.message);
+                    }
+                }
+
                 res.send(`
                     <html>
                     <head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
@@ -137,6 +164,23 @@ router.get('/return', async (req, res) => {
                     </html>
                 `);
             } else {
+                // ❌ Thanh toán thất bại / bị hủy
+                if (orderId) {
+                    try {
+                        const order = await Order.findByPk(orderId);
+                        if (order && order.paymentStatus === 'pending') {
+                            order.paymentStatus = 'expired';
+                            order.status = 'Đã hủy';
+                            order.cancelReason = 'Người dùng hủy thanh toán VNPay';
+                            order.cancelledAt = new Date();
+                            await order.save();
+                            console.log(`[VNPay Return] ❌ Order #${orderId} cancelled`);
+                        }
+                    } catch (err) {
+                        console.error('[VNPay Return] Error cancelling order:', err.message);
+                    }
+                }
+
                 res.send(`
                     <html>
                     <head><meta name="viewport" content="width=device-width, initial-scale=1"></head>

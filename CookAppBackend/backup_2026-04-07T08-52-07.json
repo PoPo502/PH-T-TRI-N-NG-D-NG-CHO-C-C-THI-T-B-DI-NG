@@ -1,0 +1,2728 @@
+{
+  "_meta": {
+    "created_at": "2026-04-07T08:52:07.591Z",
+    "app": "CookApp Backend",
+    "version": "1.0",
+    "description": "Full database backup — chạy node restore_db.js để khôi phục"
+  },
+  "users": [
+    {
+      "id": 1,
+      "email": "demo@cookapp.vn",
+      "password": "$2b$10$JKw2o5aduUllcqV2ZN43luF2S0.TF4EhLP7xirlk4JVnY4Sk02bEC",
+      "fullName": "Nguyễn Văn Demo",
+      "phoneNumber": null,
+      "address": null,
+      "avatarUrl": null,
+      "role": "admin",
+      "created_at": "2026-04-06 08:22:39.540 +00:00"
+    },
+    {
+      "id": 2,
+      "email": "user2@cookapp.vn",
+      "password": "$2b$10$JKw2o5aduUllcqV2ZN43luF2S0.TF4EhLP7xirlk4JVnY4Sk02bEC",
+      "fullName": "Trần Thị User",
+      "phoneNumber": null,
+      "address": null,
+      "avatarUrl": null,
+      "role": "user",
+      "created_at": "2026-04-06 08:22:39.540 +00:00"
+    }
+  ],
+  "categories": [
+    {
+      "id": 1,
+      "name": "Gia đình",
+      "image_url": null
+    },
+    {
+      "id": 2,
+      "name": "Lành mạnh",
+      "image_url": null
+    },
+    {
+      "id": 3,
+      "name": "Tráng miệng",
+      "image_url": null
+    },
+    {
+      "id": 4,
+      "name": "Bánh",
+      "image_url": null
+    },
+    {
+      "id": 5,
+      "name": "Nhanh & dễ",
+      "image_url": null
+    },
+    {
+      "id": 6,
+      "name": "Đặc sản vùng miền",
+      "image_url": null
+    },
+    {
+      "id": 7,
+      "name": "Chay",
+      "image_url": null
+    },
+    {
+      "id": 8,
+      "name": "Món nướng",
+      "image_url": null
+    }
+  ],
+  "diet_types": [
+    {
+      "id": 1,
+      "name": "Ăn chay"
+    },
+    {
+      "id": 2,
+      "name": "Keto"
+    },
+    {
+      "id": 3,
+      "name": "Low-carb"
+    },
+    {
+      "id": 4,
+      "name": "Eat-clean"
+    },
+    {
+      "id": 5,
+      "name": "Không Gluten"
+    },
+    {
+      "id": 6,
+      "name": "Không Bơ Sữa"
+    },
+    {
+      "id": 7,
+      "name": "Không Hải Sản"
+    },
+    {
+      "id": 8,
+      "name": "Không Đậu Phộng"
+    }
+  ],
+  "ingredients": [
+    {
+      "id": 1,
+      "name": "Thịt gà"
+    },
+    {
+      "id": 2,
+      "name": "Sả"
+    },
+    {
+      "id": 3,
+      "name": "Ớt"
+    },
+    {
+      "id": 4,
+      "name": "Đậu phụ"
+    },
+    {
+      "id": 5,
+      "name": "Cà chua"
+    },
+    {
+      "id": 6,
+      "name": "Hành tây"
+    },
+    {
+      "id": 7,
+      "name": "Trứng gà"
+    },
+    {
+      "id": 8,
+      "name": "Thịt bò"
+    },
+    {
+      "id": 9,
+      "name": "Bánh phở"
+    },
+    {
+      "id": 10,
+      "name": "Nước mắm"
+    },
+    {
+      "id": 11,
+      "name": "Đường"
+    },
+    {
+      "id": 12,
+      "name": "Tiêu"
+    },
+    {
+      "id": 13,
+      "name": "Tỏi"
+    },
+    {
+      "id": 14,
+      "name": "Gừng"
+    },
+    {
+      "id": 15,
+      "name": "Bột mì"
+    },
+    {
+      "id": 16,
+      "name": "Sữa tươi"
+    },
+    {
+      "id": 17,
+      "name": "Thịt heo"
+    },
+    {
+      "id": 18,
+      "name": "Rau cải"
+    },
+    {
+      "id": 19,
+      "name": "Nước dừa"
+    },
+    {
+      "id": 20,
+      "name": "Bánh mì"
+    },
+    {
+      "id": 21,
+      "name": "Khoai tây"
+    },
+    {
+      "id": 22,
+      "name": "Cà rốt"
+    },
+    {
+      "id": 23,
+      "name": "Nấm"
+    },
+    {
+      "id": 24,
+      "name": "Tôm"
+    },
+    {
+      "id": 25,
+      "name": "Cua"
+    },
+    {
+      "id": 26,
+      "name": "Bún"
+    },
+    {
+      "id": 27,
+      "name": "Cơm"
+    },
+    {
+      "id": 28,
+      "name": "Dầu hào"
+    },
+    {
+      "id": 29,
+      "name": "Hành lá"
+    },
+    {
+      "id": 30,
+      "name": "Rau muống"
+    }
+  ],
+  "recipes": [
+    {
+      "id": 1,
+      "title": "Gà xào sả ớt",
+      "description": "Món ăn đưa cơm thơm ngon đậm vị gia đình.",
+      "image_url": "/videos/thumbnails/ga_xao_xa_ot.jpg",
+      "cook_time": 30,
+      "difficulty": "Dễ",
+      "servings": 4,
+      "calories": 350,
+      "category_id": 1,
+      "diet_type_id": 1,
+      "video_url": "/videos/ga_xao_xa_ot.mp4",
+      "video_thumbnail_url": null
+    },
+    {
+      "id": 2,
+      "title": "Đậu phụ sốt cà chua",
+      "description": "Món chay thanh đạm, dễ nấu, phù hợp ăn kiêng nhẹ.",
+      "image_url": "/videos/thumbnails/dau_phu_sot_ca_chua.jpg",
+      "cook_time": 20,
+      "difficulty": "Rất dễ",
+      "servings": 2,
+      "calories": 180,
+      "category_id": 7,
+      "diet_type_id": 1,
+      "video_url": "/videos/dau_phu_sot_ca_chua.mp4",
+      "video_thumbnail_url": null
+    },
+    {
+      "id": 3,
+      "title": "Bún bò Huế",
+      "description": "Đặc sản miền Trung với nước dùng cay nồng thơm mùi ruốc sả.",
+      "image_url": "/videos/thumbnails/bun_bo_hue.jpg",
+      "cook_time": 90,
+      "difficulty": "Trung bình",
+      "servings": 4,
+      "calories": 480,
+      "category_id": 6,
+      "diet_type_id": 1,
+      "video_url": "/videos/bun_bo_hue.mp4",
+      "video_thumbnail_url": null
+    },
+    {
+      "id": 4,
+      "title": "Phở Bò truyền thống",
+      "description": "Phở bò Hà Nội với nước dùng trong, ngọt tự nhiên từ xương bò hầm kỹ.",
+      "image_url": "/videos/thumbnails/pho_bo_truyen_thong.jpg",
+      "cook_time": 120,
+      "difficulty": "Khó",
+      "servings": 4,
+      "calories": 420,
+      "category_id": 6,
+      "diet_type_id": 1,
+      "video_url": "/videos/pho_bo_truyen_thong.mp4",
+      "video_thumbnail_url": null
+    },
+    {
+      "id": 5,
+      "title": "Bánh mì trứng ốp la",
+      "description": "Bữa sáng nhanh gọn 10 phút, đủ năng lượng cho cả ngày làm việc.",
+      "image_url": "/videos/thumbnails/banh_mi_trung_op_la.jpg",
+      "cook_time": 10,
+      "difficulty": "Rất dễ",
+      "servings": 1,
+      "calories": 320,
+      "category_id": 5,
+      "diet_type_id": 1,
+      "video_url": "/videos/banh_mi_trung_op_la.mp4",
+      "video_thumbnail_url": null
+    },
+    {
+      "id": 6,
+      "title": "Canh rau cải nấu thịt heo",
+      "description": "Canh thanh mát giải nhiệt, bổ dưỡng và dễ nấu cho bữa cơm gia đình.",
+      "image_url": "/videos/thumbnails/canh_rau_nau_thit_heo.jpg",
+      "cook_time": 20,
+      "difficulty": "Dễ",
+      "servings": 3,
+      "calories": 150,
+      "category_id": 1,
+      "diet_type_id": 1,
+      "video_url": "/videos/canh_rau_nau_thit_heo.mp4",
+      "video_thumbnail_url": null
+    },
+    {
+      "id": 7,
+      "title": "Cơm rang dưa bò",
+      "description": "Cơm rang thơm ngon từ thịt bò và dưa cải muối, nhanh gọn cho bữa trưa.",
+      "image_url": "/videos/thumbnails/com_rang_dua_bo.jpg",
+      "cook_time": 15,
+      "difficulty": "Dễ",
+      "servings": 2,
+      "calories": 400,
+      "category_id": 5,
+      "diet_type_id": 1,
+      "video_url": "/videos/com_rang_dua_bo.mp4",
+      "video_thumbnail_url": null
+    },
+    {
+      "id": 8,
+      "title": "Tôm xào bông cải",
+      "description": "Tôm tươi xào với bông cải xanh giòn ngọt, ít dầu mỡ và giàu dinh dưỡng.",
+      "image_url": "/videos/thumbnails/tom_xao_bong_cai.jpg",
+      "cook_time": 20,
+      "difficulty": "Dễ",
+      "servings": 3,
+      "calories": 220,
+      "category_id": 2,
+      "diet_type_id": 1,
+      "video_url": "/videos/tom_xao_bong_cai.mp4",
+      "video_thumbnail_url": null
+    },
+    {
+      "id": 9,
+      "title": "Súp bí đỏ kem",
+      "description": "Súp bí đỏ mịn mượt, béo nhẹ từ kem tươi, thích hợp mùa đông.",
+      "image_url": "/videos/thumbnails/sup_bi_do_kem.jpg",
+      "cook_time": 30,
+      "difficulty": "Dễ",
+      "servings": 4,
+      "calories": 160,
+      "category_id": 2,
+      "diet_type_id": 1,
+      "video_url": "/videos/sup_bi_do_kem.mp4",
+      "video_thumbnail_url": null
+    },
+    {
+      "id": 10,
+      "title": "Gỏi cuốn tôm thịt",
+      "description": "Gỏi cuốn Việt Nam truyền thống với tôm, thịt, rau sống và tương hoisin.",
+      "image_url": "/videos/thumbnails/goi_cuon_tom_thit.jpg",
+      "cook_time": 40,
+      "difficulty": "Trung bình",
+      "servings": 4,
+      "calories": 180,
+      "category_id": 6,
+      "diet_type_id": 1,
+      "video_url": "/videos/goi_cuon_tom_thit.mp4",
+      "video_thumbnail_url": null
+    },
+    {
+      "id": 11,
+      "title": "Chả giò (Nem rán)",
+      "description": "Chả giò giòn rụm với nhân thịt và rau củ đậm đà, kèm nước chấm chua ngọt.",
+      "image_url": "/videos/thumbnails/cha_gio.jpg",
+      "cook_time": 60,
+      "difficulty": "Trung bình",
+      "servings": 6,
+      "calories": 280,
+      "category_id": 6,
+      "diet_type_id": 1,
+      "video_url": "/videos/cha_gio.mp4",
+      "video_thumbnail_url": null
+    },
+    {
+      "id": 12,
+      "title": "Bánh flan caramel",
+      "description": "Bánh flan mềm mịn như lụa, thơm béo với lớp caramel đắng nhẹ đẹp mắt.",
+      "image_url": "/videos/thumbnails/banh_flan.jpg",
+      "cook_time": 50,
+      "difficulty": "Trung bình",
+      "servings": 6,
+      "calories": 190,
+      "category_id": 3,
+      "diet_type_id": 1,
+      "video_url": "/videos/banh_flan.mp4",
+      "video_thumbnail_url": null
+    }
+  ],
+  "recipe_steps": [
+    {
+      "id": 7,
+      "recipe_id": 2,
+      "step_number": 1,
+      "title": null,
+      "instruction": "Cắt đậu phụ thành miếng vuông khoảng 2cm.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 8,
+      "recipe_id": 2,
+      "step_number": 2,
+      "title": null,
+      "instruction": "Chiên đậu phụ trong dầu nóng đến vàng đều hai mặt.",
+      "timer_seconds": 240,
+      "video_start_time": 0
+    },
+    {
+      "id": 9,
+      "recipe_id": 2,
+      "step_number": 3,
+      "title": null,
+      "instruction": "Xào cà chua thái múi cua với hành tím đến khi nhuyễn, ra màu đỏ.",
+      "timer_seconds": 120,
+      "video_start_time": 0
+    },
+    {
+      "id": 10,
+      "recipe_id": 2,
+      "step_number": 4,
+      "title": null,
+      "instruction": "Cho đậu phụ chiên vào sốt, đảo nhẹ tay.",
+      "timer_seconds": 60,
+      "video_start_time": 0
+    },
+    {
+      "id": 11,
+      "recipe_id": 2,
+      "step_number": 5,
+      "title": null,
+      "instruction": "Nêm nước mắm, đường vừa miệng và rắc hành lá.",
+      "timer_seconds": 30,
+      "video_start_time": 0
+    },
+    {
+      "id": 12,
+      "recipe_id": 3,
+      "step_number": 1,
+      "title": null,
+      "instruction": "Hầm xương heo và xương bò với gừng, hành khô trong 2 tiếng để lấy nước trong.",
+      "timer_seconds": 7200,
+      "video_start_time": 0
+    },
+    {
+      "id": 13,
+      "recipe_id": 3,
+      "step_number": 2,
+      "title": null,
+      "instruction": "Phi sả băm cùng dầu màu điều cho thơm, ra màu đỏ đẹp.",
+      "timer_seconds": 300,
+      "video_start_time": 0
+    },
+    {
+      "id": 14,
+      "recipe_id": 3,
+      "step_number": 3,
+      "title": null,
+      "instruction": "Cho hỗn hợp sả vào nồi nước dùng, thêm mắm ruốc, nêm nước mắm và muối.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 15,
+      "recipe_id": 3,
+      "step_number": 4,
+      "title": null,
+      "instruction": "Luộc thịt bò, chả Huế vừa chín tới rồi thái lát.",
+      "timer_seconds": 600,
+      "video_start_time": 0
+    },
+    {
+      "id": 16,
+      "recipe_id": 3,
+      "step_number": 5,
+      "title": null,
+      "instruction": "Trần bún qua nước sôi, xếp vào tô, để thịt lên trên.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 17,
+      "recipe_id": 3,
+      "step_number": 6,
+      "title": null,
+      "instruction": "Chan nước dùng đang sôi vào tô, thêm hành lá, ớt và chanh.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 18,
+      "recipe_id": 4,
+      "step_number": 1,
+      "title": null,
+      "instruction": "Nướng gừng và hành tím cho đến khi thơm và có màu.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 19,
+      "recipe_id": 4,
+      "step_number": 2,
+      "title": null,
+      "instruction": "Chần xương bò qua nước sôi 10 phút, đổ nước đi, rửa sạch xương.",
+      "timer_seconds": 600,
+      "video_start_time": 0
+    },
+    {
+      "id": 20,
+      "recipe_id": 4,
+      "step_number": 3,
+      "title": null,
+      "instruction": "Hầm xương bò 3 tiếng với gừng nướng, hành, quế, hoa hồi.",
+      "timer_seconds": 10800,
+      "video_start_time": 0
+    },
+    {
+      "id": 21,
+      "recipe_id": 4,
+      "step_number": 4,
+      "title": null,
+      "instruction": "Nêm nước mắm, đường, muối vừa miệng và lọc nước dùng.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 22,
+      "recipe_id": 4,
+      "step_number": 5,
+      "title": null,
+      "instruction": "Thái thịt bò sống thành lát mỏng.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 23,
+      "recipe_id": 4,
+      "step_number": 6,
+      "title": null,
+      "instruction": "Trần bánh phở, xếp thịt bò tái lên, chan nước dùng sôi già và thêm hành lá.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 24,
+      "recipe_id": 5,
+      "step_number": 1,
+      "title": null,
+      "instruction": "Đun nóng chảo chống dính với 1 thìa cà phê dầu ăn.",
+      "timer_seconds": 30,
+      "video_start_time": 0
+    },
+    {
+      "id": 25,
+      "recipe_id": 5,
+      "step_number": 2,
+      "title": null,
+      "instruction": "Đập 2 quả trứng vào chảo, rán lửa vừa đến khi lòng trắng đông lại.",
+      "timer_seconds": 120,
+      "video_start_time": 0
+    },
+    {
+      "id": 26,
+      "recipe_id": 5,
+      "step_number": 3,
+      "title": null,
+      "instruction": "Lật nhẹ và rán thêm 30 giây, hoặc giữ nguyên kiểu lòng đào.",
+      "timer_seconds": 30,
+      "video_start_time": 0
+    },
+    {
+      "id": 27,
+      "recipe_id": 5,
+      "step_number": 4,
+      "title": null,
+      "instruction": "Rắc muối tiêu lên trứng.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 28,
+      "recipe_id": 5,
+      "step_number": 5,
+      "title": null,
+      "instruction": "Kẹp trứng vào bánh mì cùng rau sống, dưa leo và tương ớt.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 29,
+      "recipe_id": 6,
+      "step_number": 1,
+      "title": null,
+      "instruction": "Thái thịt heo lát mỏng, ướp muối tiêu 5 phút.",
+      "timer_seconds": 300,
+      "video_start_time": 0
+    },
+    {
+      "id": 30,
+      "recipe_id": 6,
+      "step_number": 2,
+      "title": null,
+      "instruction": "Rửa và cắt rau cải thành khúc 4–5cm.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 31,
+      "recipe_id": 6,
+      "step_number": 3,
+      "title": null,
+      "instruction": "Phi hành tím cho thơm, cho thịt heo vào xào chín.",
+      "timer_seconds": 120,
+      "video_start_time": 0
+    },
+    {
+      "id": 32,
+      "recipe_id": 6,
+      "step_number": 4,
+      "title": null,
+      "instruction": "Đổ 500ml nước vào, đun sôi, nêm nước mắm và đường.",
+      "timer_seconds": 300,
+      "video_start_time": 0
+    },
+    {
+      "id": 33,
+      "recipe_id": 6,
+      "step_number": 5,
+      "title": null,
+      "instruction": "Cho rau cải vào nấu thêm 3 phút là chín tới.",
+      "timer_seconds": 180,
+      "video_start_time": 0
+    },
+    {
+      "id": 34,
+      "recipe_id": 7,
+      "step_number": 1,
+      "title": null,
+      "instruction": "Thái thịt bò lát mỏng, ướp nước mắm, tiêu, dầu hào.",
+      "timer_seconds": 300,
+      "video_start_time": 0
+    },
+    {
+      "id": 35,
+      "recipe_id": 7,
+      "step_number": 2,
+      "title": null,
+      "instruction": "Xào dưa cải muối đã vắt nước với tỏi cho vàng thơm.",
+      "timer_seconds": 120,
+      "video_start_time": 0
+    },
+    {
+      "id": 36,
+      "recipe_id": 7,
+      "step_number": 3,
+      "title": null,
+      "instruction": "Thêm thịt bò vào xào đến khi chín, trải đều.",
+      "timer_seconds": 120,
+      "video_start_time": 0
+    },
+    {
+      "id": 37,
+      "recipe_id": 7,
+      "step_number": 4,
+      "title": null,
+      "instruction": "Cho cơm nguội vào đảo đều trên lửa lớn.",
+      "timer_seconds": 180,
+      "video_start_time": 0
+    },
+    {
+      "id": 38,
+      "recipe_id": 7,
+      "step_number": 5,
+      "title": null,
+      "instruction": "Nêm nước mắm vừa miệng, rắc hành lá và tiêu.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 39,
+      "recipe_id": 8,
+      "step_number": 1,
+      "title": null,
+      "instruction": "Bóc vỏ tôm, rút chỉ đen và ướp muối tiêu.",
+      "timer_seconds": 300,
+      "video_start_time": 0
+    },
+    {
+      "id": 40,
+      "recipe_id": 8,
+      "step_number": 2,
+      "title": null,
+      "instruction": "Cắt bông cải xanh thành florets, chần qua nước sôi 1 phút.",
+      "timer_seconds": 60,
+      "video_start_time": 0
+    },
+    {
+      "id": 41,
+      "recipe_id": 8,
+      "step_number": 3,
+      "title": null,
+      "instruction": "Phi tỏi vàng, cho tôm vào xào chín hồng rồi gắp ra.",
+      "timer_seconds": 120,
+      "video_start_time": 0
+    },
+    {
+      "id": 42,
+      "recipe_id": 8,
+      "step_number": 4,
+      "title": null,
+      "instruction": "Xào bông cải với dầu hào và nước mắm đến khi vừa mềm.",
+      "timer_seconds": 120,
+      "video_start_time": 0
+    },
+    {
+      "id": 43,
+      "recipe_id": 8,
+      "step_number": 5,
+      "title": null,
+      "instruction": "Trộn tôm vào bông cải, đảo đều, nêm lại vừa miệng và dọn ra đĩa.",
+      "timer_seconds": 30,
+      "video_start_time": 0
+    },
+    {
+      "id": 44,
+      "recipe_id": 9,
+      "step_number": 1,
+      "title": null,
+      "instruction": "Gọt vỏ bí đỏ, cắt khối vuông 2cm.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 45,
+      "recipe_id": 9,
+      "step_number": 2,
+      "title": null,
+      "instruction": "Xào hành tây thái hạt lựu với bơ đến khi trong suốt.",
+      "timer_seconds": 300,
+      "video_start_time": 0
+    },
+    {
+      "id": 46,
+      "recipe_id": 9,
+      "step_number": 3,
+      "title": null,
+      "instruction": "Cho bí đỏ vào xào cùng, thêm 600ml nước dùng gà hoặc nước lọc.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 47,
+      "recipe_id": 9,
+      "step_number": 4,
+      "title": null,
+      "instruction": "Đun sôi rồi hạ lửa, ninh 20 phút đến khi bí mềm.",
+      "timer_seconds": 1200,
+      "video_start_time": 0
+    },
+    {
+      "id": 48,
+      "recipe_id": 9,
+      "step_number": 5,
+      "title": null,
+      "instruction": "Xay nhuyễn bằng máy xay cắm tay, thêm kem tươi, nêm muối tiêu.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 49,
+      "recipe_id": 9,
+      "step_number": 6,
+      "title": null,
+      "instruction": "Trang trí với kem tươi, hạt bí rang và lá húng quế.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 50,
+      "recipe_id": 10,
+      "step_number": 1,
+      "title": null,
+      "instruction": "Luộc tôm chín, bóc vỏ và chẻ đôi dọc lưng.",
+      "timer_seconds": 300,
+      "video_start_time": 0
+    },
+    {
+      "id": 51,
+      "recipe_id": 10,
+      "step_number": 2,
+      "title": null,
+      "instruction": "Luộc thịt heo, thái lát mỏng.",
+      "timer_seconds": 600,
+      "video_start_time": 0
+    },
+    {
+      "id": 52,
+      "recipe_id": 10,
+      "step_number": 3,
+      "title": null,
+      "instruction": "Chuẩn bị bún, rau sống, húng quế, cà rốt và dưa leo bào sợi.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 53,
+      "recipe_id": 10,
+      "step_number": 4,
+      "title": null,
+      "instruction": "Nhúng bánh tráng qua nước ấm vài giây đến khi mềm.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 54,
+      "recipe_id": 10,
+      "step_number": 5,
+      "title": null,
+      "instruction": "Xếp tôm, thịt, bún và rau vào giữa bánh tráng, cuốn chặt tay.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 55,
+      "recipe_id": 10,
+      "step_number": 6,
+      "title": null,
+      "instruction": "Pha nước chấm hoisin với tương đen, lạc rang và tương ớt.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 56,
+      "recipe_id": 11,
+      "step_number": 1,
+      "title": null,
+      "instruction": "Trộn nhân chả giò: thịt heo băm, miến, cà rốt bào, nấm mèo, trứng, gia vị.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 57,
+      "recipe_id": 11,
+      "step_number": 2,
+      "title": null,
+      "instruction": "Nhúng bánh tráng chả giò qua nước, xếp nhân vào và cuốn chặt.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 58,
+      "recipe_id": 11,
+      "step_number": 3,
+      "title": null,
+      "instruction": "Chiên trong dầu sâu ở 160°C khoảng 8 phút đến vàng nhạt.",
+      "timer_seconds": 480,
+      "video_start_time": 0
+    },
+    {
+      "id": 59,
+      "recipe_id": 11,
+      "step_number": 4,
+      "title": null,
+      "instruction": "Vớt ra để ráo, rồi chiên lần 2 ở 180°C khoảng 3 phút để giòn.",
+      "timer_seconds": 180,
+      "video_start_time": 0
+    },
+    {
+      "id": 60,
+      "recipe_id": 11,
+      "step_number": 5,
+      "title": null,
+      "instruction": "Pha nước chấm chua ngọt và dọn ra cùng rau sống.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 61,
+      "recipe_id": 12,
+      "step_number": 1,
+      "title": null,
+      "instruction": "Đun đường với 3 muỗng nước đến khi thành caramel vàng nâu. Đổ vào khuôn.",
+      "timer_seconds": 300,
+      "video_start_time": 0
+    },
+    {
+      "id": 62,
+      "recipe_id": 12,
+      "step_number": 2,
+      "title": null,
+      "instruction": "Đun sữa tươi và kem tươi đến gần sôi, để nguội bớt.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 63,
+      "recipe_id": 12,
+      "step_number": 3,
+      "title": null,
+      "instruction": "Đánh trứng gà với đường vani đến khi hòa tan.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 64,
+      "recipe_id": 12,
+      "step_number": 4,
+      "title": null,
+      "instruction": "Đổ sữa ấm vào hỗn hợp trứng, khuấy đều và lọc qua rây.",
+      "timer_seconds": 0,
+      "video_start_time": 0
+    },
+    {
+      "id": 65,
+      "recipe_id": 12,
+      "step_number": 5,
+      "title": null,
+      "instruction": "Đổ hỗn hợp vào khuôn caramel, hấp cách thủy 25 phút ở lửa nhỏ.",
+      "timer_seconds": 1500,
+      "video_start_time": 0
+    },
+    {
+      "id": 66,
+      "recipe_id": 12,
+      "step_number": 6,
+      "title": null,
+      "instruction": "Để nguội rồi cho vào tủ lạnh tối thiểu 2 tiếng trước khi lật ra đĩa.",
+      "timer_seconds": 7200,
+      "video_start_time": 0
+    },
+    {
+      "id": 67,
+      "recipe_id": 1,
+      "step_number": 1,
+      "title": "Sơ chế và chần thịt gà",
+      "instruction": "Thịt gà (khoảng 700g đã lọc xương) đem rửa sạch.\n\nChần thịt gà qua nước sôi trong khoảng 20 giây để định hình miếng da gà, giúp việc thái sau đó dễ dàng và đẹp mắt hơn.",
+      "timer_seconds": 0,
+      "video_start_time": 37
+    },
+    {
+      "id": 68,
+      "recipe_id": 1,
+      "step_number": 2,
+      "title": "Thái thịt gà",
+      "instruction": "Thái thịt gà thành từng miếng mỏng vừa ăn.",
+      "timer_seconds": 0,
+      "video_start_time": 53
+    },
+    {
+      "id": 69,
+      "recipe_id": 1,
+      "step_number": 3,
+      "title": "Ướp gia vị",
+      "instruction": "Ướp thịt gà trong khoảng 10 - 15 phút với các gia vị sau:\n- 1 thìa canh nước mắm.\n- 1 thìa canh dầu hào.\n- 1/2 thìa đường.\n- Một chút hạt tiêu xay.\n- 1 thìa canh dầu ăn (để thịt không bị khô).",
+      "timer_seconds": 0,
+      "video_start_time": 63
+    },
+    {
+      "id": 70,
+      "recipe_id": 1,
+      "step_number": 4,
+      "title": "Sơ chế các nguyên liệu phụ",
+      "instruction": "Sả: Phần gốc đập dập, băm nhỏ; phần giữa thái lát mỏng.\n\nTỏi & Ớt cay: Băm nhỏ (lượng ớt tùy thuộc độ ăn cay của bạn).\n\nỚt xanh & Ớt đỏ: Thái sợi mỏng để tạo màu sắc và độ tươi.",
+      "timer_seconds": 0,
+      "video_start_time": 98
+    },
+    {
+      "id": 71,
+      "recipe_id": 1,
+      "step_number": 5,
+      "title": "Xào săn thịt gà",
+      "instruction": "Cho một ít dầu ăn vào chảo, để dầu nóng rồi cho thịt gà vào xào.\n\nĐể thịt gà ra nước tự nhiên và săn lại. Tiếp tục đảo cho đến khi phần nước cạn và thịt gà cháy cạnh vàng đều, phần da tiết ra mỡ. Sau đó trút thịt ra đĩa riêng.",
+      "timer_seconds": 0,
+      "video_start_time": 126
+    },
+    {
+      "id": 72,
+      "recipe_id": 1,
+      "step_number": 6,
+      "title": "Phi thơm gia vị",
+      "instruction": "Sử dụng chính phần mỡ gà vừa tiết ra (chừa lại một lượng vừa đủ), cho hỗn hợp sả băm, tỏi và ớt băm vào phi thơm trong khoảng 30 giây.\n\nThêm một chút bột ngũ vị hương (chỉ một ít để không bị nồng) và phần sả thái lát vào đảo đều.",
+      "timer_seconds": 0,
+      "video_start_time": 169
+    },
+    {
+      "id": 73,
+      "recipe_id": 1,
+      "step_number": 7,
+      "title": "Kết hợp và hoàn thiện",
+      "instruction": "Cho thịt gà đã xào vào lại chảo, đảo nhanh tay trên lửa lớn trong khoảng 1 phút. Bạn có thể nêm nếm lại cho vừa miệng.\n\nCuối cùng, cho ớt thái sợi vào đảo thêm khoảng 15 giây rồi tắt bếp.",
+      "timer_seconds": 0,
+      "video_start_time": 199
+    }
+  ],
+  "recipe_ingredients": [
+    {
+      "id": 1,
+      "recipe_id": 1,
+      "ingredient_id": 1,
+      "quantity": 500,
+      "unit": "gram"
+    },
+    {
+      "id": 2,
+      "recipe_id": 1,
+      "ingredient_id": 2,
+      "quantity": 3,
+      "unit": "cây"
+    },
+    {
+      "id": 3,
+      "recipe_id": 1,
+      "ingredient_id": 3,
+      "quantity": 2,
+      "unit": "quả"
+    },
+    {
+      "id": 4,
+      "recipe_id": 1,
+      "ingredient_id": 13,
+      "quantity": 4,
+      "unit": "tép"
+    },
+    {
+      "id": 5,
+      "recipe_id": 1,
+      "ingredient_id": 10,
+      "quantity": 2,
+      "unit": "muỗng"
+    },
+    {
+      "id": 6,
+      "recipe_id": 1,
+      "ingredient_id": 11,
+      "quantity": 1,
+      "unit": "muỗng"
+    },
+    {
+      "id": 7,
+      "recipe_id": 2,
+      "ingredient_id": 4,
+      "quantity": 300,
+      "unit": "gram"
+    },
+    {
+      "id": 8,
+      "recipe_id": 2,
+      "ingredient_id": 5,
+      "quantity": 3,
+      "unit": "quả"
+    },
+    {
+      "id": 9,
+      "recipe_id": 2,
+      "ingredient_id": 6,
+      "quantity": 1,
+      "unit": "củ"
+    },
+    {
+      "id": 10,
+      "recipe_id": 2,
+      "ingredient_id": 10,
+      "quantity": 1,
+      "unit": "muỗng"
+    },
+    {
+      "id": 11,
+      "recipe_id": 2,
+      "ingredient_id": 29,
+      "quantity": 2,
+      "unit": "cây"
+    },
+    {
+      "id": 12,
+      "recipe_id": 3,
+      "ingredient_id": 8,
+      "quantity": 300,
+      "unit": "gram"
+    },
+    {
+      "id": 13,
+      "recipe_id": 3,
+      "ingredient_id": 26,
+      "quantity": 400,
+      "unit": "gram"
+    },
+    {
+      "id": 14,
+      "recipe_id": 3,
+      "ingredient_id": 2,
+      "quantity": 5,
+      "unit": "cây"
+    },
+    {
+      "id": 15,
+      "recipe_id": 3,
+      "ingredient_id": 14,
+      "quantity": 1,
+      "unit": "củ nhỏ"
+    },
+    {
+      "id": 16,
+      "recipe_id": 3,
+      "ingredient_id": 3,
+      "quantity": 3,
+      "unit": "quả"
+    },
+    {
+      "id": 17,
+      "recipe_id": 4,
+      "ingredient_id": 8,
+      "quantity": 400,
+      "unit": "gram"
+    },
+    {
+      "id": 18,
+      "recipe_id": 4,
+      "ingredient_id": 9,
+      "quantity": 400,
+      "unit": "gram"
+    },
+    {
+      "id": 19,
+      "recipe_id": 4,
+      "ingredient_id": 14,
+      "quantity": 1,
+      "unit": "củ"
+    },
+    {
+      "id": 20,
+      "recipe_id": 4,
+      "ingredient_id": 10,
+      "quantity": 3,
+      "unit": "muỗng"
+    },
+    {
+      "id": 21,
+      "recipe_id": 5,
+      "ingredient_id": 20,
+      "quantity": 1,
+      "unit": "ổ"
+    },
+    {
+      "id": 22,
+      "recipe_id": 5,
+      "ingredient_id": 7,
+      "quantity": 2,
+      "unit": "quả"
+    },
+    {
+      "id": 23,
+      "recipe_id": 5,
+      "ingredient_id": 12,
+      "quantity": 0.5,
+      "unit": "muỗng cà phê"
+    },
+    {
+      "id": 24,
+      "recipe_id": 6,
+      "ingredient_id": 17,
+      "quantity": 200,
+      "unit": "gram"
+    },
+    {
+      "id": 25,
+      "recipe_id": 6,
+      "ingredient_id": 18,
+      "quantity": 300,
+      "unit": "gram"
+    },
+    {
+      "id": 26,
+      "recipe_id": 6,
+      "ingredient_id": 10,
+      "quantity": 2,
+      "unit": "muỗng"
+    },
+    {
+      "id": 27,
+      "recipe_id": 7,
+      "ingredient_id": 8,
+      "quantity": 200,
+      "unit": "gram"
+    },
+    {
+      "id": 28,
+      "recipe_id": 7,
+      "ingredient_id": 27,
+      "quantity": 400,
+      "unit": "gram"
+    },
+    {
+      "id": 29,
+      "recipe_id": 7,
+      "ingredient_id": 28,
+      "quantity": 1,
+      "unit": "muỗng"
+    },
+    {
+      "id": 30,
+      "recipe_id": 7,
+      "ingredient_id": 29,
+      "quantity": 3,
+      "unit": "cây"
+    },
+    {
+      "id": 31,
+      "recipe_id": 8,
+      "ingredient_id": 24,
+      "quantity": 300,
+      "unit": "gram"
+    },
+    {
+      "id": 32,
+      "recipe_id": 8,
+      "ingredient_id": 10,
+      "quantity": 1,
+      "unit": "muỗng"
+    },
+    {
+      "id": 33,
+      "recipe_id": 8,
+      "ingredient_id": 13,
+      "quantity": 3,
+      "unit": "tép"
+    },
+    {
+      "id": 34,
+      "recipe_id": 8,
+      "ingredient_id": 28,
+      "quantity": 1,
+      "unit": "muỗng"
+    },
+    {
+      "id": 35,
+      "recipe_id": 9,
+      "ingredient_id": 21,
+      "quantity": 400,
+      "unit": "gram"
+    },
+    {
+      "id": 36,
+      "recipe_id": 9,
+      "ingredient_id": 6,
+      "quantity": 1,
+      "unit": "củ"
+    },
+    {
+      "id": 37,
+      "recipe_id": 9,
+      "ingredient_id": 16,
+      "quantity": 200,
+      "unit": "ml"
+    },
+    {
+      "id": 38,
+      "recipe_id": 10,
+      "ingredient_id": 24,
+      "quantity": 200,
+      "unit": "gram"
+    },
+    {
+      "id": 39,
+      "recipe_id": 10,
+      "ingredient_id": 17,
+      "quantity": 150,
+      "unit": "gram"
+    },
+    {
+      "id": 40,
+      "recipe_id": 10,
+      "ingredient_id": 26,
+      "quantity": 200,
+      "unit": "gram"
+    },
+    {
+      "id": 41,
+      "recipe_id": 10,
+      "ingredient_id": 22,
+      "quantity": 1,
+      "unit": "củ"
+    },
+    {
+      "id": 42,
+      "recipe_id": 11,
+      "ingredient_id": 17,
+      "quantity": 300,
+      "unit": "gram"
+    },
+    {
+      "id": 43,
+      "recipe_id": 11,
+      "ingredient_id": 23,
+      "quantity": 100,
+      "unit": "gram"
+    },
+    {
+      "id": 44,
+      "recipe_id": 11,
+      "ingredient_id": 22,
+      "quantity": 1,
+      "unit": "củ"
+    },
+    {
+      "id": 45,
+      "recipe_id": 11,
+      "ingredient_id": 7,
+      "quantity": 1,
+      "unit": "quả"
+    },
+    {
+      "id": 46,
+      "recipe_id": 12,
+      "ingredient_id": 7,
+      "quantity": 3,
+      "unit": "quả"
+    },
+    {
+      "id": 47,
+      "recipe_id": 12,
+      "ingredient_id": 16,
+      "quantity": 300,
+      "unit": "ml"
+    },
+    {
+      "id": 48,
+      "recipe_id": 12,
+      "ingredient_id": 11,
+      "quantity": 80,
+      "unit": "gram"
+    }
+  ],
+  "recipe_categories": [
+    {
+      "recipe_id": 1,
+      "category_id": 1
+    },
+    {
+      "recipe_id": 1,
+      "category_id": 5
+    },
+    {
+      "recipe_id": 2,
+      "category_id": 7
+    },
+    {
+      "recipe_id": 2,
+      "category_id": 2
+    },
+    {
+      "recipe_id": 2,
+      "category_id": 1
+    },
+    {
+      "recipe_id": 3,
+      "category_id": 6
+    },
+    {
+      "recipe_id": 3,
+      "category_id": 1
+    },
+    {
+      "recipe_id": 4,
+      "category_id": 6
+    },
+    {
+      "recipe_id": 4,
+      "category_id": 1
+    },
+    {
+      "recipe_id": 5,
+      "category_id": 5
+    },
+    {
+      "recipe_id": 5,
+      "category_id": 1
+    },
+    {
+      "recipe_id": 6,
+      "category_id": 1
+    },
+    {
+      "recipe_id": 6,
+      "category_id": 2
+    },
+    {
+      "recipe_id": 7,
+      "category_id": 5
+    },
+    {
+      "recipe_id": 7,
+      "category_id": 1
+    },
+    {
+      "recipe_id": 8,
+      "category_id": 2
+    },
+    {
+      "recipe_id": 8,
+      "category_id": 5
+    },
+    {
+      "recipe_id": 9,
+      "category_id": 2
+    },
+    {
+      "recipe_id": 9,
+      "category_id": 7
+    },
+    {
+      "recipe_id": 10,
+      "category_id": 6
+    },
+    {
+      "recipe_id": 10,
+      "category_id": 2
+    },
+    {
+      "recipe_id": 11,
+      "category_id": 6
+    },
+    {
+      "recipe_id": 11,
+      "category_id": 8
+    },
+    {
+      "recipe_id": 12,
+      "category_id": 3
+    },
+    {
+      "recipe_id": 12,
+      "category_id": 4
+    }
+  ],
+  "recipe_diet_types": [
+    {
+      "recipe_id": 1,
+      "diet_type_id": 2
+    },
+    {
+      "recipe_id": 1,
+      "diet_type_id": 3
+    },
+    {
+      "recipe_id": 1,
+      "diet_type_id": 5
+    },
+    {
+      "recipe_id": 1,
+      "diet_type_id": 6
+    },
+    {
+      "recipe_id": 1,
+      "diet_type_id": 7
+    },
+    {
+      "recipe_id": 1,
+      "diet_type_id": 8
+    },
+    {
+      "recipe_id": 2,
+      "diet_type_id": 1
+    },
+    {
+      "recipe_id": 2,
+      "diet_type_id": 4
+    },
+    {
+      "recipe_id": 2,
+      "diet_type_id": 5
+    },
+    {
+      "recipe_id": 2,
+      "diet_type_id": 6
+    },
+    {
+      "recipe_id": 2,
+      "diet_type_id": 7
+    },
+    {
+      "recipe_id": 2,
+      "diet_type_id": 8
+    },
+    {
+      "recipe_id": 3,
+      "diet_type_id": 5
+    },
+    {
+      "recipe_id": 3,
+      "diet_type_id": 6
+    },
+    {
+      "recipe_id": 3,
+      "diet_type_id": 8
+    },
+    {
+      "recipe_id": 4,
+      "diet_type_id": 5
+    },
+    {
+      "recipe_id": 4,
+      "diet_type_id": 6
+    },
+    {
+      "recipe_id": 4,
+      "diet_type_id": 7
+    },
+    {
+      "recipe_id": 4,
+      "diet_type_id": 8
+    },
+    {
+      "recipe_id": 5,
+      "diet_type_id": 7
+    },
+    {
+      "recipe_id": 5,
+      "diet_type_id": 8
+    },
+    {
+      "recipe_id": 6,
+      "diet_type_id": 4
+    },
+    {
+      "recipe_id": 6,
+      "diet_type_id": 2
+    },
+    {
+      "recipe_id": 6,
+      "diet_type_id": 3
+    },
+    {
+      "recipe_id": 6,
+      "diet_type_id": 5
+    },
+    {
+      "recipe_id": 6,
+      "diet_type_id": 6
+    },
+    {
+      "recipe_id": 6,
+      "diet_type_id": 7
+    },
+    {
+      "recipe_id": 6,
+      "diet_type_id": 8
+    },
+    {
+      "recipe_id": 7,
+      "diet_type_id": 5
+    },
+    {
+      "recipe_id": 7,
+      "diet_type_id": 6
+    },
+    {
+      "recipe_id": 7,
+      "diet_type_id": 7
+    },
+    {
+      "recipe_id": 7,
+      "diet_type_id": 8
+    },
+    {
+      "recipe_id": 8,
+      "diet_type_id": 4
+    },
+    {
+      "recipe_id": 8,
+      "diet_type_id": 2
+    },
+    {
+      "recipe_id": 8,
+      "diet_type_id": 3
+    },
+    {
+      "recipe_id": 8,
+      "diet_type_id": 5
+    },
+    {
+      "recipe_id": 8,
+      "diet_type_id": 6
+    },
+    {
+      "recipe_id": 8,
+      "diet_type_id": 8
+    },
+    {
+      "recipe_id": 9,
+      "diet_type_id": 1
+    },
+    {
+      "recipe_id": 9,
+      "diet_type_id": 5
+    },
+    {
+      "recipe_id": 9,
+      "diet_type_id": 7
+    },
+    {
+      "recipe_id": 9,
+      "diet_type_id": 8
+    },
+    {
+      "recipe_id": 10,
+      "diet_type_id": 4
+    },
+    {
+      "recipe_id": 10,
+      "diet_type_id": 5
+    },
+    {
+      "recipe_id": 10,
+      "diet_type_id": 6
+    },
+    {
+      "recipe_id": 11,
+      "diet_type_id": 6
+    },
+    {
+      "recipe_id": 11,
+      "diet_type_id": 8
+    },
+    {
+      "recipe_id": 12,
+      "diet_type_id": 1
+    },
+    {
+      "recipe_id": 12,
+      "diet_type_id": 5
+    },
+    {
+      "recipe_id": 12,
+      "diet_type_id": 7
+    },
+    {
+      "recipe_id": 12,
+      "diet_type_id": 8
+    }
+  ],
+  "nutrition_facts": [
+    {
+      "id": 1,
+      "recipe_id": 1,
+      "calories": 350,
+      "protein": 28,
+      "fat": 14,
+      "carbs": 6,
+      "fiber": 1.2,
+      "sugar": 2.5,
+      "sodium": 820
+    },
+    {
+      "id": 2,
+      "recipe_id": 2,
+      "calories": 180,
+      "protein": 12,
+      "fat": 8,
+      "carbs": 14,
+      "fiber": 2,
+      "sugar": 4,
+      "sodium": 560
+    },
+    {
+      "id": 3,
+      "recipe_id": 3,
+      "calories": 480,
+      "protein": 35,
+      "fat": 18,
+      "carbs": 42,
+      "fiber": 2.5,
+      "sugar": 3,
+      "sodium": 1100
+    },
+    {
+      "id": 4,
+      "recipe_id": 4,
+      "calories": 420,
+      "protein": 30,
+      "fat": 10,
+      "carbs": 52,
+      "fiber": 1,
+      "sugar": 2,
+      "sodium": 950
+    },
+    {
+      "id": 5,
+      "recipe_id": 5,
+      "calories": 320,
+      "protein": 14,
+      "fat": 12,
+      "carbs": 38,
+      "fiber": 2,
+      "sugar": 3,
+      "sodium": 620
+    },
+    {
+      "id": 6,
+      "recipe_id": 6,
+      "calories": 150,
+      "protein": 15,
+      "fat": 6,
+      "carbs": 8,
+      "fiber": 2.5,
+      "sugar": 1.5,
+      "sodium": 480
+    },
+    {
+      "id": 7,
+      "recipe_id": 7,
+      "calories": 400,
+      "protein": 22,
+      "fat": 12,
+      "carbs": 52,
+      "fiber": 1.5,
+      "sugar": 2,
+      "sodium": 780
+    },
+    {
+      "id": 8,
+      "recipe_id": 8,
+      "calories": 220,
+      "protein": 24,
+      "fat": 8,
+      "carbs": 12,
+      "fiber": 3,
+      "sugar": 2,
+      "sodium": 680
+    },
+    {
+      "id": 9,
+      "recipe_id": 9,
+      "calories": 160,
+      "protein": 4,
+      "fat": 8,
+      "carbs": 20,
+      "fiber": 3.5,
+      "sugar": 6,
+      "sodium": 350
+    },
+    {
+      "id": 10,
+      "recipe_id": 10,
+      "calories": 180,
+      "protein": 16,
+      "fat": 4,
+      "carbs": 22,
+      "fiber": 2,
+      "sugar": 2.5,
+      "sodium": 520
+    },
+    {
+      "id": 11,
+      "recipe_id": 11,
+      "calories": 280,
+      "protein": 18,
+      "fat": 14,
+      "carbs": 24,
+      "fiber": 1.5,
+      "sugar": 2,
+      "sodium": 750
+    },
+    {
+      "id": 12,
+      "recipe_id": 12,
+      "calories": 190,
+      "protein": 6,
+      "fat": 8,
+      "carbs": 26,
+      "fiber": 0.2,
+      "sugar": 22,
+      "sodium": 120
+    }
+  ],
+  "reviews": [
+    {
+      "id": 1,
+      "recipe_id": 1,
+      "user_id": 1,
+      "author": "Nguyễn Văn Demo",
+      "rating": 5,
+      "comment": "ga",
+      "created_at": "2026-04-06 08:22:39.578 +00:00"
+    },
+    {
+      "id": 2,
+      "recipe_id": 1,
+      "user_id": 2,
+      "author": "Trần Thị User",
+      "rating": 4,
+      "comment": "Thơm ngon nhưng tôi giảm ớt cho trẻ con.",
+      "created_at": "2026-04-06 08:22:39.578 +00:00"
+    },
+    {
+      "id": 3,
+      "recipe_id": 1,
+      "user_id": null,
+      "author": "Mai Linh",
+      "rating": 5,
+      "comment": "Đã thử nhiều công thức, cái này ngon nhất!",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 4,
+      "recipe_id": 2,
+      "user_id": null,
+      "author": "Hoa Trang",
+      "rating": 5,
+      "comment": "Đơn giản mà ngon, ăn với cơm rất hợp.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 5,
+      "recipe_id": 2,
+      "user_id": null,
+      "author": "Nam Phong",
+      "rating": 4,
+      "comment": "Món chay ngon, con mình cũng thích.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 6,
+      "recipe_id": 3,
+      "user_id": null,
+      "author": "Thanh Hương",
+      "rating": 5,
+      "comment": "Chuẩn vị Huế, nước dùng rất đậm đà.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 7,
+      "recipe_id": 3,
+      "user_id": null,
+      "author": "Minh Khoa",
+      "rating": 5,
+      "comment": "Tuyệt vời! Từng học ở Huế và đây chính xác là vị đó.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 8,
+      "recipe_id": 4,
+      "user_id": 1,
+      "author": "Nguyễn Văn Demo",
+      "rating": 4,
+      "comment": "Phở ngon, nhưng hầm xương mất nhiều thời gian.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 9,
+      "recipe_id": 4,
+      "user_id": null,
+      "author": "Thu Hà",
+      "rating": 5,
+      "comment": "Nước dùng trong vắt và ngọt thanh, rất chuẩn!",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 10,
+      "recipe_id": 5,
+      "user_id": null,
+      "author": "Bình Minh",
+      "rating": 5,
+      "comment": "10 phút có ngay bữa sáng ngon!",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 11,
+      "recipe_id": 6,
+      "user_id": null,
+      "author": "Diễm Hương",
+      "rating": 4,
+      "comment": "Canh thanh mát, giải nhiệt mùa hè rất tốt.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 12,
+      "recipe_id": 7,
+      "user_id": null,
+      "author": "Quang Minh",
+      "rating": 4,
+      "comment": "Cơm rang đậm đà, thơm mùi dưa.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 13,
+      "recipe_id": 8,
+      "user_id": null,
+      "author": "Thanh Thảo",
+      "rating": 5,
+      "comment": "Tôm tươi xào bông cải giòn, bổ dưỡng!",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 14,
+      "recipe_id": 9,
+      "user_id": null,
+      "author": "Vũ Hoa",
+      "rating": 5,
+      "comment": "Súp mịn như nhung, con bé nhà mình mê lắm.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 15,
+      "recipe_id": 10,
+      "user_id": 2,
+      "author": "Trần Thị User",
+      "rating": 5,
+      "comment": "Gỏi cuốn nhà làm ngon hơn ngoài hàng.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 16,
+      "recipe_id": 10,
+      "user_id": null,
+      "author": "Trung Hiếu",
+      "rating": 4,
+      "comment": "Cuốn đẹp và ngon, nước chấm chuẩn vị.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 17,
+      "recipe_id": 11,
+      "user_id": null,
+      "author": "Phương Linh",
+      "rating": 5,
+      "comment": "Chả giò giòn rụm, nhân đầy đặn.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 18,
+      "recipe_id": 11,
+      "user_id": null,
+      "author": "Hoàng Nam",
+      "rating": 5,
+      "comment": "Hai lần chiên là bí quyết để giòn lâu!",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 19,
+      "recipe_id": 12,
+      "user_id": null,
+      "author": "Ngọc Ánh",
+      "rating": 5,
+      "comment": "Flan mịn mượt, caramel đắng vừa phải.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    },
+    {
+      "id": 20,
+      "recipe_id": 12,
+      "user_id": null,
+      "author": "Thành Long",
+      "rating": 4,
+      "comment": "Cần hấp đúng lửa nhỏ để bánh không bị rỗ.",
+      "created_at": "2026-04-06 08:22:39.579 +00:00"
+    }
+  ],
+  "posts": [
+    {
+      "id": 1,
+      "title": "Chia sẻ mẹo xào rau không bị thâm",
+      "content": "Để rau xào luôn xanh và giòn, cần xào lửa thật lớn và không đậy nắp. Thêm chút muối vào dầu trước khi xào cũng giúp rau giữ màu tốt hơn. Các bạn thử nhé!",
+      "author": "Đầu bếp Minh",
+      "created_at": "Mon Mar 10 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "likes": 47,
+      "user_id": null
+    },
+    {
+      "id": 2,
+      "title": "Review nồi chiên không dầu Philips",
+      "content": "Sau 3 tháng dùng, mình thấy nồi chiên Philips rất tiện. Gà chiên giòn ngon hơn so với chiên thường, ít dầu mỡ hơn. Tuy nhiên cần làm nóng nồi trước 3 phút mới cho thức ăn vào.",
+      "author": "Bếp Nhà Tôi",
+      "created_at": "Wed Mar 12 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "likes": 33,
+      "user_id": null
+    },
+    {
+      "id": 3,
+      "title": "Hỏi: Sốt xào thịt bò cần loại nào?",
+      "content": "Mình hay xào thịt bò với dầu hào nhưng hơi mặn. Mọi người có ai dùng loại sốt khác không? Mình muốn thử sốt teriyaki.",
+      "author": "Mèo Bếp",
+      "created_at": "Fri Mar 14 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "likes": 15,
+      "user_id": null
+    },
+    {
+      "id": 4,
+      "title": "Công thức bánh cupcake vị matcha",
+      "content": "Nguyên liệu: 150g bột mì, 80g bơ, 100g đường, 2 trứng, 2 muỗng bột matcha, 80ml sữa. Đánh bơ mềm với đường, thêm trứng, rồi trộn bột matcha vào. Đổ vào khuôn và nướng 180°C 20 phút là xong!",
+      "author": "Bakery Linh",
+      "created_at": "Sun Mar 16 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "likes": 89,
+      "user_id": null
+    },
+    {
+      "id": 5,
+      "title": "Mẹo luộc rau muống xanh mướt",
+      "content": "Thêm vài giọt dầu thực vật và muối vào nước sôi trước khi cho rau vào. Chỉ luộc 1-2 phút rồi vớt ra ngay ngâm vào nước lạnh. Rau sẽ xanh mướt và giòn ngon.",
+      "author": "Chị Ba Bếp",
+      "created_at": "Tue Mar 18 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "likes": 63,
+      "user_id": null
+    },
+    {
+      "id": 6,
+      "title": "Nên mua dao Thái hay dao Nhật?",
+      "content": "Dao Nhật thường mỏng hơn, sắc bén và giữ lưỡi lâu hơn nhưng giòn hơn. Dao Thái dày hơn, chặt được xương. Với đa năng thì dao Nhật hơn, còn nấu kiểu VN thì dao Thái tiện hơn.",
+      "author": "Chef Hoàng",
+      "created_at": "Thu Mar 20 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "likes": 28,
+      "user_id": null
+    },
+    {
+      "id": 7,
+      "title": "Thử thách 30 ngày nấu ăn tại nhà",
+      "content": "Mình đang thực hiện thử thách nấu ăn tại nhà 30 ngày thay vì order. Tiết kiệm được khoảng 2 triệu/tháng và ăn sạch hơn hẳn. Ai muốn join cùng không?",
+      "author": "Healthy Cooking",
+      "created_at": "Sat Mar 22 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "likes": 112,
+      "user_id": null
+    }
+  ],
+  "post_comments": [
+    {
+      "id": 1,
+      "post_id": 1,
+      "author": "Lan Hương",
+      "content": "Mình làm thử rồi, rau xanh hơn hẳn luôn!",
+      "created_at": "Tue Mar 11 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "user_id": null
+    },
+    {
+      "id": 2,
+      "post_id": 1,
+      "author": "Bếp Trưởng",
+      "content": "Lửa lớn là chìa khóa quan trọng nhất!",
+      "created_at": "Tue Mar 11 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "user_id": null
+    },
+    {
+      "id": 3,
+      "post_id": 2,
+      "author": "Thanh Hà",
+      "content": "Mình cũng dùng Philips, đồng ý 100%!",
+      "created_at": "Thu Mar 13 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "user_id": null
+    },
+    {
+      "id": 4,
+      "post_id": 3,
+      "author": "Chef A",
+      "content": "Sốt teriyaki ngon nhưng hơi ngọt, thử pha loãng nhé.",
+      "created_at": "Sat Mar 15 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "user_id": null
+    },
+    {
+      "id": 5,
+      "post_id": 4,
+      "author": "Cupcake Queen",
+      "content": "Cảm ơn công thức nha! Mình sẽ thử cuối tuần này.",
+      "created_at": "Mon Mar 17 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "user_id": null
+    },
+    {
+      "id": 6,
+      "post_id": 4,
+      "author": "Matcha Lover",
+      "content": "Cho thêm kem cheese frosting matcha vào là hoàn hảo!",
+      "created_at": "Mon Mar 17 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "user_id": null
+    },
+    {
+      "id": 7,
+      "post_id": 5,
+      "author": "Rau Sạch",
+      "content": "Mẹo hay! Sẽ áp dụng ngay tối nay.",
+      "created_at": "Wed Mar 19 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "user_id": null
+    },
+    {
+      "id": 8,
+      "post_id": 6,
+      "author": "Knife Collector",
+      "content": "Nên thêm dao Đức vào danh sách, cân bằng tốt lắm.",
+      "created_at": "Fri Mar 21 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "user_id": null
+    },
+    {
+      "id": 9,
+      "post_id": 7,
+      "author": "Join 30days",
+      "content": "Mình tham gia! Bắt đầu từ ngày mai luôn.",
+      "created_at": "Sun Mar 23 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "user_id": null
+    },
+    {
+      "id": 10,
+      "post_id": 7,
+      "author": "Healthy Fan",
+      "content": "Đã tiết kiệm được 1.5 triệu tháng trước nhờ nấu nhà!",
+      "created_at": "Sun Mar 23 2025 07:00:00 GMT+0700 (Giờ Đông Dương)",
+      "user_id": null
+    },
+    {
+      "id": 11,
+      "post_id": 2,
+      "author": "Nguyễn Văn Demo",
+      "content": "ngon thế",
+      "created_at": "Tue Apr 07 2026 02:32:27 GMT+0700 (Giờ Đông Dương)",
+      "user_id": 1
+    }
+  ],
+  "favorites": [
+    {
+      "id": 2,
+      "user_id": 1,
+      "recipe_id": 1,
+      "created_at": "2026-04-06 19:28:01.625 +00:00"
+    },
+    {
+      "id": 3,
+      "user_id": 1,
+      "recipe_id": 2,
+      "created_at": "2026-04-06 19:37:20.359 +00:00"
+    }
+  ],
+  "shopping_lists": [],
+  "shopping_list_items": [],
+  "notifications": [],
+  "post_likes": [
+    {
+      "id": 2,
+      "user_id": 1,
+      "post_id": 2,
+      "created_at": "2026-04-06 19:32:39.275 +00:00"
+    }
+  ],
+  "store_products": [
+    {
+      "id": 1,
+      "ingredient_name": "Thịt gà",
+      "product_name": "Gà ta nguyên con (khoảng 1.2kg)",
+      "unit": "1 con",
+      "price_dong": 89000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=300",
+      "in_stock": 1,
+      "rating": 4.6
+    },
+    {
+      "id": 2,
+      "ingredient_name": "Thịt gà",
+      "product_name": "Thịt gà ợc phi lê 500g",
+      "unit": "500g",
+      "price_dong": 65000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1604503468506-a8da13d11d36?w=300",
+      "in_stock": 1,
+      "rating": 4.4
+    },
+    {
+      "id": 3,
+      "ingredient_name": "Thịt gà",
+      "product_name": "Cánh gà giữ nhiệt 500g (công ty Cầu Tre)",
+      "unit": "500g",
+      "price_dong": 58000,
+      "store_name": "Co.op Mart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/7/7c/CoopMart_logo.png",
+      "image_url": "https://images.unsplash.com/photo-1559058789-672da06263d8?w=300",
+      "in_stock": 1,
+      "rating": 4.3
+    },
+    {
+      "id": 4,
+      "ingredient_name": "Sả",
+      "product_name": "Sả cây tươi (bó 200g)",
+      "unit": "200g",
+      "price_dong": 9000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=300",
+      "in_stock": 1,
+      "rating": 4.7
+    },
+    {
+      "id": 5,
+      "ingredient_name": "Sả",
+      "product_name": "Sả tươi rang cắ (hộp 100g)",
+      "unit": "100g",
+      "price_dong": 12000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=300",
+      "in_stock": 1,
+      "rating": 4.5
+    },
+    {
+      "id": 6,
+      "ingredient_name": "Ờ",
+      "product_name": "Ờ sừng tươi (100g)",
+      "unit": "100g",
+      "price_dong": 8000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1588252303782-cb80119abd6d?w=300",
+      "in_stock": 1,
+      "rating": 4.5
+    },
+    {
+      "id": 7,
+      "ingredient_name": "Ờ",
+      "product_name": "Ờ hiểm khô nghiền (gói 50g)",
+      "unit": "50g",
+      "price_dong": 15000,
+      "store_name": "Co.op Mart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/7/7c/CoopMart_logo.png",
+      "image_url": "https://images.unsplash.com/photo-1588252303782-cb80119abd6d?w=300",
+      "in_stock": 1,
+      "rating": 4.2
+    },
+    {
+      "id": 8,
+      "ingredient_name": "Đậu phụ",
+      "product_name": "Đậu hũ kính bạc Hà Giang (300g)",
+      "unit": "300g",
+      "price_dong": 12000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1546069901-d5bfd2cbfb1f?w=300",
+      "in_stock": 1,
+      "rating": 4.8
+    },
+    {
+      "id": 9,
+      "ingredient_name": "Đậu phụ",
+      "product_name": "Đậu hũ thượng hạng 400g",
+      "unit": "400g",
+      "price_dong": 15000,
+      "store_name": "Co.op Mart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/7/7c/CoopMart_logo.png",
+      "image_url": "https://images.unsplash.com/photo-1546069901-d5bfd2cbfb1f?w=300",
+      "in_stock": 1,
+      "rating": 4.6
+    },
+    {
+      "id": 10,
+      "ingredient_name": "Cà chua",
+      "product_name": "Cà chua đà Lạt cộng 500g",
+      "unit": "500g",
+      "price_dong": 18000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=300",
+      "in_stock": 1,
+      "rating": 4.9
+    },
+    {
+      "id": 11,
+      "ingredient_name": "Cà chua",
+      "product_name": "Cà chua bi vàng (300g)",
+      "unit": "300g",
+      "price_dong": 22000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=300",
+      "in_stock": 1,
+      "rating": 4.7
+    },
+    {
+      "id": 12,
+      "ingredient_name": "Hành tây",
+      "product_name": "Hành tây vàng (1 củ)",
+      "unit": "1 củ",
+      "price_dong": 8000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1508747703725-719777637510?w=300",
+      "in_stock": 1,
+      "rating": 4.4
+    },
+    {
+      "id": 13,
+      "ingredient_name": "Hành tây",
+      "product_name": "Hành tây tím 500g Đà Lạt",
+      "unit": "500g",
+      "price_dong": 25000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1508747703725-719777637510?w=300",
+      "in_stock": 1,
+      "rating": 4.6
+    },
+    {
+      "id": 14,
+      "ingredient_name": "Trứng gà",
+      "product_name": "Trứng gà sạch Ba Huàn (vỷ 10)",
+      "unit": "vỷ 10",
+      "price_dong": 38000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=300",
+      "in_stock": 1,
+      "rating": 4.9
+    },
+    {
+      "id": 15,
+      "ingredient_name": "Trứng gà",
+      "product_name": "Trứng gà ta đồng quê (6 trứng)",
+      "unit": "6 trứng",
+      "price_dong": 32000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=300",
+      "in_stock": 1,
+      "rating": 4.8
+    },
+    {
+      "id": 16,
+      "ingredient_name": "Thịt bò",
+      "product_name": "Thịt bò tân bì (500g)",
+      "unit": "500g",
+      "price_dong": 145000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1603048297172-c92544798d5a?w=300",
+      "in_stock": 1,
+      "rating": 4.7
+    },
+    {
+      "id": 17,
+      "ingredient_name": "Thịt bò",
+      "product_name": "Thịt bò thăm thượng hạng (300g)",
+      "unit": "300g",
+      "price_dong": 98000,
+      "store_name": "Co.op Mart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/7/7c/CoopMart_logo.png",
+      "image_url": "https://images.unsplash.com/photo-1603048297172-c92544798d5a?w=300",
+      "in_stock": 1,
+      "rating": 4.5
+    },
+    {
+      "id": 18,
+      "ingredient_name": "Bánh phở",
+      "product_name": "Bánh phở tươi (500g)",
+      "unit": "500g",
+      "price_dong": 18000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1555126634-323283e090fa?w=300",
+      "in_stock": 1,
+      "rating": 4.6
+    },
+    {
+      "id": 19,
+      "ingredient_name": "Bánh phở",
+      "product_name": "Bánh phở khô Acecook (400g)",
+      "unit": "400g",
+      "price_dong": 22000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1555126634-323283e090fa?w=300",
+      "in_stock": 1,
+      "rating": 4.4
+    },
+    {
+      "id": 20,
+      "ingredient_name": "Nước mắm",
+      "product_name": "Nước mắm Phú Quốc 40° (500ml)",
+      "unit": "500ml",
+      "price_dong": 45000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1601463073941-c5419e1ea8c3?w=300",
+      "in_stock": 1,
+      "rating": 4.9
+    },
+    {
+      "id": 21,
+      "ingredient_name": "Nước mắm",
+      "product_name": "Nước mắm Nam Ngư 1L",
+      "unit": "1L",
+      "price_dong": 38000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1601463073941-c5419e1ea8c3?w=300",
+      "in_stock": 1,
+      "rating": 4.7
+    },
+    {
+      "id": 22,
+      "ingredient_name": "Đường",
+      "product_name": "Đường tinh luyện Biên Hòa (1kg)",
+      "unit": "1kg",
+      "price_dong": 28000,
+      "store_name": "Co.op Mart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/7/7c/CoopMart_logo.png",
+      "image_url": "https://images.unsplash.com/photo-1581400000816-4e8c6e41ca8d?w=300",
+      "in_stock": 1,
+      "rating": 4.8
+    },
+    {
+      "id": 23,
+      "ingredient_name": "Đường",
+      "product_name": "Đường nho organic 500g",
+      "unit": "500g",
+      "price_dong": 45000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1581400000816-4e8c6e41ca8d?w=300",
+      "in_stock": 1,
+      "rating": 4.5
+    },
+    {
+      "id": 24,
+      "ingredient_name": "Tiêu",
+      "product_name": "Tiêu xay Phú Quốc (100g)",
+      "unit": "100g",
+      "price_dong": 35000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1506368249639-73a05d6f6488?w=300",
+      "in_stock": 1,
+      "rating": 4.7
+    },
+    {
+      "id": 25,
+      "ingredient_name": "Tiêu",
+      "product_name": "Hạt tiêu đen nguyên hạt (50g)",
+      "unit": "50g",
+      "price_dong": 22000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1506368249639-73a05d6f6488?w=300",
+      "in_stock": 1,
+      "rating": 4.6
+    },
+    {
+      "id": 26,
+      "ingredient_name": "Tỏi",
+      "product_name": "Tỏi khô bóc vỏ sẵn (200g)",
+      "unit": "200g",
+      "price_dong": 22000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1540148426945-6cf22a6b2383?w=300",
+      "in_stock": 1,
+      "rating": 4.8
+    },
+    {
+      "id": 27,
+      "ingredient_name": "Tỏi",
+      "product_name": "Tỏi Đà Lạt nguyên củ (500g)",
+      "unit": "500g",
+      "price_dong": 35000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1540148426945-6cf22a6b2383?w=300",
+      "in_stock": 1,
+      "rating": 4.7
+    },
+    {
+      "id": 28,
+      "ingredient_name": "Thịt heo",
+      "product_name": "Thịt heo ba chỉ Vissan (500g)",
+      "unit": "500g",
+      "price_dong": 75000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1602470520998-f4a52199a3d6?w=300",
+      "in_stock": 1,
+      "rating": 4.6
+    },
+    {
+      "id": 29,
+      "ingredient_name": "Thịt heo",
+      "product_name": "Sướn heo thượng hạng (500g)",
+      "unit": "500g",
+      "price_dong": 89000,
+      "store_name": "Co.op Mart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/7/7c/CoopMart_logo.png",
+      "image_url": "https://images.unsplash.com/photo-1602470520998-f4a52199a3d6?w=300",
+      "in_stock": 1,
+      "rating": 4.5
+    },
+    {
+      "id": 30,
+      "ingredient_name": "Rau cải",
+      "product_name": "Cải xanh đà Lạt (300g)",
+      "unit": "300g",
+      "price_dong": 12000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=300",
+      "in_stock": 1,
+      "rating": 4.8
+    },
+    {
+      "id": 31,
+      "ingredient_name": "Rau cải",
+      "product_name": "Cải thìa sala organic (200g)",
+      "unit": "200g",
+      "price_dong": 18000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=300",
+      "in_stock": 1,
+      "rating": 4.7
+    },
+    {
+      "id": 32,
+      "ingredient_name": "Khoai tây",
+      "product_name": "Khoai tây đà Lạt 500g",
+      "unit": "500g",
+      "price_dong": 18000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=300",
+      "in_stock": 1,
+      "rating": 4.6
+    },
+    {
+      "id": 33,
+      "ingredient_name": "Khoai tây",
+      "product_name": "Khoai tây sạch Mỹ (1kg)",
+      "unit": "1kg",
+      "price_dong": 35000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=300",
+      "in_stock": 1,
+      "rating": 4.5
+    },
+    {
+      "id": 34,
+      "ingredient_name": "Tôm",
+      "product_name": "Tôm sú tươi (500g)",
+      "unit": "500g",
+      "price_dong": 125000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=300",
+      "in_stock": 1,
+      "rating": 4.8
+    },
+    {
+      "id": 35,
+      "ingredient_name": "Tôm",
+      "product_name": "Tôm thẻ biển đông (300g)",
+      "unit": "300g",
+      "price_dong": 85000,
+      "store_name": "Co.op Mart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/7/7c/CoopMart_logo.png",
+      "image_url": "https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=300",
+      "in_stock": 1,
+      "rating": 4.6
+    },
+    {
+      "id": 36,
+      "ingredient_name": "Bột mì",
+      "product_name": "Bột mì đa dụng Kim Nghĩa (1kg)",
+      "unit": "1kg",
+      "price_dong": 28000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=300",
+      "in_stock": 1,
+      "rating": 4.7
+    },
+    {
+      "id": 37,
+      "ingredient_name": "Bột mì",
+      "product_name": "Bột mì số 8 Meizan (2kg)",
+      "unit": "2kg",
+      "price_dong": 52000,
+      "store_name": "Co.op Mart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/7/7c/CoopMart_logo.png",
+      "image_url": "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=300",
+      "in_stock": 1,
+      "rating": 4.6
+    },
+    {
+      "id": 38,
+      "ingredient_name": "Sữa tươi",
+      "product_name": "Sữa tươi tiệt trùng Vinamilk (1L)",
+      "unit": "1L",
+      "price_dong": 32000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=300",
+      "in_stock": 1,
+      "rating": 4.9
+    },
+    {
+      "id": 39,
+      "ingredient_name": "Sữa tươi",
+      "product_name": "Sữa tươi hữu cơ TH True Milk (500ml)",
+      "unit": "500ml",
+      "price_dong": 28000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=300",
+      "in_stock": 1,
+      "rating": 4.8
+    },
+    {
+      "id": 40,
+      "ingredient_name": "Bún",
+      "product_name": "Bún tươi (500g)",
+      "unit": "500g",
+      "price_dong": 15000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1555126634-323283e090fa?w=300",
+      "in_stock": 1,
+      "rating": 4.5
+    },
+    {
+      "id": 41,
+      "ingredient_name": "Nấm",
+      "product_name": "Nấm rơm tươi (300g)",
+      "unit": "300g",
+      "price_dong": 28000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300",
+      "in_stock": 1,
+      "rating": 4.6
+    },
+    {
+      "id": 42,
+      "ingredient_name": "Nấm",
+      "product_name": "Nấm đông cô khô (100g)",
+      "unit": "100g",
+      "price_dong": 45000,
+      "store_name": "Co.op Mart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/7/7c/CoopMart_logo.png",
+      "image_url": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300",
+      "in_stock": 1,
+      "rating": 4.7
+    },
+    {
+      "id": 43,
+      "ingredient_name": "Hành lá",
+      "product_name": "Hành lá tươi (bó 100g)",
+      "unit": "100g",
+      "price_dong": 5000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300",
+      "in_stock": 1,
+      "rating": 4.8
+    },
+    {
+      "id": 44,
+      "ingredient_name": "Rau muống",
+      "product_name": "Rau muống đồng VietGAP (500g)",
+      "unit": "500g",
+      "price_dong": 12000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=300",
+      "in_stock": 1,
+      "rating": 4.7
+    },
+    {
+      "id": 45,
+      "ingredient_name": "Gừng",
+      "product_name": "Gừng tươi (200g)",
+      "unit": "200g",
+      "price_dong": 12000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=300",
+      "in_stock": 1,
+      "rating": 4.6
+    },
+    {
+      "id": 46,
+      "ingredient_name": "Bánh mì",
+      "product_name": "Bánh mì Thần Tài (1 ổ)",
+      "unit": "1 ổ",
+      "price_dong": 5000,
+      "store_name": "Bách Hóa Xanh",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/vi/a/a8/BachHoaXanh-Logo.png",
+      "image_url": "https://images.unsplash.com/photo-1509722747041-616f39b57569?w=300",
+      "in_stock": 1,
+      "rating": 4.9
+    },
+    {
+      "id": 47,
+      "ingredient_name": "Cà rốt",
+      "product_name": "Cà rốt đà Lạt (500g)",
+      "unit": "500g",
+      "price_dong": 15000,
+      "store_name": "WinMart",
+      "store_logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Winmart_logo.svg/1200px-Winmart_logo.svg.png",
+      "image_url": "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?w=300",
+      "in_stock": 1,
+      "rating": 4.8
+    }
+  ],
+  "saved_posts": [
+    {
+      "id": 1,
+      "user_id": 1,
+      "post_id": 2,
+      "created_at": "2026-04-06 19:31:47.828 +00:00"
+    },
+    {
+      "id": 2,
+      "user_id": 1,
+      "post_id": 5,
+      "created_at": "2026-04-06 19:31:52.613 +00:00"
+    }
+  ],
+  "orders": []
+}

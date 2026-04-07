@@ -76,9 +76,7 @@ public class ShopActivity extends AppCompatActivity {
         });
 
         // Nearby stores
-        LinearLayout btnNearbyStores = findViewById(R.id.btn_nearby_stores);
-        if (btnNearbyStores != null) btnNearbyStores.setOnClickListener(v ->
-                startActivity(new Intent(this, NearbyStoresActivity.class)));
+
 
         // RecyclerView
         RecyclerView rv = findViewById(R.id.rv_products);
@@ -158,6 +156,9 @@ public class ShopActivity extends AppCompatActivity {
                         p.setRating(dto.rating);
                         products.add(p);
                     }
+
+                    // Sắp xếp A-Z theo tên nguyên liệu
+                    java.util.Collections.sort(products, (p1, p2) -> p1.getName().compareToIgnoreCase(p2.getName()));
 
                     runOnUiThread(() -> {
                         allProducts.clear();

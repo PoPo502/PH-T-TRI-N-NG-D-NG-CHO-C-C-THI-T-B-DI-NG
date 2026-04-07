@@ -15,8 +15,8 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { GoogleAIFileManager } = require('@google/generative-ai/server');
 
 // Ensure directories exist
-const imageDest = path.join(__dirname, '..', 'public', 'images', 'recipes');
-const videoDest = path.join(__dirname, '..', 'public', 'videos', 'recipes');
+const imageDest = path.join(__dirname, '..', 'public', 'videos', 'thumbnails');
+const videoDest = path.join(__dirname, '..', 'public', 'videos');
 fs.mkdirSync(imageDest, { recursive: true });
 fs.mkdirSync(videoDest, { recursive: true });
 
@@ -27,7 +27,12 @@ const storage = multer.diskStorage({
         else cb(null, path.join(__dirname, '..', 'public'));
     },
     filename: (req, file, cb) => {
-        const ext = path.extname(file.originalname);
+        let ext = path.extname(file.originalname);
+        if (!ext || ext === '.tmp' || ext === '.blob') {
+            if (file.mimetype && file.mimetype.startsWith('image/')) ext = '.jpg';
+            else if (file.mimetype && file.mimetype.startsWith('video/')) ext = '.mp4';
+            else ext = '.bin';
+        }
         const name = Date.now() + '-' + Math.round(Math.random() * 1E9);
         cb(null, file.fieldname + '-' + name + ext);
     }
@@ -430,14 +435,12 @@ router.post('/recipes', upload.fields([{name: 'image', maxCount: 1}, {name: 'vid
 
         if (req.files && req.files['image'] && req.files['image'].length > 0) {
             const f = req.files['image'][0];
-            const baseUrl = process.env.BASE_URL || 'http://10.0.2.2:3000';
-            imageUrl = `${baseUrl}/images/recipes/${f.filename}`;
+            imageUrl = `/videos/thumbnails/${f.filename}`;
         }
         
         if (req.files && req.files['video'] && req.files['video'].length > 0) {
             const v = req.files['video'][0];
-            const baseUrl = process.env.BASE_URL || 'http://10.0.2.2:3000';
-            videoUrl = `${baseUrl}/videos/recipes/${v.filename}`;
+            videoUrl = `/videos/${v.filename}`;
         }
         
         // 1. Create Base Recipe

@@ -18,6 +18,10 @@ const Post = sequelize.define('Post', {
     author: {
         type: DataTypes.STRING
     },
+    image_url: {
+        type: DataTypes.STRING,
+        allowNull: true
+    },
     created_at: {
         type: DataTypes.INTEGER // Timestamp
     },

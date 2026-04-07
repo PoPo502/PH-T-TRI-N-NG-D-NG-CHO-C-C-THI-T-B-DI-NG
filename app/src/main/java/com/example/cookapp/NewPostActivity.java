@@ -1,5 +1,9 @@
 package com.example.cookapp;
 
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -71,6 +75,7 @@ public class NewPostActivity extends AppCompatActivity {
             });
         }
 
+        EditText etTitle = findViewById(R.id.et_title);
         EditText etContent   = findViewById(R.id.et_content);
         LinearLayout btnPost = findViewById(R.id.btn_post);
         if (btnPost != null && etContent != null) {
@@ -80,19 +85,45 @@ public class NewPostActivity extends AppCompatActivity {
                     return;
                 }
                 String content = etContent.getText().toString().trim();
-                if (content.isEmpty() && selectedImageUri == null) {
-                    Toast.makeText(this, "Vui lòng nhập nội dung hoặc chọn ảnh!", Toast.LENGTH_SHORT).show();
+                String rawTitle = etTitle != null ? etTitle.getText().toString().trim() : "";
+
+                if (content.isEmpty() && selectedImageUri == null && rawTitle.isEmpty()) {
+                    Toast.makeText(this, "Vui lòng nhập nội dung, tiêu đề hoặc chọn ảnh!", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
-                String rawTitle = (content.length() > 20) ? content.substring(0, 20) + "..." : content;
-                if (rawTitle.isEmpty()) rawTitle = "Một hình ảnh mới";
+                if (rawTitle.isEmpty()) {
+                    rawTitle = (content.length() > 20) ? content.substring(0, 20) + "..." : "Một hình ảnh mới";
+                }
 
                 PostDto newPost  = new PostDto();
                 newPost.title    = rawTitle;
                 newPost.content  = content;
                 newPost.author   = session.getCachedUserName();
-                newPost.image_url = selectedImageUri;
+
+                String finalImageUrl = null;
+                if (selectedImageUri != null) {
+                    try {
+                        Uri uri = Uri.parse(selectedImageUri);
+                        InputStream is = getContentResolver().openInputStream(uri);
+                        Bitmap bitmap = BitmapFactory.decodeStream(is);
+                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                        int width = bitmap.getWidth();
+                        int height = bitmap.getHeight();
+                        if (width > 800) {
+                            height = (int) (height * (800.0 / width));
+                            width = 800;
+                            bitmap = Bitmap.createScaledBitmap(bitmap, width, height, true);
+                        }
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 70, baos);
+                        byte[] bytes = baos.toByteArray();
+                        finalImageUrl = "data:image/jpeg;base64," + android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
+                        is.close();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+                newPost.image_url = finalImageUrl;
 
                 btnPost.setEnabled(false);
                 communityRepo.createPost(newPost, result -> {

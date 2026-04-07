@@ -49,7 +49,7 @@ import com.example.cookapp.data.local.entity.ShoppingListItemEntity;
                 NutritionFactEntity.class,
                 NotificationEntity.class      // Phase 2: per-user notifications
         },
-        version = 34,   // Trigger destructive wipe for database seed update
+        version = 35,   // Trigger destructive wipe for database seed update
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {

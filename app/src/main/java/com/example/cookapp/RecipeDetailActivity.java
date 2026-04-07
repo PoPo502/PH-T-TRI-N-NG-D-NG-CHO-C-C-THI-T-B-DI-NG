@@ -300,11 +300,91 @@ public class RecipeDetailActivity extends AppCompatActivity {
         }
 
         // ============================================================
-        // Load dữ liệu từ Room Database theo recipe_id
+        // Load dữ liệu đồng bộ với Cloud Backend rồi fetch từ Room
         // ============================================================
         ExecutorService executor = Executors.newSingleThreadExecutor();
         executor.execute(() -> {
             AppDatabase db = AppDatabase.getDatabase(this);
+
+            try {
+                // Fetch synchronous priority from Backend API to fix ID collisions
+                retrofit2.Response<com.example.cookapp.Recipe> res = com.example.cookapp.api.RetrofitClient
+                    .getClient(this).create(com.example.cookapp.api.ApiService.class)
+                    .getRecipeDetail(recipeId).execute();
+                    
+                if (res.isSuccessful() && res.body() != null) {
+                    com.example.cookapp.Recipe r = res.body();
+                    RecipeEntity re = db.recipeDao().getRecipeById(recipeId);
+                    if (re == null) re = new RecipeEntity();
+                    re.id = r.getId();
+                    if (r.getTitle() != null) re.title = r.getTitle();
+                    if (r.getDescription() != null) re.description = r.getDescription();
+                    if (r.getImageUrl() != null) re.image_url = r.getImageUrl();
+                    if (r.getVideoUrl() != null) re.video_url = r.getVideoUrl();
+                    if (r.getVideoThumbnailUrl() != null) re.video_thumbnail_url = r.getVideoThumbnailUrl();
+                    re.imageSource = "Nguồn: CookApp Cloud";
+                    try { re.cook_time = Integer.parseInt(r.getTime() != null ? r.getTime() : "0"); } catch(Exception e){}
+                    try { re.calories = Integer.parseInt(r.getCalories() != null ? r.getCalories() : "0"); } catch(Exception e){}
+                    if (r.getDifficulty() != null) re.difficulty = r.getDifficulty();
+                    if (r.getServings() > 0) re.servings = r.getServings();
+                    
+                    db.recipeDao().insertRecipe(re);
+                }
+
+                // =================Deep Sync=================
+                // SYNC STEPS
+                retrofit2.Response<List<com.example.cookapp.api.dto.RecipeStepDto>> stepRes = com.example.cookapp.api.RetrofitClient
+                    .getClient(this).create(com.example.cookapp.api.ApiService.class)
+                    .getRecipeSteps(recipeId).execute();
+                if (stepRes.isSuccessful() && stepRes.body() != null) {
+                    db.recipeDao().deleteStepsByRecipe(recipeId);
+                    for (com.example.cookapp.api.dto.RecipeStepDto dto : stepRes.body()) {
+                        com.example.cookapp.data.local.entity.RecipeStepEntity sEntity = new com.example.cookapp.data.local.entity.RecipeStepEntity();
+                        sEntity.recipe_id = recipeId;
+                        sEntity.step_number = dto.step_number;
+                        sEntity.instruction = dto.instruction;
+                        sEntity.title = dto.title;
+                        sEntity.timer_seconds = dto.timer_seconds;
+                        db.recipeDao().insertStep(sEntity);
+                    }
+                }
+
+                // SYNC INGREDIENTS
+                retrofit2.Response<List<com.example.cookapp.api.dto.RecipeIngredientDto>> ingRes = com.example.cookapp.api.RetrofitClient
+                    .getClient(this).create(com.example.cookapp.api.ApiService.class)
+                    .getRecipeIngredients(recipeId).execute();
+                if (ingRes.isSuccessful() && ingRes.body() != null) {
+                    db.recipeDao().deleteIngredientsByRecipe(recipeId);
+                    for (com.example.cookapp.api.dto.RecipeIngredientDto dto : ingRes.body()) {
+                        com.example.cookapp.data.local.entity.RecipeIngredientEntity iEntity = new com.example.cookapp.data.local.entity.RecipeIngredientEntity();
+                        iEntity.recipe_id = recipeId;
+                        iEntity.ingredient_id = dto.id;
+                        iEntity.quantity = dto.getQuantity();
+                        iEntity.unit = dto.getUnit();
+                        db.recipeDao().insertRecipeIngredient(iEntity);
+                    }
+                }
+
+                // SYNC NUTRITION
+                retrofit2.Response<com.example.cookapp.api.dto.NutritionDto> nutRes = com.example.cookapp.api.RetrofitClient
+                    .getClient(this).create(com.example.cookapp.api.ApiService.class)
+                    .getRecipeNutrition(recipeId).execute();
+                if (nutRes.isSuccessful() && nutRes.body() != null) {
+                    db.nutritionDao().deleteNutritionFactByRecipe(recipeId);
+                    com.example.cookapp.api.dto.NutritionDto dto = nutRes.body();
+                    com.example.cookapp.data.local.entity.NutritionFactEntity nEntity = new com.example.cookapp.data.local.entity.NutritionFactEntity();
+                    nEntity.recipe_id = recipeId;
+                    nEntity.calories = (int) dto.calories;
+                    nEntity.protein = dto.protein;
+                    nEntity.fat = dto.fat;
+                    nEntity.carbs = dto.carbs;
+                    nEntity.fiber = dto.fiber;
+                    nEntity.sugar = dto.sugar;
+                    nEntity.sodium = dto.sodium;
+                    db.nutritionDao().insertNutritionFact(nEntity);
+                }
+                
+            } catch (Exception ignored) { }
 
             RecipeEntity recipe = db.recipeDao().getRecipeById(recipeId);
             List<RecipeStepEntity> steps = db.recipeDao().getStepsByRecipeId(recipeId);
