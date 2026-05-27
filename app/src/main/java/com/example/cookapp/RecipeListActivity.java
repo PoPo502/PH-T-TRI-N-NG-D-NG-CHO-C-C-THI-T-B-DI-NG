@@ -26,22 +26,46 @@ import com.example.cookapp.repository.RecipeRepository;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import java.util.ArrayList;
 import java.util.List;
+import android.os.Handler;
 
+/**
+ * Man hinh danh sach cong thuc va la trung tam cua chuc nang ca nhan.
+ *
+ * Lop nay phu trach 4 viec chinh:
+ * 1. Nhan tu khoa tim kiem va cac bo loc tu giao dien.
+ * 2. Gom dieu kien thanh query parameter de gui len GET /api/recipes.
+ * 3. Cap nhat RecyclerView bang du lieu tra ve tu Repository.
+ * 4. Quan ly debounce 400ms va phan trang khi nguoi dung cuon danh sach.
+ */
 public class RecipeListActivity extends AppCompatActivity {
 
-    // Danh sách gốc từ API/cache (không bao giờ sửa trực tiếp)
-    private final List<Recipe> fullList    = new ArrayList<>();
-    // Danh sách đang hiển thị
     private final List<Recipe> displayList = new ArrayList<>();
+    private RecipeAdapter adapter;
+    private RecipeRepository recipeRepo;
 
-    // ── Unified Filter States ─────────────────────────────────────────────
+    // Tu khoa va bo loc hien tai. Cac gia tri nay duoc dua vao callSearchApi()
+    // roi truyen tiep sang RecipeRepository.searchRecipesFromServer().
     private String currentSearchText = "";
     private String currentDifficulty = "Tất cả";
     private boolean isVeg, isKeto, isLowCarb, isEatClean, isGlutenFree, isDairyFree, isSeafoodFree, isPeanutFree;
 
-    private RecipeAdapter adapter;
-    private RecipeRepository recipeRepo;
+    // Trang thai phan trang va debounce:
+    // - currentPage: trang dang can tai.
+    // - isLastPage: da het du lieu nen khong goi tiep.
+    // - isLoading: chan request trung khi API dang tra ve.
+    private int currentPage = 1;
+    private boolean isLastPage = false;
+    private boolean isLoading = false;
+    private Handler searchHandler = new Handler();
+    private Runnable searchRunnable;
 
+    /**
+     * Khoi tao man hinh:
+     * - Gan layout va xu ly inset.
+     * - Tao Repository de lay du lieu.
+     * - Cau hinh BottomNavigation, RecyclerView, Search va Filter.
+     * - Lan dau vao man hinh se goi triggerSearchDelayed() de tai trang 1.
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -59,6 +83,7 @@ public class RecipeListActivity extends AppCompatActivity {
         ImageView ivBack = findViewById(R.id.iv_back);
         if (ivBack != null) ivBack.setOnClickListener(v -> finish());
 
+        // Bottom navigation giup nguoi dung chuyen nhanh giua cac module chinh.
         BottomNavigationView bottomNav = findViewById(R.id.bottom_nav);
         if (bottomNav != null) {
             bottomNav.setSelectedItemId(R.id.nav_recipe);
@@ -75,17 +100,33 @@ public class RecipeListActivity extends AppCompatActivity {
             });
         }
 
+        // RecyclerView hien thi danh sach cong thuc. Khi cuon den item cuoi,
+        // Activity goi callSearchApi() de tai trang tiep theo.
         RecyclerView recyclerView = findViewById(R.id.rv_recipes);
-        if (recyclerView != null) recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        if (recyclerView != null) {
+            recyclerView.setLayoutManager(new LinearLayoutManager(this));
+            adapter = new RecipeAdapter(displayList, recipe -> {
+                Intent intent = new Intent(this, RecipeDetailActivity.class);
+                intent.putExtra("recipe_id", recipe.getId());
+                startActivity(intent);
+            });
+            recyclerView.setAdapter(adapter);
 
-        adapter = new RecipeAdapter(displayList, recipe -> {
-            Intent intent = new Intent(this, RecipeDetailActivity.class);
-            intent.putExtra("recipe_id", recipe.getId());
-            startActivity(intent);
-        });
-        if (recyclerView != null) recyclerView.setAdapter(adapter);
+            recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                @Override
+                public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                    super.onScrolled(recyclerView, dx, dy);
+                    LinearLayoutManager layoutManager = (LinearLayoutManager) recyclerView.getLayoutManager();
+                    if (!isLoading && !isLastPage && layoutManager != null) {
+                        if (layoutManager.findLastCompletelyVisibleItemPosition() == displayList.size() - 1) {
+                            callSearchApi();
+                        }
+                    }
+                }
+            });
+        }
 
-        // Nếu màn hình được mở với category_id từ MainActivity
+        // Neu man hinh duoc mo tu mot danh muc, category_id se tro thanh bo loc an.
         int categoryId = getIntent().getIntExtra("category_id", -1);
         String categoryName = getIntent().getStringExtra("category_name");
         if (categoryId != -1 && categoryName != null) {
@@ -93,53 +134,69 @@ public class RecipeListActivity extends AppCompatActivity {
             if (tvTitle != null) tvTitle.setText(categoryName);
         }
 
-        loadRecipes(categoryId);
         setupSearch();
         setupFilterButton();
-    }
 
-    // ─────────────────────────────────────────────────────────────────────
-    // DATA LOADING — API first, Room fallback (via RecipeRepository)
-    // ─────────────────────────────────────────────────────────────────────
-
-    private void loadRecipes(int categoryId) {
-        RecyclerView rv = findViewById(R.id.rv_recipes);
-        View pbLoading = rv; // hiển thị shimmer/spinner nếu muốn
-
-        RecipeRepository.RecipeListCallback callback = result -> {
-            if (result.status == Resource.Status.SUCCESS && result.data != null) {
-                List<Recipe> loaded = new ArrayList<>(result.data);
-                runOnUiThread(() -> {
-                    fullList.clear();
-                    fullList.addAll(loaded);
-                    applyFilters(); // Reset then apply current global state filters
-                });
-            } else if (result.status == Resource.Status.ERROR) {
-                runOnUiThread(() ->
-                    Toast.makeText(this, "Không tải được dữ liệu: " + result.message, Toast.LENGTH_SHORT).show());
-            }
-        };
-
-        if (categoryId != -1) {
-            recipeRepo.getRecipesByCategory(categoryId, callback);
-        } else {
-            recipeRepo.getAllRecipes(callback);
+        if (savedInstanceState == null) {
+            triggerSearchDelayed();
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────
-    // SEARCH — in-memory filter trên fullList (hỗ trợ tên, thời gian)
-    // ─────────────────────────────────────────────────────────────────────
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Luu lai bo loc hien tai de khong mat trang thai khi Activity bi recreate.
+        outState.putString("search", currentSearchText);
+        outState.putString("difficulty", currentDifficulty);
+        outState.putBoolean("isVeg", isVeg);
+        outState.putBoolean("isKeto", isKeto);
+        outState.putBoolean("isLowCarb", isLowCarb);
+        outState.putBoolean("isEatClean", isEatClean);
+        outState.putBoolean("isGlutenFree", isGlutenFree);
+        outState.putBoolean("isDairyFree", isDairyFree);
+        outState.putBoolean("isSeafoodFree", isSeafoodFree);
+        outState.putBoolean("isPeanutFree", isPeanutFree);
+    }
 
+    @Override
+    protected void onRestoreInstanceState(Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        if (savedInstanceState != null) {
+            // Khoi phuc bo loc cu roi goi lai tim kiem theo dung dieu kien truoc do.
+            currentSearchText = savedInstanceState.getString("search", "");
+            currentDifficulty = savedInstanceState.getString("difficulty", "Tất cả");
+            isVeg = savedInstanceState.getBoolean("isVeg");
+            isKeto = savedInstanceState.getBoolean("isKeto");
+            isLowCarb = savedInstanceState.getBoolean("isLowCarb");
+            isEatClean = savedInstanceState.getBoolean("isEatClean");
+            isGlutenFree = savedInstanceState.getBoolean("isGlutenFree");
+            isDairyFree = savedInstanceState.getBoolean("isDairyFree");
+            isSeafoodFree = savedInstanceState.getBoolean("isSeafoodFree");
+            isPeanutFree = savedInstanceState.getBoolean("isPeanutFree");
+
+            triggerSearchDelayed();
+        }
+    }
+
+    /**
+     * Gan TextWatcher cho o tim kiem.
+     *
+     * Moi lan nguoi dung go chu:
+     * - currentSearchText duoc cap nhat.
+     * - triggerSearchDelayed() duoc goi de reset trang va cho 400ms.
+     * - Neu nguoi dung tiep tuc go, request cu bi huy va chi request cuoi duoc thuc hien.
+     */
     private void setupSearch() {
         EditText etSearch = findViewById(R.id.et_search);
         if (etSearch == null) return;
+
+        etSearch.setText(currentSearchText);
 
         etSearch.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
                 currentSearchText = s.toString().trim();
-                applyFilters();
+                triggerSearchDelayed();
             }
             @Override public void afterTextChanged(Editable s) {}
         });
@@ -148,170 +205,138 @@ public class RecipeListActivity extends AppCompatActivity {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (imm != null) imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
-                currentSearchText = etSearch.getText().toString().trim();
-                applyFilters();
                 return true;
             }
             return false;
         });
     }
 
-    private void applyFilters() {
-        List<Recipe> result = new ArrayList<>();
-        
-        // Parse search query as number for optional time filtering
-        int searchMaxTime = -1;
-        try { searchMaxTime = Integer.parseInt(currentSearchText); } 
-        catch (NumberFormatException ignored) {}
-
-        String lowerSearch = currentSearchText.toLowerCase(java.util.Locale.ROOT);
-
-        for (Recipe r : fullList) {
-            // 1. Search Query Check (title OR ingredient name OR cook time)
-            boolean matchesSearch = false;
-            if (currentSearchText.isEmpty()) {
-                matchesSearch = true;
-            } else {
-                // Tìm theo tên món
-                if (r.getTitle() != null && StringUtil.containsIgnoreCaseAndAccents(r.getTitle(), lowerSearch)) {
-                    matchesSearch = true;
-                }
-                // Tìm theo nguyên liệu
-                if (!matchesSearch && r.getIngredients() != null) {
-                    for (Recipe.IngredientInfo ing : r.getIngredients()) {
-                        if (ing.name != null && StringUtil.containsIgnoreCaseAndAccents(ing.name, lowerSearch)) {
-                            matchesSearch = true;
-                            break;
-                        }
-                    }
-                }
-                // Tìm theo thời gian nấu (nhập số)
-                if (!matchesSearch && searchMaxTime != -1) {
-                    try {
-                        String t = r.getTime() != null ? r.getTime().replaceAll("[^0-9]", "") : "0";
-                        if (!t.isEmpty() && Integer.parseInt(t) <= searchMaxTime) {
-                            matchesSearch = true;
-                        }
-                    } catch (Exception ignored) {}
-                }
-            }
-            if (!matchesSearch) continue;
-
-            // 2. Difficulty Check
-            if (!"Tất cả".equals(currentDifficulty)) {
-                if (r.getDifficulty() == null || !currentDifficulty.equalsIgnoreCase(r.getDifficulty())) {
-                    continue;
-                }
-            }
-
-            // 3. Strict Diet & Exclusion Flags (DB-backed tags)
-            boolean skip = false;
-
-            // 4A. Dietary Types (OR logic: if user checks any, recipe must match AT LEAST ONE selected diet)
-            boolean dietSelected = isVeg || isKeto || isLowCarb || isEatClean;
-            if (dietSelected) {
-                boolean matchAnyDiet = false;
-                
-                if (isVeg && r.isVegetarian()) matchAnyDiet = true;
-                if (isKeto && r.isKeto()) matchAnyDiet = true;
-                if (isLowCarb && r.isLowCarb()) matchAnyDiet = true;
-                if (isEatClean && r.isEatClean()) matchAnyDiet = true;
-                
-                if (!matchAnyDiet) skip = true;
-            }
-
-            if (skip) continue;
-
-            // 4B. Exclusions (AND logic: if checked, recipe MUST HAVE the exclusion tag)
-            // Note: DB tags like "Không Gluten" imply the recipe is safe (free of Gluten). 
-            // So if user checks "Không Gluten", they expect recipes that HAVE the "Không Gluten" tag.
-            // This acts exactly like a strict AND filter.
-            if (isGlutenFree && !r.isGlutenFree()) skip = true;
-            if (isDairyFree && !r.isDairyFree()) skip = true;
-            if (isSeafoodFree && !r.isSeafoodFree()) skip = true;
-            if (isPeanutFree && !r.isPeanutFree()) skip = true;
-
-            if (skip) continue;
-
-            // Matches ALL conditions
-            result.add(r);
-        }
-        
-        updateDisplay(result);
+    /**
+     * Debounce tim kiem trong 400ms.
+     *
+     * Ham nay reset danh sach ve trang dau, xoa ket qua cu, sau do moi goi API.
+     * Nhieu lan go lien tiep se chi tao ra mot request cuoi cung, giup giam tai backend.
+     */
+    private void triggerSearchDelayed() {
+        if (searchRunnable != null) searchHandler.removeCallbacks(searchRunnable);
+        searchRunnable = () -> {
+            currentPage = 1;
+            isLastPage = false;
+            displayList.clear();
+            adapter.notifyDataSetChanged();
+            callSearchApi();
+        };
+        searchHandler.postDelayed(searchRunnable, 400); // 400ms debounce
     }
 
-    private boolean containsWords(Recipe r, String... words) {
-        if (words == null || words.length == 0) return false;
+    /**
+     * Gom toan bo dieu kien tim kiem/loc va goi Repository.
+     *
+     * Mapping tham so:
+     * - currentSearchText -> query search.
+     * - category_id tu Intent -> query category.
+     * - currentDifficulty -> query difficulty.
+     * - dietOr -> query diet_or, loc OR cho nhom che do an.
+     * - dietAnd -> query diet_and, loc AND cho nhom kieng/di ung.
+     * - currentPage va limit -> phan trang.
+     */
+    private void callSearchApi() {
+        if (isLoading || isLastPage) return;
+        isLoading = true;
 
-        // Quét tiêu đề món ăn
-        if (r.getTitle() != null) {
-            String titleLower = r.getTitle().toLowerCase(java.util.Locale.ROOT);
-            for (String w : words) {
-                if (StringUtil.containsIgnoreCaseAndAccents(titleLower, w)) return true;
-                // Double check without accents just in case
-                if (titleLower.contains(w.toLowerCase())) return true; 
-            }
-        }
-        
-        // Quét thành phần nguyên liệu
-        if (r.getIngredients() != null) {
-            for (Recipe.IngredientInfo ing : r.getIngredients()) {
-                if (ing.name != null) {
-                    String nameLower = ing.name.toLowerCase(java.util.Locale.ROOT);
-                    for (String w : words) {
-                        if (StringUtil.containsIgnoreCaseAndAccents(nameLower, w)) return true;
-                        if (nameLower.contains(w.toLowerCase())) return true;
-                    }
+        Integer catId = getIntent().getIntExtra("category_id", -1);
+        if (catId == -1) catId = null;
+
+        // diet_or: cong thuc chi can thuoc mot trong cac che do an duoc chon.
+        List<String> dietOrList = new ArrayList<>();
+        if (isVeg) dietOrList.add(String.valueOf(com.example.cookapp.utils.DietTagConstants.VEGETARIAN));
+        if (isKeto) dietOrList.add(String.valueOf(com.example.cookapp.utils.DietTagConstants.KETO));
+        if (isLowCarb) dietOrList.add(String.valueOf(com.example.cookapp.utils.DietTagConstants.LOW_CARB));
+        if (isEatClean) dietOrList.add(String.valueOf(com.example.cookapp.utils.DietTagConstants.EAT_CLEAN));
+        String dietOr = dietOrList.isEmpty() ? null : android.text.TextUtils.join(",", dietOrList);
+
+        // diet_and: cong thuc phai dong thoi thoa tat ca dieu kien kieng/di ung.
+        List<String> dietAndList = new ArrayList<>();
+        if (isGlutenFree) dietAndList.add(String.valueOf(com.example.cookapp.utils.DietTagConstants.GLUTEN_FREE));
+        if (isDairyFree) dietAndList.add(String.valueOf(com.example.cookapp.utils.DietTagConstants.DAIRY_FREE));
+        if (isSeafoodFree) dietAndList.add(String.valueOf(com.example.cookapp.utils.DietTagConstants.SEAFOOD_FREE));
+        if (isPeanutFree) dietAndList.add(String.valueOf(com.example.cookapp.utils.DietTagConstants.PEANUT_FREE));
+        String dietAnd = dietAndList.isEmpty() ? null : android.text.TextUtils.join(",", dietAndList);
+
+        recipeRepo.searchRecipesFromServer(
+            currentSearchText.isEmpty() ? null : currentSearchText,
+            catId,
+            currentDifficulty,
+            dietOr,
+            dietAnd,
+            currentPage,
+            20,
+            result -> {
+                isLoading = false;
+                if (result.status == Resource.Status.SUCCESS && result.data != null) {
+                    runOnUiThread(() -> {
+                        if (result.data.isEmpty()) {
+                            isLastPage = true;
+                        } else {
+                            displayList.addAll(result.data);
+                            adapter.notifyDataSetChanged();
+                            currentPage++;
+                        }
+                    });
+                } else if (result.status == Resource.Status.ERROR) {
+                    runOnUiThread(() -> Toast.makeText(this, "Lỗi tải dữ liệu", Toast.LENGTH_SHORT).show());
                 }
             }
-        }
-        return false;
+        );
     }
 
+    /**
+     * Khoi tao dialog bo loc va bo chon do kho.
+     *
+     * Dialog lay trang thai checkbox tu cac bien boolean hien tai. Khi bam Ap dung,
+     * cac bien boolean duoc cap nhat va danh sach duoc tai lai tu trang dau tien.
+     */
     private void setupFilterButton() {
         View btnFilter = findViewById(R.id.btn_filter);
-        if (btnFilter == null) return;
+        if (btnFilter != null) {
+            btnFilter.setOnClickListener(v -> {
+                View dialogView = getLayoutInflater().inflate(R.layout.layout_dialog_filter, null);
+                AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
+                    .setView(dialogView).create();
+                if (dialog.getWindow() != null)
+                    dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
 
-        btnFilter.setOnClickListener(v -> {
-            View dialogView = getLayoutInflater().inflate(R.layout.layout_dialog_filter, null);
-            AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
-                .setView(dialogView).create();
-            if (dialog.getWindow() != null)
-                dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                View btnClose = dialogView.findViewById(R.id.btn_close);
+                if (btnClose != null) btnClose.setOnClickListener(x -> dialog.dismiss());
 
-            View btnClose = dialogView.findViewById(R.id.btn_close);
-            if (btnClose != null) btnClose.setOnClickListener(x -> dialog.dismiss());
+                setCheckboxState(dialogView, R.id.cb_vegetarian, isVeg);
+                setCheckboxState(dialogView, R.id.cb_keto, isKeto);
+                setCheckboxState(dialogView, R.id.cb_lowcarb, isLowCarb);
+                setCheckboxState(dialogView, R.id.cb_eatclean, isEatClean);
+                setCheckboxState(dialogView, R.id.cb_gluten_free, isGlutenFree);
+                setCheckboxState(dialogView, R.id.cb_dairy_free, isDairyFree);
+                setCheckboxState(dialogView, R.id.cb_seafood_free, isSeafoodFree);
+                setCheckboxState(dialogView, R.id.cb_peanut_free, isPeanutFree);
 
-            // Pre-fill previously selected values
-            setCheckboxState(dialogView, R.id.cb_vegetarian, isVeg);
-            setCheckboxState(dialogView, R.id.cb_keto, isKeto);
-            setCheckboxState(dialogView, R.id.cb_lowcarb, isLowCarb);
-            setCheckboxState(dialogView, R.id.cb_eatclean, isEatClean);
-            setCheckboxState(dialogView, R.id.cb_gluten_free, isGlutenFree);
-            setCheckboxState(dialogView, R.id.cb_dairy_free, isDairyFree);
-            setCheckboxState(dialogView, R.id.cb_seafood_free, isSeafoodFree);
-            setCheckboxState(dialogView, R.id.cb_peanut_free, isPeanutFree);
+                View btnApply = dialogView.findViewById(R.id.btn_apply_filter);
+                if (btnApply != null) {
+                    btnApply.setOnClickListener(x -> {
+                        isVeg      = isChecked(dialogView, R.id.cb_vegetarian);
+                        isKeto     = isChecked(dialogView, R.id.cb_keto);
+                        isLowCarb  = isChecked(dialogView, R.id.cb_lowcarb);
+                        isEatClean = isChecked(dialogView, R.id.cb_eatclean);
+                        isGlutenFree = isChecked(dialogView, R.id.cb_gluten_free);
+                        isDairyFree  = isChecked(dialogView, R.id.cb_dairy_free);
+                        isSeafoodFree = isChecked(dialogView, R.id.cb_seafood_free);
+                        isPeanutFree  = isChecked(dialogView, R.id.cb_peanut_free);
 
-            View btnApply = dialogView.findViewById(R.id.btn_apply_filter);
-            if (btnApply != null) {
-                btnApply.setOnClickListener(x -> {
-                    isVeg      = isChecked(dialogView, R.id.cb_vegetarian);
-                    isKeto     = isChecked(dialogView, R.id.cb_keto);
-                    isLowCarb  = isChecked(dialogView, R.id.cb_lowcarb);
-                    isEatClean = isChecked(dialogView, R.id.cb_eatclean);
-                    isGlutenFree = isChecked(dialogView, R.id.cb_gluten_free);
-                    isDairyFree  = isChecked(dialogView, R.id.cb_dairy_free);
-                    isSeafoodFree = isChecked(dialogView, R.id.cb_seafood_free);
-                    isPeanutFree  = isChecked(dialogView, R.id.cb_peanut_free);
-
-                    applyFilters();
-                    Toast.makeText(this, "Tìm thấy " + displayList.size() + " công thức", Toast.LENGTH_SHORT).show();
-                    dialog.dismiss();
-                });
-            }
-
-            dialog.show();
-        });
+                        triggerSearchDelayed();
+                        dialog.dismiss();
+                    });
+                }
+                dialog.show();
+            });
+        }
 
         TextView spinnerDifficulty = findViewById(R.id.spinner_difficulty);
         if (spinnerDifficulty != null) {
@@ -323,19 +348,14 @@ public class RecipeListActivity extends AppCompatActivity {
                     .setItems(difficulties, (d, which) -> {
                         currentDifficulty = difficulties[which];
                         spinnerDifficulty.setText(currentDifficulty + " ▼");
-                        applyFilters();
+                        triggerSearchDelayed();
                     })
                     .show();
             });
         }
     }
 
-    private void updateDisplay(List<Recipe> list) {
-        displayList.clear();
-        displayList.addAll(list);
-        adapter.notifyDataSetChanged();
-    }
-
+    /** Dat trang thai checkbox trong dialog theo bo loc dang luu tren Activity. */
     private void setCheckboxState(View parent, int id, boolean checked) {
         View v = parent.findViewById(id);
         if (v instanceof CheckBox) {
@@ -343,6 +363,7 @@ public class RecipeListActivity extends AppCompatActivity {
         }
     }
 
+    /** Doc trang thai checkbox an toan, tranh loi khi view khong ton tai trong layout. */
     private boolean isChecked(View parent, int id) {
         View v = parent.findViewById(id);
         return v instanceof CheckBox && ((CheckBox) v).isChecked();

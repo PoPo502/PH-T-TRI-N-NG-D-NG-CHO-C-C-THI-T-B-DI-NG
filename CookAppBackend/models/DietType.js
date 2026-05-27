@@ -1,6 +1,7 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
 
+// Bang diet_types luu cac tag che do an va kieng/di ung dung trong bo loc.
 const DietType = sequelize.define('DietType', {
     id: {
         type: DataTypes.INTEGER,

@@ -10,14 +10,31 @@ import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
+/**
+ * Cau hinh Retrofit dung chung cho toan bo ung dung.
+ *
+ * RecipeRepository goi getClient(context).create(ApiService.class) de tao ApiService.
+ * BASE_URL duoc lay tu NetworkConfig de app co the chay tren Android Emulator
+ * hoac may that trong cung mang LAN.
+ *
+ * OkHttp interceptor doc token moi nhat tu SessionManager va gan vao header
+ * Authorization cho nhung request can dang nhap.
+ */
 public class RetrofitClient {
-    // Sử dụng IP tự động phát hiện (Emulator vs Real Device)
+
+    // NetworkConfig tu chon dia chi backend phu hop voi emulator hoac may that.
     private static final String BASE_URL = com.example.cookapp.utils.NetworkConfig.getBaseUrl() + "/";
+
     private static Retrofit retrofit = null;
     private static Context appContext = null;
 
+    /**
+     * Tao hoac tra ve Retrofit singleton.
+     *
+     * ApplicationContext duoc luu lai de tranh memory leak va de interceptor
+     * co the doc token moi nhat moi khi gui request.
+     */
     public static Retrofit getClient(Context context) {
-        // Lưu ApplicationContext để tránh memory leak và token luôn fresh
         if (appContext == null) {
             appContext = context.getApplicationContext();
         }
@@ -30,7 +47,8 @@ public class RetrofitClient {
                     .addInterceptor(logging)
                     .addInterceptor(chain -> {
                         Request original = chain.request();
-                        // Đọc token mới nhất từ SharedPreferences mỗi request
+
+                        // Doc token moi nhat tu SharedPreferences cho moi request.
                         String token = new SessionManager(appContext).getAuthToken();
 
                         if (token != null && !token.isEmpty()) {
@@ -53,7 +71,10 @@ public class RetrofitClient {
         return retrofit;
     }
 
-    /** Gọi khi logout để buộc tạo mới Retrofit instance với token trống */
+    /**
+     * Reset Retrofit singleton, thuong dung sau khi logout.
+     * Request tiep theo se tao lai client va doc token moi tu SessionManager.
+     */
     public static void reset() {
         retrofit = null;
     }

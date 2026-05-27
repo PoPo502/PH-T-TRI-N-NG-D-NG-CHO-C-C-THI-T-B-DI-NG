@@ -38,6 +38,7 @@ public class DatabaseInitializer {
                         db.recipeDao().deleteAllRecipes();
                         db.recipeDao().deleteAllSteps();
                         db.recipeDao().deleteAllRecipeIngredients();
+                        db.recipeDao().deleteAllRecipeDietTags();
                         db.nutritionDao().deleteAll();
                         db.favoriteReviewDao().deleteAllFavorites();
                         db.favoriteReviewDao().deleteAllReviews();

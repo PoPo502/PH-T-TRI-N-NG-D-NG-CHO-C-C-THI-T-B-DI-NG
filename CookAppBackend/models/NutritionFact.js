@@ -1,6 +1,7 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
 
+// Bang nutrition_facts luu du lieu dinh duong hien thi khi xem chi tiet cong thuc.
 const NutritionFact = sequelize.define('NutritionFact', {
     id: {
         type: DataTypes.INTEGER,

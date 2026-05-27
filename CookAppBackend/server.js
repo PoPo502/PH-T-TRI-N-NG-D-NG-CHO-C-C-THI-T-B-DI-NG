@@ -9,6 +9,10 @@ const sequelize = require('./config/database');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// server.js la entrypoint cua backend that.
+// File nay cau hinh middleware chung, gan cac route module va khoi dong Express.
+// Route lien quan den phan ca nhan la app.use('/api', require('./routes/recipes')).
+
 app.use(helmet());
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
@@ -47,6 +51,7 @@ const apiLimiter = rateLimit({
     legacyHeaders: false,
 });
 
+// Gan rate limit rieng cho cac nhom endpoint nhay cam.
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 app.use('/api/chat', chatLimiter);
@@ -54,6 +59,8 @@ app.use('/api', apiLimiter);
 
 // ── Modular API Routes ───────────────────────────────────────────────────────
 app.use('/api/auth',       require('./routes/auth'));
+
+// routes/recipes.js chua GET /api/recipes, endpoint chinh cho tim kiem/loc cong thuc.
 app.use('/api',            require('./routes/recipes'));    // recipes, categories, ingredients, reviews
 app.use('/api/community',  require('./routes/community')); // posts, comments, likes, saves
 app.use('/api',            require('./routes/user'));       // favorites, shopping, notifications, orders, profile

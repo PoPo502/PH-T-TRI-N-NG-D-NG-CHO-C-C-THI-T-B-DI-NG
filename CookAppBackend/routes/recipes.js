@@ -7,9 +7,26 @@ const {
 } = require('../models');
 const { authenticateToken } = require('../middleware/auth');
 
+/**
+ * Route module cho cong thuc nau an.
+ *
+ * Phan ca nhan trong bao cao tap trung vao GET /api/recipes. Endpoint nay
+ * nhan query parameter tu Android:
+ * - search: tu khoa tim theo title.
+ * - category: id danh muc.
+ * - difficulty: do kho.
+ * - diet_or: cac diet tag chi can khop mot tag.
+ * - diet_and: cac tag kieng/di ung phai khop tat ca.
+ * - page, limit: phan trang.
+ *
+ * Cac route khac van duoc giu lai vi day la backend that cua project.
+ */
+
 // ─────────────────────────────────────────────
 // HELPERS (shared recipe includes)
 // ─────────────────────────────────────────────
+// Cac include dung chung khi tra ve cong thuc.
+// Android can categories, dietTypes, steps, nutrition va ingredients de hien thi list/detail.
 const recipeIncludes = [
     { model: Category },
     { model: Category, as: 'categories', through: { attributes: [] } },
@@ -31,6 +48,7 @@ const recipeSummaryAttributes = ['id', 'title', 'image_url', 'cook_time', 'diffi
 // ─────────────────────────────────────────────
 router.get('/categories', async (req, res) => {
     try {
+        // Android dung danh sach category de hien thi va truyen category_id vao RecipeListActivity.
         const categories = await Category.findAll();
         res.json(categories);
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -41,6 +59,7 @@ router.get('/categories', async (req, res) => {
 // ─────────────────────────────────────────────
 router.get('/ingredients', async (req, res) => {
     try {
+        // Danh sach nguyen lieu dung cho smart-fridge va cac man hinh lien quan.
         const ingredients = await Ingredient.findAll({ order: [['name', 'ASC']] });
         res.json(ingredients);
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -50,28 +69,79 @@ router.get('/ingredients', async (req, res) => {
 // RECIPES (with pagination)
 // ─────────────────────────────────────────────
 
-// GET /api/recipes  (+ ?search, ?category, ?diet, ?limit, ?page, ?filters)
+/**
+ * GET /api/recipes
+ * API chinh cua chuc nang tim kiem va loc cong thuc.
+ *
+ * Query parameters:
+ * - search: tu khoa tim theo ten cong thuc
+ * - category: id danh muc can loc
+ * - difficulty: do kho, bo qua neu la "Tat ca"
+ * - diet_or: danh sach diet_type_id dang OR, vi du "1,2,3"
+ * - diet_and: danh sach diet_type_id dang AND, vi du "5,6"
+ * - page, limit: phan trang ket qua
+ */
 router.get('/recipes', async (req, res) => {
     try {
         const where = {};
         if (req.query.diet)     where.diet_type_id = req.query.diet;
         if (req.query.search) {
+            // Tim theo ten cong thuc. Hien tai search online chua join ingredients.
             where.title = { [Op.like]: `%${req.query.search}%` };
         }
 
-        // Multi-diet filter
-        if (req.query.filters) {
-            const filters = req.query.filters.split(',').map(f => f.trim().toLowerCase());
-            const filterMap = { vegetarian: 2, keto: 3, lowcarb: 4, glutenfree: 5 };
-            const dietIds = [];
-            filters.forEach(f => { if (filterMap[f]) dietIds.push(filterMap[f]); });
-            if (dietIds.length > 0) {
-                if (where.diet_type_id) dietIds.push(where.diet_type_id);
-                where.diet_type_id = { [Op.in]: dietIds };
+        // Neu nguoi dung khong chon "Tat ca" thi loc truc tiep theo cot difficulty.
+        if (req.query.difficulty && req.query.difficulty !== 'Tất cả') {
+            where.difficulty = req.query.difficulty;
+        }
+
+        // Xu ly bo loc nhieu tag:
+        // - diet_or lay hop cac recipe_id co it nhat mot tag.
+        // - diet_and lay giao cac recipe_id co day du moi tag.
+        if (req.query.filters || req.query.diet_or || req.query.diet_and) {
+            const { RecipeDietType } = require('../models');
+            let orIds = [];
+
+            // Legacy filters support
+            if (req.query.filters) {
+                const filters = req.query.filters.split(',').map(f => f.trim().toLowerCase());
+                const filterMap = { vegetarian: 1, keto: 2, lowcarb: 3, eatclean: 4, glutenfree: 5, dairyfree: 6, seafoodfree: 7, peanutfree: 8 };
+                filters.forEach(f => { if (filterMap[f]) orIds.push(filterMap[f]); });
+            }
+
+            if (req.query.diet_or) {
+                orIds = orIds.concat(req.query.diet_or.split(',').map(Number).filter(n => !isNaN(n)));
+            }
+
+            let andIds = req.query.diet_and ? req.query.diet_and.split(',').map(Number).filter(n => !isNaN(n)) : [];
+            let recipeIds = null;
+
+            if (orIds.length > 0) {
+                // OR: chi can cong thuc co mot trong cac diet_type_id da chon.
+                const orMatches = await RecipeDietType.findAll({ attributes: ['recipe_id'], where: { diet_type_id: { [Op.in]: orIds } } });
+                recipeIds = new Set(orMatches.map(r => r.recipe_id));
+            }
+
+            for (const andId of andIds) {
+                // AND: moi dieu kien lay ra mot tap recipe_id, sau do intersect cac tap.
+                const andMatches = await RecipeDietType.findAll({ attributes: ['recipe_id'], where: { diet_type_id: andId } });
+                const currentSet = new Set(andMatches.map(r => r.recipe_id));
+                if (recipeIds === null) {
+                    recipeIds = currentSet;
+                } else {
+                    // Intersect
+                    recipeIds = new Set([...recipeIds].filter(x => currentSet.has(x)));
+                }
+            }
+
+            if (recipeIds !== null) {
+                if (recipeIds.size === 0) return res.json([]);
+                where.id = { ...where.id, [Op.in]: Array.from(recipeIds) };
             }
         }
 
-        // Category M-N filter
+        // Loc danh muc theo quan he nhieu-nhieu Recipe <-> Category.
+        // required: true bien include thanh INNER JOIN de chi lay recipe thuoc category do.
         let includeOverride = [...recipeIncludes];
         if (req.query.category) {
             includeOverride = recipeIncludes.map(inc => {
@@ -88,7 +158,8 @@ router.get('/recipes', async (req, res) => {
             order: [['id', 'ASC']]
         };
 
-        // Pagination support
+        // Phan trang de app Android co the tai them khi cuon danh sach.
+        // offset = (page - 1) * limit, trung voi currentPage trong RecipeListActivity.
         const page = parseInt(req.query.page) || 0;
         const limit = parseInt(req.query.limit) || 0;
         if (limit > 0) {

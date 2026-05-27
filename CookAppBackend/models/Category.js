@@ -1,6 +1,7 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
 
+// Bang categories luu danh muc mon an de loc ket qua tim kiem.
 const Category = sequelize.define('Category', {
     id: {
         type: DataTypes.INTEGER,

@@ -22,98 +22,87 @@ const StoreProduct = require('./StoreProduct');
 const SavedPost = require('./SavedPost');
 const Order = require('./Order');
 
-// Define Relationships
+// File nay tap trung khai bao association Sequelize cho toan backend.
+// Phan tim kiem/loc cong thuc dung nhieu nhat cac quan he Recipe, Category,
+// DietType, Ingredient, RecipeStep va NutritionFact.
 
-// Recipe <-> Category (M-N qua RecipeCategory — 1 món có thể có nhiều danh mục)
+// Recipe <-> Category (many-to-many through RecipeCategory).
+// Mot cong thuc co the thuoc nhieu danh muc, va mot danh muc co nhieu cong thuc.
 Recipe.belongsToMany(Category, { through: RecipeCategory, foreignKey: 'recipe_id', as: 'categories' });
 Category.belongsToMany(Recipe, { through: RecipeCategory, foreignKey: 'category_id' });
 
-// Giữ lại quan hệ 1-N cũ (category_id column) cho backwards-compat
+// Giu quan he 1-N cu qua cot category_id de tuong thich nguoc voi du lieu/API cu.
 Category.hasMany(Recipe, { foreignKey: 'category_id', as: 'primaryRecipes' });
 Recipe.belongsTo(Category, { foreignKey: 'category_id' });
 
-// Recipe <-> DietType (M-N qua RecipeDietType)
+// Recipe <-> DietType (many-to-many through RecipeDietType).
+// Quan he nay phuc vu loc diet_or va diet_and trong GET /api/recipes.
 Recipe.belongsToMany(DietType, { through: RecipeDietType, foreignKey: 'recipe_id', as: 'dietTypes' });
 DietType.belongsToMany(Recipe, { through: RecipeDietType, foreignKey: 'diet_type_id' });
 
-// Backward compatibility cho cột diet_type_id cũ nếu có
+// Giu quan he 1-N cu qua cot diet_type_id neu database cu van con cot nay.
 DietType.hasMany(Recipe, { foreignKey: 'diet_type_id', as: 'primaryRecipes' });
 Recipe.belongsTo(DietType, { foreignKey: 'diet_type_id', as: 'primaryDietType' });
 
-// Recipe <-> RecipeStep (1-N)
+// Recipe -> RecipeStep (1-N), dung cho man hinh chi tiet cong thuc.
 Recipe.hasMany(RecipeStep, { foreignKey: 'recipe_id', as: 'steps' });
 RecipeStep.belongsTo(Recipe, { foreignKey: 'recipe_id' });
 
-// Recipe <-> NutritionFact (1-1)
+// Recipe -> NutritionFact (1-1), dung de tra thong tin dinh duong.
 Recipe.hasOne(NutritionFact, { foreignKey: 'recipe_id', as: 'nutrition' });
 NutritionFact.belongsTo(Recipe, { foreignKey: 'recipe_id' });
 
-// Recipe <-> Review (1-N)
+// Recipe -> Review (1-N), dung cho module danh gia cong thuc.
 Recipe.hasMany(Review, { foreignKey: 'recipe_id', as: 'reviews' });
 Review.belongsTo(Recipe, { foreignKey: 'recipe_id' });
 
-// Recipe <-> Ingredient (M-N through RecipeIngredient)
+// Recipe <-> Ingredient (many-to-many through RecipeIngredient).
+// Quan he nay dung cho chi tiet cong thuc va smart-fridge.
 Recipe.belongsToMany(Ingredient, { through: RecipeIngredient, foreignKey: 'recipe_id', as: 'ingredients' });
 Ingredient.belongsToMany(Recipe, { through: RecipeIngredient, foreignKey: 'ingredient_id' });
 
-// Post <-> PostComment (1-N)
+// Post -> PostComment (1-N), dung cho module community.
 Post.hasMany(PostComment, { foreignKey: 'post_id', as: 'comments' });
 PostComment.belongsTo(Post, { foreignKey: 'post_id' });
 
-// ----------------------------------------------------
-// New User Associations (Phase 3)
-// ----------------------------------------------------
+// ---------------------- User associations ----------------------
 
-// User <-> Favorite (1-N)
 User.hasMany(Favorite, { foreignKey: 'user_id' });
 Favorite.belongsTo(User, { foreignKey: 'user_id' });
 
-// Recipe <-> Favorite (1-N)
 Recipe.hasMany(Favorite, { foreignKey: 'recipe_id' });
 Favorite.belongsTo(Recipe, { foreignKey: 'recipe_id' });
 
-// User <-> Notification (1-N)
 User.hasMany(Notification, { foreignKey: 'user_id' });
 Notification.belongsTo(User, { foreignKey: 'user_id' });
 
-// User <-> ShoppingList (1-1)
 User.hasOne(ShoppingList, { foreignKey: 'user_id' });
 ShoppingList.belongsTo(User, { foreignKey: 'user_id' });
 
-// ShoppingList <-> ShoppingListItem (1-N)
 ShoppingList.hasMany(ShoppingListItem, { foreignKey: 'shopping_list_id', as: 'items' });
 ShoppingListItem.belongsTo(ShoppingList, { foreignKey: 'shopping_list_id' });
 
-// User <-> Review (1-N)
-// Need to alter Review slightly if it only had Author string before, but we'll map user_id
 User.hasMany(Review, { foreignKey: 'user_id' });
 Review.belongsTo(User, { foreignKey: 'user_id' });
 
-// User <-> Post (1-N)
 User.hasMany(Post, { foreignKey: 'user_id' });
 Post.belongsTo(User, { foreignKey: 'user_id' });
 
-// User <-> PostComment (1-N)
 User.hasMany(PostComment, { foreignKey: 'user_id' });
 PostComment.belongsTo(User, { foreignKey: 'user_id' });
 
-// User <-> PostLike (1-N)
 User.hasMany(PostLike, { foreignKey: 'user_id' });
 PostLike.belongsTo(User, { foreignKey: 'user_id' });
 
-// Post <-> PostLike (1-N)
 Post.hasMany(PostLike, { foreignKey: 'post_id' });
 PostLike.belongsTo(Post, { foreignKey: 'post_id' });
 
-// User <-> SavedPost (1-N)
 User.hasMany(SavedPost, { foreignKey: 'user_id' });
 SavedPost.belongsTo(User, { foreignKey: 'user_id' });
 
-// Post <-> SavedPost (1-N)
 Post.hasMany(SavedPost, { foreignKey: 'post_id' });
 SavedPost.belongsTo(Post, { foreignKey: 'post_id' });
 
-// User <-> Order (1-N)
 User.hasMany(Order, { foreignKey: 'user_id' });
 Order.belongsTo(User, { foreignKey: 'user_id' });
 

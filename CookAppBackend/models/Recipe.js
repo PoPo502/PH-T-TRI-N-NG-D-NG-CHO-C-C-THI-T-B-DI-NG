@@ -1,6 +1,7 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
 
+// Bang recipes luu thong tin chinh cua cong thuc duoc tra ve trong ket qua tim kiem.
 const Recipe = sequelize.define('Recipe', {
     id: {
         type: DataTypes.INTEGER,

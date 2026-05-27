@@ -39,6 +39,13 @@ import retrofit2.http.Part;
 import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 
+/**
+ * Retrofit interface khai bao cac endpoint backend cua CookApp.
+ *
+ * Trong phan ca nhan tim kiem/loc cong thuc, cac endpoint quan trong nam o
+ * nhom RECIPES, dac biet la getRecipesByQuery() ung voi GET /api/recipes.
+ * Retrofit se chuyen cac @Query ben duoi thanh query parameter tren URL.
+ */
 public interface ApiService {
 
     // --- AUTH ---
@@ -58,34 +65,57 @@ public interface ApiService {
     Call<com.example.cookapp.api.dto.ProfileStatsDto> getProfileStats();
 
     // --- RECIPES ---
+    // Lay danh sach mac dinh khi khong can loc chi tiet.
     @GET("api/recipes")
     Call<List<Recipe>> getAllRecipes();
 
+    /**
+     * API tim kiem va loc cong thuc chinh cua bao cao.
+     *
+     * Backend nhan cac query parameter:
+     * - search: tu khoa tim theo ten cong thuc.
+     * - category: id danh muc.
+     * - diet_or: cac tag che do an, chi can khop mot tag.
+     * - diet_and: cac tag kieng/di ung, phai khop tat ca.
+     * - difficulty: do kho.
+     * - page, limit: phan trang.
+     */
     @GET("api/recipes")
     Call<List<Recipe>> getRecipesByQuery(
         @Query("search") String search,
         @Query("category") Integer category,
-        @Query("filters") String filters
+        @Query("diet_or") String dietOr,
+        @Query("diet_and") String dietAnd,
+        @Query("difficulty") String difficulty,
+        @Query("page") Integer page,
+        @Query("limit") Integer limit
     );
 
+    /** Lay cong thuc theo danh muc rieng, dung cho cac man hinh category cu. */
     @GET("api/recipes/category/{id}")
     Call<List<Recipe>> getRecipesByCategory(@Path("id") int categoryId);
 
+    /** Lay thong tin chi tiet cua mot cong thuc. */
     @GET("api/recipes/{id}")
     Call<Recipe> getRecipeDetail(@Path("id") int recipeId);
 
+    /** Lay cac buoc nau cua cong thuc chi tiet. */
     @GET("api/recipes/{id}/steps")
     Call<List<com.example.cookapp.api.dto.RecipeStepDto>> getRecipeSteps(@Path("id") int recipeId);
 
+    /** Lay danh sach nguyen lieu cua cong thuc chi tiet. */
     @GET("api/recipes/{id}/ingredients")
     Call<List<com.example.cookapp.api.dto.RecipeIngredientDto>> getRecipeIngredients(@Path("id") int recipeId);
 
+    /** Lay thong tin dinh duong cua cong thuc chi tiet. */
     @GET("api/recipes/{id}/nutrition")
     Call<com.example.cookapp.api.dto.NutritionDto> getRecipeNutrition(@Path("id") int recipeId);
 
+    /** Lay goi y cong thuc dua tren du lieu nguoi dung. */
     @GET("api/recipes/recommendations")
     Call<List<Recipe>> getRecommendations();
 
+    /** Goi y cong thuc theo nguyen lieu nguoi dung dang co. */
     @POST("api/recipes/smart-fridge")
     Call<List<Recipe>> getSmartFridgeRecommendations(@Body com.example.cookapp.api.SmartFridgeRequest request);
 
